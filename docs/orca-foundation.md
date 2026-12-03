@@ -20,9 +20,11 @@
 
 - **项目位置和会话归属。** 上游有项目在不同执行主机的路径绑定，也支持普通文件夹。现有群记录指向自己的隐藏目录和文件夹工作区。新群需要显式关联用户项目，将群资料与代码工作目录分别建模。[项目与主机绑定](../src/shared/project/project-types.ts) · [文件夹工作区](../src/shared/folder-workspaces/folder-workspace-types.ts) · [现有群模型](../src/shared/bots/bot-group-record-schema.ts)
 - **人格与运行配置。** 上游有 `SOUL.md`、Bot 的 Agent 与启动参数。现有提示构建还会装入 Bot memory。新模式复用人格与启动配置，重做群成员配置和上下文构建，并将旧的记忆整理任务限定在原模式。[人格](../src/shared/bot-soul.ts) · [模型与选项](../src/shared/bots/bot-agent-setup.ts) · [提示构建](../src/main/bots/bot-preamble.ts)
-- **提及与交接。** 上游已有默认回复 Bot、定向提及、歧义处理、交接去重和排除代码引用的逻辑。现有本地群轮次会带上上次回复后的群历史，远程提问也单独构建历史。新投递语义要覆盖本地与远程两条路径。[收件人解析](../src/shared/bots/bot-group-mentions.ts) · [成员交接](../src/main/bots/bot-group-mention-handoffs.ts) · [本地轮次](../src/main/bots/bot-group-turn-body.ts) · [远程提问](../src/main/bots/bot-group-remote-question.ts)
+- **提及与交接。** 上游已有默认回复 Bot、定向提及、歧义处理、交接去重和排除代码引用的逻辑。现有本地群轮次会带上上次回复后的群历史，远程提问也单独构建历史。新投递语义要覆盖本地与远程两条路径。现有代码会沿同一用户帖子处理成员间的交接，任务群还需要把后续补充消息归入同一根任务，并保留直接委派者。[收件人解析](../src/shared/bots/bot-group-mentions.ts) · [成员交接](../src/main/bots/bot-group-mention-handoffs.ts) · [本地轮次](../src/main/bots/bot-group-turn-body.ts) · [远程提问](../src/main/bots/bot-group-remote-question.ts)
 - **历史与检索。** 上游已有群消息顺序索引、分页读取和主机会话搜索。新检索需要按当前群授权，从用户能看到的完整发言和结果建立索引，返回能跳到原文的消息 ID。[群存储](../src/main/bots/bot-group-store-tables.ts) · [群历史读取](../src/main/bots/bot-group-transcript-read.ts) · [现有搜索范围](../src/main/bots/bot-chat-search-host.ts)
 - **执行与协议。** 后台服务、任务协调器、RPC 传输和协议兼容判断都有现成实现。新的聊天界面复用现有 RPC 和版本协商机制访问服务。终端、远程连接和平台进程启动继续由拥有这些能力的主机负责。[orcad](../src/main/orcad/main.ts) · [任务协调器](../src/main/runtime/orchestration/coordinator/coordinator.ts) · [本地传输](../src/main/runtime/rpc/transports/unix-socket-transport.ts) · [版本兼容](../src/shared/remote-runtime/protocol/protocol-compat.ts)
+
+上游在常规退出时可保留守护进程持有的终端，并在运行时启动时用原操作标识重放已预留而未完成投递的群轮次。这两项能力可分别复用。新任务群的连续委派还取决于编排服务、Provider 和工作区所在主机的生命周期，具体验收见[无人值守运行](technical-agenda.md#无人值守运行)。[桌面退出处理](../src/main/core-desktop/desktop-core-shutdown.ts) · [群投递恢复](../src/main/bots/bot-group-delivery.ts)
 
 ## 旧资料和切换
 
