@@ -140,7 +140,7 @@ export function useNativeChatComposerMentions(
         drill.enter(id)
         return
       }
-      const token = ownRoom ? undefined : botChatRoom?.token?.(value)
+      const token = room?.token?.(value)
       const member = memberOf(room, value)
       if (member) {
         // Keyed the way the ranking reads it, so a member with a key but no recentKey still leads.
@@ -154,7 +154,7 @@ export function useNativeChatComposerMentions(
         completeMention(value, picked)
       }
     },
-    [botIdOf, drillPicker, drill, completeMention, room, ownRoom, botChatRoom]
+    [botIdOf, drillPicker, drill, completeMention, room]
   )
 
   const chosen = useBotChatPillChecks(draft, chatPicker)

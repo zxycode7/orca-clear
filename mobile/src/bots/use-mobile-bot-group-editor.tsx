@@ -143,7 +143,7 @@ export function useMobileBotGroupEditor(controller: HostScreenController): Mobil
             }
           },
           onDelete:
-            currentActions && scopedClient(currentActions.hostId)
+            currentActions && !currentActions.group.projectId && scopedClient(currentActions.hostId)
               ? () => setDeleting(currentActions)
               : null
         })}

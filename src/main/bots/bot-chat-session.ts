@@ -263,6 +263,7 @@ export async function startBotSession(
   bot: Bot,
   input: {
     sessionId?: string
+    workspaceId?: string
     message?: { text: string; clientMessageId: string; run?: BotRunFields }
     background?: true
     /** Whom the conversation acts for, recorded before it starts; unrecorded, its first message says. */
@@ -307,7 +308,7 @@ export async function startBotSession(
       expectedRuntimeFence: null,
       payloadFingerprint: ''
     },
-    worktree: botWorkspaceSelector(bot),
+    worktree: input.workspaceId ? `id:${input.workspaceId}` : botWorkspaceSelector(bot),
     agent: bot.agent,
     // A picked model replaces the default selection, so a default effort for another model never rides along.
     // Background work always replaces it: the chat defaults hold the owner's last pick in any chat.

@@ -1355,6 +1355,7 @@
     }
   },
   "common": {
+    "loading": "Wird geladen…",
     "details": "Details",
     "loadError": {
       "title": "Laden fehlgeschlagen",

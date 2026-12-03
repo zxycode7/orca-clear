@@ -14,6 +14,11 @@ const ImportBotDialogImpl = lazy(() =>
 const BotGroupMembersDialogImpl = lazy(() =>
   import('./BotGroupMembersDialog').then((module) => ({ default: module.BotGroupMembersDialog }))
 )
+const ProjectChatMembersDialogImpl = lazy(() =>
+  import('./ProjectChatMembersDialog').then(({ ProjectChatMembersDialog }) => ({
+    default: ProjectChatMembersDialog
+  }))
+)
 const AddConnectorDialogImpl = lazy(() =>
   import('./AddConnectorDialog').then((module) => ({ default: module.AddConnectorDialog }))
 )
@@ -41,7 +46,20 @@ export function LazyBotGroupMembersDialog(
 ): React.JSX.Element {
   return (
     <Suspense fallback={null}>
-      <BotGroupMembersDialogImpl {...props} />
+      {props.group?.projectId ? (
+        <ProjectChatMembersDialogImpl
+          project={{
+            id: props.group.projectId,
+            hostId: props.group.hostId,
+            name: props.group.taskWorkspace?.path ?? props.group.name
+          }}
+          kind={props.group.conversationKind ?? 'task'}
+          group={props.group}
+          onClose={props.onClose}
+        />
+      ) : (
+        <BotGroupMembersDialogImpl {...props} />
+      )}
     </Suspense>
   )
 }

@@ -1,5 +1,8 @@
 import * as z from 'zod'
-import { BotAgentReadSchema, BotNameSchema } from '../bot-types'
+import { BOT_AGENTS, BotAgentReadSchema, BotNameSchema } from '../bot-types'
+import { AGENT_CHAT_PERMISSION_MODES } from '../agent-launch/permissions/agent-chat-permission-mode'
+import { BotLaunchSchema } from './bot-launch'
+import { BotTaskWorkspaceSchema } from './bot-task-workspace'
 import { BotAvatarColorSchema } from './bot-avatar-color'
 import { BotStoredOutfitSchema } from './bot-avatar-outfit'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
@@ -23,11 +26,25 @@ export const BotGroupReplyMode = lazyZodSchema(() =>
   ])
 )
 
+export const BotTaskConversationKind = lazyZodSchema(() => z.enum(['task', 'direct']))
+export const BotTaskMemberProfile = lazyZodSchema(() =>
+  z.object({
+    soul: z.string().max(64000),
+    readOnly: z.boolean().optional(),
+    agent: z.enum(BOT_AGENTS),
+    launch: BotLaunchSchema.optional(),
+    permissionMode: z.enum(AGENT_CHAT_PERMISSION_MODES).optional(),
+    version: z.number().int().positive()
+  })
+)
+export type BotTaskMemberProfile = z.infer<typeof BotTaskMemberProfile>
+
 /** A member's lifetime is its session: a bot that rejoins gets a new one. */
 export const BotGroupMemberSchema = lazyZodSchema(() =>
   z.object({
     botId: z.string().min(1),
     sessionId: z.string().min(1),
+    profile: BotTaskMemberProfile.optional(),
     stoppedThroughSequence: z.number().int().nonnegative().optional()
   })
 )
@@ -105,6 +122,12 @@ export const BotGroupSchema = lazyZodSchema(() =>
     id: z.string().min(1),
     name: BotNameSchema,
     hostId: z.literal('local'),
+    projectId: z.string().min(1).optional(),
+    projectHostId: z.string().min(1).optional(),
+    conversationKind: BotTaskConversationKind.optional(),
+    taskWorkspace: BotTaskWorkspaceSchema.optional(),
+    adoptedProjectVersion: z.literal(1).optional(),
+    archived: z.boolean().optional(),
     revision: z.number().int().positive(),
     /** Its hidden home, `~/.orca/bots/<folder>`, which holds the room tab as a bot's home holds its chat. */
     folder: z.string().min(1),

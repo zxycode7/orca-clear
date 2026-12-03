@@ -71,7 +71,8 @@ export function SidebarBotsSection({
       ? null
       : getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)
   )
-  const groups = useBotGroups()
+  const allGroups = useBotGroups()
+  const groups = useMemo(() => allGroups.filter((group) => !group.projectId), [allGroups])
   const folderWorkspaces = useBotHomeWorkspaces(bots, groups)
   const activeRoomId = useAppStore(selectActiveBotGroupRoomId)
   const activeGroupId = activeRoomId ? findBotGroupRoom(groups, activeRoomId)?.group.id : null

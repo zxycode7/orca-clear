@@ -56,6 +56,12 @@ const SidebarBotsSection = lazyWithRetry(() =>
   }))
 )
 
+const SidebarProjectChats = lazyWithRetry(() =>
+  import('@/components/bots/SidebarProjectChats').then(({ SidebarProjectChats }) => ({
+    default: SidebarProjectChats
+  }))
+)
+
 const AgentDashboardSidebarHost = lazyWithRetry(
   () => import('../dashboard/sidebar/AgentDashboardSidebarHost')
 )
@@ -323,6 +329,11 @@ function Sidebar({
                 <SidebarContentViewport>
                   {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
                   {activityInbox && sidebarBody === 'agents' ? null : <SidebarNav />}
+                  {botsShown && (
+                    <React.Suspense fallback={null}>
+                      <SidebarProjectChats />
+                    </React.Suspense>
+                  )}
                   {projectsFirst ? [projectsSection, botsSection] : [botsSection, projectsSection]}
                 </SidebarContentViewport>
                 <SidebarSectionDragOverlay sidebarStyle={leftSidebarStyle} />

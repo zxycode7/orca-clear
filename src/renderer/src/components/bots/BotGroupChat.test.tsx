@@ -118,9 +118,6 @@ vi.mock('../native-chat/composer/NativeChatComposer', () => ({
 vi.mock('./BotGroupApprovalDock', () => ({
   BotGroupApprovalDock: () => null
 }))
-vi.mock('./use-bot-group-room-links', () => ({
-  useBotGroupLinkContextFor: () => () => null
-}))
 vi.mock('@/runtime/native-chat/requests/structured-agent-session-call', () => ({
   callStructuredAgentSession: vi.fn(async () => ({ ok: false, error: 'offline' }))
 }))

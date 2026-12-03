@@ -1,3 +1,4 @@
+import type { ProjectChatHistorySigner } from '../environment/project-chat-history-proof'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import type { SessionMcpTools } from '../../../mcp-servers/session-mcp-tools'
 import type { StructuredAgentSessionHostDeps } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host-types'
@@ -83,6 +84,7 @@ export type StructuredAgentSessionRuntimeDeps = StructuredAgentSessionTransportO
   /** See `StructuredAgentLaunchSources.prepareLaunch`. */
   prepareSessionLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
   /** See `StructuredAgentLaunchSources.resolveToolServers`. */
+  projectChatHistorySigner?: ProjectChatHistorySigner
   resolveSessionToolServers?: (
     record: AgentSessionRecord,
     launchDirectory: string,

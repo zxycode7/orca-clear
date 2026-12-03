@@ -1,0 +1,308 @@
+import { useId, useRef, useState } from 'react'
+import { Settings2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { useBots } from '@/lib/bot-catalog'
+import { openBotGroup } from '@/lib/bot-group-catalog'
+import { refreshBotHostGroups } from '@/lib/bot-group-list'
+import { callBotGroupRpc } from '@/lib/bot-group-rpc'
+import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { BOT_GROUP_NAME_MAX_LENGTH } from '../../../../shared/bots/bot-group-pick'
+import { botErrorText, botFailureOf } from './bot-presentation'
+import { BotGroupMemberRow } from './BotGroupMemberRow'
+import { BotPickFilter, FILTER_FROM, filterByName } from './BotPickList'
+import { ProjectChatMemberProfile, type MemberProfileDraft } from './ProjectChatMemberProfile'
+
+export type ProjectChatTarget = { id: string; name: string; hostId: ExecutionHostId }
+
+// Stopping a run or provisioning its worktree advances the room revision without editing this form.
+function memberSettings(group: BotGroup): string {
+  return JSON.stringify([
+    group.name,
+    group.archived === true,
+    group.replyMode,
+    group.members.map((member) => [member.botId, member.sessionId, member.profile?.version])
+  ])
+}
+
+async function updateMembers(
+  host: ProjectChatTarget,
+  opening: BotGroup,
+  changes: Record<string, unknown>
+) {
+  const update = (revision: number) =>
+    callBotGroupRpc<{ group: BotGroup }>(host, 'bots.groups.update', {
+      groupId: opening.id,
+      revision,
+      ...changes
+    })
+  try {
+    return await update(opening.revision)
+  } catch (error) {
+    if (botFailureOf(error)?.code !== 'groupChanged') {
+      throw error
+    }
+    const { group: latest } = await callBotGroupRpc<{ group: BotGroup }>(host, 'bots.groups.read', {
+      groupId: opening.id
+    })
+    if (memberSettings(opening) !== memberSettings(latest)) {
+      throw error
+    }
+    return update(latest.revision)
+  }
+}
+
+export function ProjectChatMembersDialog({
+  project,
+  kind,
+  group: openingGroup,
+  onClose,
+  onCreated,
+  onUpdated
+}: {
+  project: ProjectChatTarget
+  kind: 'task' | 'direct'
+  group?: BotGroup
+  onClose: () => void
+  onCreated?: (group: BotGroup) => void
+  onUpdated?: (group: BotGroup) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [group] = useState(openingGroup)
+  const bots = useBots().filter((bot) => bot.hostId === project.hostId)
+  const [name, setName] = useState(group?.name ?? '')
+  const [selected, setSelected] = useState<string[]>(() => group?.members.map((m) => m.botId) ?? [])
+  const [lead, setLead] = useState<string | null>(
+    group?.replyMode.kind === 'bot' ? group.replyMode.botId : null
+  )
+  const [profiles, setProfiles] = useState<Record<string, MemberProfileDraft>>({})
+  const [editing, setEditing] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const submitting = useRef(false)
+  const creation = useRef<{ body: string; id: string } | null>(null)
+  const nameId = useId()
+  const leadId = useId()
+  const direct = kind === 'direct'
+  const picked = bots.filter((bot) => selected.includes(bot.id))
+  const title = direct
+    ? t('projectChats.direct', 'Direct chat')
+    : t('projectChats.task', 'Task group')
+  const chatName = name.trim() || (direct ? picked[0]?.name : null)
+  const choose = (id: string) => {
+    if (direct && group) {
+      return
+    }
+    const next = selected.includes(id)
+      ? selected.filter((key) => key !== id)
+      : direct
+        ? [id]
+        : [...selected, id]
+    setSelected(next)
+    if (lead && !next.includes(lead)) {
+      setLead(null)
+    }
+    if (editing && !next.includes(editing)) {
+      setEditing(null)
+    }
+  }
+  const save = async () => {
+    if (submitting.current || !selected.length || picked.length !== selected.length || !chatName) {
+      return
+    }
+    submitting.current = true
+    setSaving(true)
+    setError(null)
+    const responder = direct ? selected[0] : lead
+    const changes = {
+      name: chatName,
+      botIds: selected,
+      replyMode: responder ? { kind: 'bot', botId: responder } : { kind: 'mentions' },
+      memberProfiles: selected
+        .filter((id) => profiles[id])
+        .map((botId) => ({ botId, ...profiles[botId] }))
+    }
+    try {
+      const body = JSON.stringify([project.hostId, project.id, kind, changes])
+      if (!group && creation.current?.body !== body) {
+        creation.current = { body, id: createNonSecureContextUuid() }
+      }
+      const { group: result } = group
+        ? await updateMembers(project, group, changes)
+        : await callBotGroupRpc<{ group: BotGroup }>(project, 'bots.groups.create', {
+            ...changes,
+            clientMutationId: creation.current?.id,
+            projectId: project.id,
+            projectHostId: 'local',
+            conversationKind: kind
+          })
+      if (group) {
+        onUpdated?.(result)
+      }
+      onClose()
+      // A created room survives failure to refresh its catalog or open its tab.
+      void refreshBotHostGroups(project.hostId).catch((error) => toast.error(botErrorText(error)))
+      if (!group) {
+        onCreated?.(result)
+        void openBotGroup(result).catch((error) => toast.error(botErrorText(error)))
+      }
+    } catch (cause) {
+      setError(botErrorText(cause))
+      submitting.current = false
+      setSaving(false)
+    }
+  }
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !submitting.current) {
+          onClose()
+        }
+      }}
+    >
+      <DialogContent scrollable className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{group ? group.name : title}</DialogTitle>
+          <DialogDescription>{project.name}</DialogDescription>
+        </DialogHeader>
+        {(!direct || group) && (
+          <div className="grid gap-2">
+            <Label htmlFor={nameId}>
+              {direct ? t('bots.groups.name', 'Name') : t('projectChats.taskName', 'Task to solve')}
+            </Label>
+            <Input
+              id={nameId}
+              autoFocus
+              value={name}
+              maxLength={BOT_GROUP_NAME_MAX_LENGTH}
+              disabled={saving}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+        )}
+        <div className="grid gap-1">
+          {bots.length >= FILTER_FROM && <BotPickFilter value={query} onChange={setQuery} />}
+          {bots.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t('projectChats.noBots', 'Add a bot on this computer to start a chat.')}
+            </p>
+          )}
+          <div className="scrollbar-sleek max-h-72 space-y-1 overflow-y-auto">
+            {filterByName(bots, query, (bot) => bot.name).map((bot) => {
+              const chosen = selected.includes(bot.id)
+              return (
+                <div key={bot.id}>
+                  <div className="flex items-center gap-1">
+                    <div className="min-w-0 flex-1">
+                      <BotGroupMemberRow
+                        bot={bot}
+                        purpose={null}
+                        on={chosen}
+                        pop={false}
+                        compact
+                        showHost={false}
+                        disabled={saving || (direct && Boolean(group))}
+                        onToggle={() => choose(bot.id)}
+                      />
+                    </div>
+                    {chosen && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={saving}
+                        aria-expanded={editing === bot.id}
+                        aria-label={t(
+                          'projectChats.configureMember',
+                          'Configure {{name}} in this chat',
+                          { name: bot.name }
+                        )}
+                        onClick={() => setEditing(editing === bot.id ? null : bot.id)}
+                      >
+                        <Settings2 />
+                      </Button>
+                    )}
+                  </div>
+                  {chosen && editing === bot.id && (
+                    <ProjectChatMemberProfile
+                      bot={bot}
+                      saved={group?.members.find((m) => m.botId === bot.id)?.profile}
+                      draft={profiles[bot.id] ?? {}}
+                      disabled={saving}
+                      onChange={(next) => setProfiles((prev) => ({ ...prev, [bot.id]: next }))}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        {!direct && picked.length > 0 && (
+          <div className="grid gap-2">
+            <Label htmlFor={leadId}>{t('projectChats.lead', 'Lead agent')}</Label>
+            <Select
+              value={lead ? `member:${lead}` : 'mentions'}
+              onValueChange={(v) => setLead(v === 'mentions' ? null : v.slice(7))}
+              disabled={saving}
+            >
+              <SelectTrigger id={leadId} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="mentions">
+                  {t('bots.groups.onlyWhenMentioned', 'Only when mentioned')}
+                </SelectItem>
+                {picked.map((bot) => (
+                  <SelectItem key={bot.id} value={`member:${bot.id}`}>
+                    {bot.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>
+            {t('bots.groups.cancel', 'Cancel')}
+          </Button>
+          <Button
+            disabled={saving || !selected.length || picked.length !== selected.length || !chatName}
+            onClick={() => void save()}
+          >
+            {saving
+              ? t('bots.groups.saving', 'Saving…')
+              : group
+                ? t('bots.groups.save', 'Save')
+                : t('bots.groups.create', 'Create')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

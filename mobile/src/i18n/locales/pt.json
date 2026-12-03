@@ -1398,6 +1398,7 @@
     }
   },
   "common": {
+    "loading": "Carregando…",
     "details": "Detalhes",
     "hideDetails": "Ocultar detalhes",
     "back": "Voltar",

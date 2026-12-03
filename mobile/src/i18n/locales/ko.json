@@ -1352,6 +1352,7 @@
     }
   },
   "common": {
+    "loading": "로드 중…",
     "details": "세부 정보",
     "loadError": {
       "title": "불러올 수 없음",

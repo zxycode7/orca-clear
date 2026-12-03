@@ -1,3 +1,4 @@
+import { deferQuitForProjectTask } from './project-task-background-quit'
 import { app } from 'electron'
 import { mainProcessState as state } from '../main-process-state'
 import { shouldQuitWhenAllWindowsClosed } from './window-all-closed-quit-policy'
@@ -13,6 +14,9 @@ export function installWindowAllClosedHandler(): void {
         hasOpenedMainWindow: state.hasOpenedMainWindow
       })
     ) {
+      if (deferQuitForProjectTask()) {
+        return
+      }
       app.quit()
     }
   })

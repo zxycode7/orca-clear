@@ -1,7 +1,8 @@
 // The group composer's structured transport: routes sends and attachment uploads to the room's host
 // using a stable member session id, and falls back to text-only on older paired servers.
 import { botErrorText } from './bot-presentation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { reserveProjectChatSend } from './project-chat-pending-send'
 import { useTranslate } from '@/i18n/use-translate'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
@@ -39,15 +40,19 @@ async function sendBotGroupPost({
   onError: (error: string | null) => void
 }): Promise<boolean> {
   setSending(true)
+  const request = group.projectId
+    ? reserveProjectChatSend(group.hostId, threadId ?? group.id, text, images)
+    : undefined
   try {
     const { message } = await callBotRpc<{ message: BotGroupMessage }>(group, 'bots.groups.send', {
       groupId: group.id,
       threadId,
       revision: group.revision,
-      messageId: createBrowserUuid(),
+      messageId: request?.id ?? createBrowserUuid(),
       text,
       ...(images.length > 0 ? { images } : {})
     })
+    request?.acknowledge()
     onSent(message)
     onError(null)
     return true
@@ -76,6 +81,7 @@ export function useBotGroupComposerTransport({
 }): NativeChatStructuredComposerTransport {
   const t = useTranslate()
   const [sending, setSending] = useState(false)
+  const inFlight = useRef(false)
   const target = group ? botTarget(group) : null
   const runtimeEnvironmentId = target ? runtimeTargetEnvironmentId(target) : null
   const hostLabel = useBotHostLabel(group?.hostId ?? 'local')
@@ -103,18 +109,20 @@ export function useBotGroupComposerTransport({
       : {}),
     capturePresentation: chosen?.capturePresentation ?? (() => () => true),
     acceptsImages,
-    worktreeId: group && folderWorkspaceKey(group.folderWorkspaceId),
+    worktreeId:
+      group && (group.taskWorkspace?.workspaceId ?? folderWorkspaceKey(group.folderWorkspaceId)),
     optionsSurface: chosen?.optionSurface ?? NO_OPTIONS,
     optionSnapshot: chosen?.optionSnapshot ?? [],
     sendOut: sending,
     send: async (text, attachments) => {
-      if (!group || sending) {
+      if (!group || inFlight.current || group.archived) {
         return false
       }
       if (attachments.length > 0 && !hostTakesAttachments) {
         onError(hostTooOldNotice)
         return false
       }
+      inFlight.current = true
       return sendBotGroupPost({
         group,
         threadId,
@@ -123,6 +131,8 @@ export function useBotGroupComposerTransport({
         setSending,
         onSent,
         onError
+      }).finally(() => {
+        inFlight.current = false
       })
     },
     dispatchCommand: async (text) =>

@@ -1,9 +1,51 @@
 import { botGroupPostedReply } from '../../shared/bots/bot-group-room-order'
 import type { BotGroupReplyRefresh } from '../../shared/bots/bot-group-command-schemas'
-import type { BotGroupTranscript } from '../../shared/bots/bot-group-transcript'
+import { openProjectTaskRuns } from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
+import type { BotGroup } from '../../shared/bots/bot-group'
+import type {
+  BotGroupTranscript,
+  BotGroupActiveSession
+} from '../../shared/bots/bot-group-transcript'
 import { settleDeadGroupMailTurns } from './bot-group-dead-mail-turns'
 import { collectRemoteAnswers, presentPageAnswers } from './bot-group-remote-answers'
 import type { BotGroupRuntime } from './bot-group-runtime'
+
+function activeProjectSessions(
+  groups: BotGroupRuntime,
+  group: BotGroup,
+  threadId: string | undefined
+): BotGroupActiveSession[] {
+  const members = new Map(group.members.map((member) => [member.botId, member.sessionId]))
+  return openProjectTaskRuns(groups.runtime.getOrchestrationDb(), group.id).flatMap((run) => {
+    if (run.state === 'pending') {
+      return []
+    }
+    const post = groups.store.operationMessage(run.operationId)
+    if (!post || post.groupId !== group.id || post.threadId !== threadId) {
+      return []
+    }
+    const turn = post.turns.find((t) => t.operationId === run.operationId)
+    if (
+      !turn ||
+      turn.revoked ||
+      turn.error !== undefined ||
+      turn.sessionId !== run.sessionId ||
+      !turn.memberSessionId ||
+      members.get(turn.botId) !== turn.memberSessionId
+    ) {
+      return []
+    }
+    return [
+      {
+        botId: turn.botId,
+        agent: turn.agent,
+        operationId: turn.operationId,
+        sessionId: turn.sessionId,
+        memberSessionId: turn.memberSessionId
+      }
+    ]
+  })
+}
 
 /** One room's latest page; its `group` carries that room's member sessions. */
 export function readBotGroup(
@@ -41,6 +83,9 @@ export function readBotGroup(
   })
   return {
     group,
+    ...(group.projectId && beforeSequence === undefined
+      ? { activeSessions: activeProjectSessions(groups, group, threadId) }
+      : {}),
     // Saved replies feed later posts' context only; the room renders each turn from its chat.
     messages: presented.slice(wakes.length).map((message) => ({
       ...message,

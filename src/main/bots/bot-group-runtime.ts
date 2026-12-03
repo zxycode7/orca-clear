@@ -1,3 +1,4 @@
+import { isHostShuttingDown } from '../startup/quit/host-shutdown-state'
 import type { z } from 'zod'
 import type { BotGroupReplyRefresh } from '../../shared/bots/bot-group-command-schemas'
 import type {
@@ -156,13 +157,26 @@ export function startBotGroupsSoon(runtime: OrcaRuntimeService, isCurrent: () =>
       if (isCurrent()) {
         const groups = runtimeBotGroups(runtime)
         settleStoredRoomMail(groups)
-        void import('./bot-group-latest')
-          .then(({ resumeBotGroupReplies }) => resumeBotGroupReplies(groups, isCurrent))
-          .catch(warn)
         void migrateBotGroupHomes(groups)
           .catch(warn)
-          .then(() => groups.resumePending())
+          .then(async () => {
+            if (!isCurrent() || isHostShuttingDown()) {
+              return
+            }
+            const { resumeBotGroupReplies } = await import('./bot-group-latest')
+            await resumeBotGroupReplies(groups, isCurrent)
+            if (!isCurrent() || isHostShuttingDown()) {
+              return
+            }
+            const { reconcileProjectTaskRuns } = await import('./bot-task-run-recovery')
+            await reconcileProjectTaskRuns(groups, isCurrent)
+          })
           .catch(warn)
+          .then(() => {
+            if (isCurrent() && !isHostShuttingDown()) {
+              groups.resumePending()
+            }
+          })
           // Chats made before member chats were named after their room.
           .then(() => nameBotGroupMemberChats(groups, undefined, { kept: true }))
           .catch(warn)

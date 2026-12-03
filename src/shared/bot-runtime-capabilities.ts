@@ -4,6 +4,8 @@ export const BOTS_MOBILE_RUNTIME_CAPABILITY = 'bots.mobile.v1' as const
 // Host lets a phone create a bot (bots.create); an older host keeps creating on the desktop only.
 export const BOTS_CREATE_RUNTIME_CAPABILITY = 'bots.create.v1' as const
 
+export const BOTS_PROJECT_CHATS_RUNTIME_CAPABILITY = 'bots.project-chats.v1' as const
+
 export const BOTS_GROUPS_RUNTIME_CAPABILITY = 'bots.groups.v1' as const
 
 // Host signs a bot in to its apps for any device (bots.tools.signIn.*); an older host has no way to from a phone or paired desktop.
@@ -124,6 +126,7 @@ export const BOTS_REMOTE_OFFER_ACCEPT_RUNTIME_CAPABILITY = 'bots.remote-offer-ac
 
 export const BOT_RUNTIME_CAPABILITIES = [
   BOTS_GROUPS_RUNTIME_CAPABILITY,
+  BOTS_PROJECT_CHATS_RUNTIME_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_RUNTIME_CAPABILITY,
   BOTS_MOBILE_RUNTIME_CAPABILITY,
   BOTS_SLACK_ICON_RUNTIME_CAPABILITY,

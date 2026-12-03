@@ -1,3 +1,5 @@
+import { BotAgentReadSchema } from '../../../src/shared/bot-types'
+import { ProjectChatHistoryPageSchema } from '../../../src/shared/bots/project-chat-history'
 import * as z from 'zod'
 import {
   BotGroupSchema,
@@ -28,6 +30,17 @@ export const groupRead = bindDeferredRpcOperation(
         group: BotGroupSchema,
         messages: z.array(BotGroupMessageSchema),
         replies: z.array(BotGroupPostedReplySchema).optional(),
+        activeSessions: z
+          .array(
+            z.object({
+              botId: z.string(),
+              agent: BotAgentReadSchema,
+              sessionId: z.string(),
+              memberSessionId: z.string(),
+              operationId: z.string()
+            })
+          )
+          .optional(),
         replyCursor: z.number().int().nonnegative().optional(),
         hasEarlier: z.boolean()
       })
@@ -122,5 +135,15 @@ export const botRoster = bindDeferredRpcOperation(
         bots: z.array(z.object({ id: z.string(), specialty: z.string().nullable() }))
       })
     )
+  })
+)
+
+export const groupHistory = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'bot-groups.history',
+    method: 'bots.groups.history',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('group-history', ProjectChatHistoryPageSchema)
   })
 )

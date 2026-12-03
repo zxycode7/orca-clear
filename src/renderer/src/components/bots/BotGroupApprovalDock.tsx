@@ -6,6 +6,7 @@ import { chatApprovalFromJournal } from '../../../../shared/native-chat/input/na
 import { agentSessionPromptQuestions } from '../../../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import { useStructuredPromptResponseHold } from '../native-chat/prompts/use-structured-prompt-response-hold'
 import type { BotGroupSession } from './BotGroupSessionReader'
+import type { BotGroupSessionReaderRef } from '../../../../shared/bots/project-chat-readers'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { useBots } from '@/lib/bot-catalog'
 import {
@@ -18,20 +19,23 @@ import {
 
 export function BotGroupApprovalDock({
   group,
+  readers,
   sessions
 }: {
-  group: Pick<BotGroup, 'hostId' | 'members'>
+  group: Pick<BotGroup, 'hostId'>
+  readers: readonly BotGroupSessionReaderRef[]
   sessions: ReadonlyMap<string, BotGroupSession>
 }): React.JSX.Element | null {
   const t = useTranslate()
   const bots = useBots()
-  const { members } = group
   // Ids are random per host; the room's members are its own host's bots.
   const memberName = (botId: string): string | undefined =>
     bots.find((bot) => bot.id === botId && bot.hostId === group.hostId)?.name
-  const waiting = members.filter((member) => sessions.get(member.sessionId)?.prompts.length)
+  const waiting = readers.filter(
+    (reader) => reader.canAct && sessions.get(reader.sessionId)?.prompts.length
+  )
   const [selected, setSelected] = useState<string | null>(null)
-  const member = waiting.find((member) => member.botId === selected) ?? waiting[0]
+  const member = waiting.find((member) => member.sessionId === selected) ?? waiting[0]
   const session = member && sessions.get(member.sessionId)
   if (!member || !session) {
     return null
@@ -44,13 +48,13 @@ export function BotGroupApprovalDock({
     >
       {waiting.length > 1 ? (
         <div className="mx-auto w-full max-w-3xl shrink-0 px-4">
-          <Select value={member.botId} onValueChange={setSelected}>
+          <Select value={member.sessionId} onValueChange={setSelected}>
             <SelectTrigger className="h-8 w-fit">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {waiting.map((member) => (
-                <SelectItem key={member.botId} value={member.botId}>
+                <SelectItem key={member.sessionId} value={member.sessionId}>
                   {memberName(member.botId)} {t('bots.groups.needsYou', '· Needs you')}
                 </SelectItem>
               ))}

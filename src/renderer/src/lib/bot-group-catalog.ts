@@ -1,6 +1,8 @@
 import type { BotGroup } from '../../../shared/bots/bot-group'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import { botGroupRoomLabel } from './bot-group-room-label'
+import { selectFolderWorkspaceOnHost } from '@/store/folder-workspaces/folder-workspace-record-index'
+import { readBotHostState } from './bot-catalog-snapshot'
 import { refreshBotHostGroups } from './bot-group-list'
 import { botTarget, callBotRpc } from './bot-hosts'
 import { callBotGroupRpc } from './bot-group-rpc'
@@ -71,16 +73,24 @@ export async function openBotGroupRoom(
   current?: () => boolean,
   signal?: AbortSignal
 ): Promise<boolean> {
-  try {
-    await waitForPromiseWithSignal(
-      useAppStore.getState().fetchFolderWorkspaces({
-        runtimeEnvironmentId: runtimeTargetEnvironmentId(botTarget(group))
-      }),
-      signal
-    )
-  } catch (error) {
-    if (current?.() !== false && !signal?.aborted) {
-      throw error
+  const previous = useAppStore.getState()
+  const warmRoom =
+    group.projectId &&
+    roomTab(previous, group, roomId) &&
+    readBotHostState(group.hostId) === 'live' &&
+    selectFolderWorkspaceOnHost(previous, group.folderWorkspaceId, group.hostId)
+  if (!warmRoom) {
+    try {
+      await waitForPromiseWithSignal(
+        useAppStore.getState().fetchFolderWorkspaces({
+          runtimeEnvironmentId: runtimeTargetEnvironmentId(botTarget(group))
+        }),
+        signal
+      )
+    } catch (error) {
+      if (current?.() !== false && !signal?.aborted) {
+        throw error
+      }
     }
   }
   if (current?.() === false || signal?.aborted) {

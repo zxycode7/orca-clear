@@ -1,3 +1,4 @@
+import { projectPosts } from './mobile-project-chat-pending-post'
 import { useSyncExternalStore, type SetStateAction } from 'react'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import { appendReturnedDraftText } from '../../../../../../src/shared/native-chat/input/drafts/returned-draft-text'
@@ -182,6 +183,7 @@ export function clearMobileNativeChatDraftForSend(
 }
 
 function retireTabText(scope: string): boolean {
+  projectPosts.delete(scope)
   const changed = drafts.delete(scope)
   mobileNativeChatLaunchDraftSeeds.delete(scope)
   retireMobileNativeChatInFlightSends(scope)
@@ -249,6 +251,7 @@ setMobileNativeChatDraftSource({
     const saved = new Map<string, MobileNativeChatSavedDraft>()
     const inFlightByScope = readMobileNativeChatInFlightSendsByScope()
     const scopes = [
+      ...projectPosts.keys(),
       ...drafts.keys(),
       ...mobileNativeChatDraftInputScopes(),
       ...inFlightByScope.keys(),
@@ -263,6 +266,7 @@ setMobileNativeChatDraftSource({
       const inputs = readMobileNativeChatDraftInputs(scope)
       const text = userText(scope)
       const draft: MobileNativeChatSavedDraft = {
+        ...(projectPosts.has(scope) && { projectPost: projectPosts.get(scope) }),
         text,
         skills: text === '' ? [] : inputs.skills,
         skillOrigin: text === '' ? undefined : drafts.get(scope)?.skillOrigin,
@@ -279,6 +283,9 @@ setMobileNativeChatDraftSource({
     return saved
   },
   restore: (scope, saved) => {
+    if (saved.projectPost && !projectPosts.has(scope) && !drafts.has(scope)) {
+      projectPosts.set(scope, saved.projectPost)
+    }
     registerSavedMobileNativeChatInFlightSends(scope, saved.inFlight)
     restoreMobileNativeChatOfflineSends(scope, saved.queued ?? [])
     const current = drafts.get(scope)

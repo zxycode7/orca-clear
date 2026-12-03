@@ -1,3 +1,11 @@
+import type {
+  getBotGroupPendingContext,
+  markBotGroupOperationsDelivered
+} from './bot-group-pending-context'
+export {
+  getBotGroupPendingContext,
+  markBotGroupOperationsDelivered
+} from './bot-group-pending-context'
 import { BotGroupMessageSchema } from '../../../../../shared/bots/bot-group-schema'
 import { lazyZodSchema } from '../../../../../shared/schema/lazy-zod-schema'
 import type { BotGroupMessage, BotGroupTurn } from '../../../../../shared/bots/bot-group'
@@ -139,13 +147,22 @@ export function appendBotGroupMessage(
         )
         .run(requestId, message.id)
     }
-    for (const { operationId } of message.turns) {
+    for (const { operationId, sessionId, memberSessionId } of message.turns) {
+      if (message.taskId && memberSessionId) {
+        this.db
+          .prepare(
+            "INSERT INTO project_task_runs(operation_id,group_id,session_id,message_id,state) VALUES (?,?,?,?,'pending')"
+          )
+          .run(operationId, message.groupId, sessionId, message.id)
+      }
       linkOperation(this, operationId, message.id)
       const context = contexts.get(operationId)
       if (context !== undefined) {
         this.db
           .prepare(
-            'INSERT INTO bot_group_pending(operation_id, group_id, context) VALUES (?, ?, ?)'
+            message.taskId
+              ? 'INSERT INTO project_chat_pending(operation_id, group_id, context) VALUES (?, ?, ?)'
+              : 'INSERT INTO bot_group_pending(operation_id, group_id, context) VALUES (?, ?, ?)'
           )
           .run(operationId, message.groupId, context)
       }
@@ -165,7 +182,7 @@ export function updateBotGroupMessage(
   const turns = message.turns.map(({ workerDispatchIds: _workers, ...turn }) => turn)
   this.db
     .prepare('UPDATE bot_group_messages SET record = ? WHERE id = ? AND group_id = ?')
-    .run(JSON.stringify({ ...message, turns }), message.id, message.groupId)
+    .run(JSON.stringify({ ...message, turns, _projectWriter: 1 }), message.id, message.groupId)
 }
 
 export function retargetBotGroupMessage(
@@ -208,33 +225,15 @@ export function getBotGroupWorkerOperation(
 
 export function listPendingBotGroupTurns(this: OrchestrationDbConnection): PendingGroupTurn[] {
   return this.db
-    .prepare('SELECT operation_id FROM bot_group_pending')
+    .prepare(
+      'SELECT operation_id FROM bot_group_pending UNION ALL SELECT operation_id FROM project_chat_pending'
+    )
     .all()
     .flatMap((row) => {
       const message = getBotGroupOperationMessage.call(this, String(row.operation_id))
       const turn = message?.turns.find((turn) => turn.operationId === row.operation_id)
       return message && turn ? [{ message, turn }] : []
     })
-}
-
-export function getBotGroupPendingContext(
-  this: OrchestrationDbConnection,
-  operationId: string
-): string | null {
-  const row = this.db
-    .prepare('SELECT context FROM bot_group_pending WHERE operation_id = ?')
-    .get(operationId)
-  return row ? String(row.context) : null
-}
-
-export function markBotGroupOperationsDelivered(
-  this: OrchestrationDbConnection,
-  operationIds: readonly string[]
-): void {
-  const remove = this.db.prepare('DELETE FROM bot_group_pending WHERE operation_id = ?')
-  for (const operationId of operationIds) {
-    remove.run(operationId)
-  }
 }
 
 export function findBotGroupMailLine(

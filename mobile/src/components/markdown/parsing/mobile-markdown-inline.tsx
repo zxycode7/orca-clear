@@ -1,3 +1,4 @@
+import { projectChatCitationId } from '../../../../../src/shared/bots/project-chat-citation'
 import type { PhrasingContent } from 'mdast'
 import { Fragment, type ReactNode } from 'react'
 import type { TextProps } from 'react-native'
@@ -16,6 +17,7 @@ import { MobileMarkdownMath } from '../math/MobileMarkdownMath'
 export type MarkdownInlineContext = {
   // File targets call this when viewer exists; omit to keep paths plain.
   onOpenFile?: (pathText: string) => void
+  onOpenCitation?: (id: string) => void
   // Web links other than mail go here; the screen decides where they open.
   onOpenLink: (url: string) => void
   /** Host-confirmed paths are already links in the tree; draw no others. */
@@ -32,8 +34,13 @@ type SpanStyle = TextProps['style']
 // Send web/mail links to system handler; desktop-compatible file:/scheme-less targets go to onOpenFile.
 export function openMarkdownHref(
   href: string,
-  ctx: Pick<MarkdownInlineContext, 'onOpenFile' | 'onOpenLink'>
+  ctx: Pick<MarkdownInlineContext, 'onOpenFile' | 'onOpenLink' | 'onOpenCitation'>
 ): void {
+  const entryId = ctx.onOpenCitation && projectChatCitationId(href)
+  if (entryId) {
+    ctx.onOpenCitation?.(entryId)
+    return
+  }
   const route = routeMarkdownHref(href)
   if (route.kind === 'web') {
     // Mail links skip the screen's choices: the Orca browser can't open them.

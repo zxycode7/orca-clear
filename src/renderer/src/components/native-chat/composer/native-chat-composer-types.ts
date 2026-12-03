@@ -44,6 +44,7 @@ export type NativeChatComposerRoom = {
   mentions: readonly NativeChatRoomMention[]
   placeholder: string
   withFiles?: true
+  token?: (value: string) => string | undefined
 }
 
 export type NativeChatComposerProps = {

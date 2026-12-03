@@ -1,3 +1,5 @@
+import { ensureProjectTaskRunLedger } from './project-task-run-ledger'
+import { installProjectChatWriterFence } from './project-chat-writer-fence'
 import {
   BotGroupLatestSchema,
   BotGroupSchema,
@@ -89,6 +91,7 @@ function indexRemoteAsks(conn: OrchestrationDbConnection): boolean {
 }
 
 export function ensureBotGroupTables(this: OrchestrationDbConnection): boolean {
+  ensureProjectTaskRunLedger(this)
   this.db.exec(`CREATE TABLE IF NOT EXISTS bot_groups (id TEXT PRIMARY KEY, record TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS bot_group_messages (
       sequence INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE,
@@ -105,6 +108,7 @@ export function ensureBotGroupTables(this: OrchestrationDbConnection): boolean {
     CREATE INDEX IF NOT EXISTS bot_group_remote_asks_message ON bot_group_remote_asks(message_id);
     CREATE TABLE IF NOT EXISTS bot_group_remote_asks_scanned (id INTEGER PRIMARY KEY CHECK (id = 1), sequence INTEGER NOT NULL);`)
   ensureBotGroupReplyTables(this)
+  installProjectChatWriterFence(this)
   for (const [table, field] of KEPT_FIELDS) {
     this.db.exec(keepFieldTrigger(table, field))
   }
@@ -241,6 +245,7 @@ export function deleteBotGroup(this: OrchestrationDbConnection, groupId: string)
       `DELETE FROM bot_group_operations WHERE message_id IN (${ofGroup})`,
       `DELETE FROM bot_group_remote_asks WHERE message_id IN (${ofGroup})`,
       'DELETE FROM bot_group_pending WHERE group_id = ?',
+      'DELETE FROM project_task_runs WHERE group_id = ?',
       'DELETE FROM bot_group_messages WHERE group_id = ?',
       'DELETE FROM bot_group_sidebar WHERE group_id = ?',
       'DELETE FROM bot_groups WHERE id = ?'

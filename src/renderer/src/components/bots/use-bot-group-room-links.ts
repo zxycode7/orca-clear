@@ -1,4 +1,8 @@
-import { useCallback, type RefObject } from 'react'
+import {
+  PROJECT_CHAT_CITATION_PREFIX,
+  projectChatCitationId
+} from '../../../../shared/bots/project-chat-citation'
+import { useCallback, useState, type RefObject } from 'react'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import { routeNativeChatHref } from '../../../../shared/native-chat/file-access/native-chat-href-routing'
@@ -28,4 +32,23 @@ export function useBotGroupLinkContextFor(
     },
     [fileContexts, roomContext]
   )
+}
+
+export function useProjectChatCitationLink(
+  enabled: boolean,
+  open: CommentMarkdownLinkClickHandler | undefined
+) {
+  const [reference, setReference] = useState<string | null>(null)
+  const onLinkClick = useCallback<CommentMarkdownLinkClickHandler>(
+    (event, href) => {
+      if (enabled && href?.startsWith(PROJECT_CHAT_CITATION_PREFIX)) {
+        event.preventDefault()
+        setReference(projectChatCitationId(href))
+        return
+      }
+      open?.(event, href)
+    },
+    [enabled, open]
+  )
+  return { reference, setReference, onLinkClick }
 }

@@ -1,11 +1,18 @@
+import { createHash } from 'node:crypto'
+import {
+  assertTurnActive,
+  recordTurnError,
+  settleFailedTaskAdmission
+} from './bot-group-turn-admission'
+import { ensureTaskRunWorkspace } from './bot-task-workspace'
+import {
+  claimProjectTaskRun,
+  nextPendingProjectTaskRun
+} from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
+export { assertGroupQueuedMessageAllowed } from './bot-group-turn-admission'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import type { z } from 'zod'
-import {
-  isBotGroupMemberSession,
-  type BotGroupMessage,
-  type BotGroupSend,
-  type BotGroupTurn
-} from '../../shared/bots/bot-group'
+import type { BotGroupMessage, BotGroupSend, BotGroupTurn } from '../../shared/bots/bot-group'
 import { botGroupAudience } from '../../shared/bots/bot-group-mentions'
 import { BOT_GROUP_THREAD_TITLE_MAX_LENGTH } from '../../shared/bots/bot-group-schema'
 import { stripSentImagePromptMarkers } from '../../shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
@@ -18,8 +25,9 @@ import {
 } from '../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { hasAttachmentStoreReference } from './bot-attachment-images'
 import { admitBotGroupMessageAttachments, botGroupMessageSummary } from './bot-group-attachments'
-import { requireStructuredHost } from './bot-chat-session'
-import { assertBotRunWanted, botRunAdmission, type BotRunFields } from './bot-run-message-body'
+import { taskTurnBody, TaskRunContext } from './bot-task-turn'
+import { requireStructuredHost, startBotSession } from './bot-chat-session'
+import { botRunAdmission, type BotRunFields } from './bot-run-message-body'
 import { requireGroupBots } from './bot-group-membership'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
@@ -39,10 +47,19 @@ export async function sendBotGroupMessage(
 ): Promise<BotGroupMessage> {
   // The remote questions of a post stored by this call; a replayed send dispatches none.
   let remoteBodies: Map<string, string> | null = null
+  // Original ordered refs survive the comparison even when a dropped local file was copied to an upload.
+  const requestFingerprint = () =>
+    createHash('sha256')
+      .update(
+        JSON.stringify([input.groupId, input.threadId ?? null, input.text, input.images ?? []])
+      )
+      .digest('hex')
   const message = await runKeyedSerializedOperation(groups.queues, input.groupId, async () => {
     const existing = groups.store.message(input.messageId)
     if (existing) {
       if (
+        (existing.requestFingerprint !== undefined &&
+          existing.requestFingerprint !== requestFingerprint()) ||
         existing.groupId !== input.groupId ||
         existing.threadId !== input.threadId ||
         existing.text !== input.text ||
@@ -53,6 +70,9 @@ export async function sendBotGroupMessage(
       return existing
     }
     const group = groups.store.room(input.groupId, input.threadId)
+    if (group.archived) {
+      throw new Error('Restore this archived project chat before sending a message.')
+    }
     if (group.revision !== input.revision) {
       throw new BotFailureError('groupChangedBeforeSend')
     }
@@ -99,6 +119,7 @@ export async function sendBotGroupMessage(
     )
     const stored = groups.store.append(
       {
+        ...(group.projectId && { taskId: group.id, requestFingerprint: requestFingerprint() }),
         id: input.messageId,
         groupId: group.id,
         ...(input.threadId ? { threadId: input.threadId } : {}),
@@ -148,76 +169,6 @@ function titleThread(groups: BotGroupRuntime, threadId: string, message: BotGrou
   groups.named(titled)
 }
 
-export function assertGroupQueuedMessageAllowed(
-  groups: BotGroupRuntime,
-  sessionId: string,
-  operationId: string
-): void {
-  if (!isBotGroupMemberSession(sessionId)) {
-    return
-  }
-  const message = groups.store.operationMessage(operationId)
-  const turn = message?.turns.find(
-    (turn) => turn.operationId === operationId && turn.sessionId === sessionId
-  )
-  if (!message || !turn) {
-    throw new BotFailureError('groupRequestUnverifiable')
-  }
-  try {
-    assertTurnActive(groups, message, turn)
-  } catch (error) {
-    recordTurnError(groups, message.id, operationId, error)
-    groups.changed(message.groupId)
-    throw error
-  }
-}
-
-function assertTurnActive(
-  groups: BotGroupRuntime,
-  message: BotGroupMessage,
-  turn: BotGroupTurn,
-  run?: BotRunFields
-): void {
-  assertBotRunWanted(run)
-  const group = groups.store.room(message.groupId, message.threadId)
-  if (
-    !group.members.some(
-      (member) =>
-        member.sessionId === turn.sessionId &&
-        (member.stoppedThroughSequence ?? 0) < (message.rootSequence ?? message.sequence)
-    )
-  ) {
-    throw new BotFailureError('groupTurnInactive')
-  }
-  const bot = groups.runtime.bots.list().find((bot) => bot.id === turn.botId)
-  if (!bot || bot.paused || !groups.runtime.bots.enabled()) {
-    throw new BotFailureError('groupBotUnavailable')
-  }
-}
-
-function recordTurnError(
-  groups: BotGroupRuntime,
-  messageId: string,
-  operationId: string,
-  error: unknown
-): void {
-  const current = groups.store.message(messageId)
-  if (current) {
-    groups.store.update({
-      ...current,
-      turns: current.turns.map((item) =>
-        item.operationId === operationId
-          ? {
-              ...item,
-              error: error instanceof Error ? error.message : String(error),
-              ...(error instanceof BotFailureError ? { failure: error.data.botFailure } : {})
-            }
-          : item
-      )
-    })
-  }
-}
-
 /** Resolves to the sent body's fingerprint once the member's session took the turn. `run`: the
  *  automation run this post is, sent as that run like a run in any other chat. */
 export async function deliverTurn(
@@ -230,26 +181,65 @@ export async function deliverTurn(
   if (context === null || groups.deliveries.has(turn.operationId)) {
     return undefined
   }
+  const ledger = turn.memberSessionId ? groups.runtime.getOrchestrationDb() : undefined
+  const admission = ledger ? claimProjectTaskRun(ledger, turn.operationId) : undefined
+  if (admission === 'blocked') {
+    return undefined
+  }
+  let possiblySent = admission === 'owned'
+  let uncertain = false
+  let released = false
   groups.deliveries.add(turn.operationId)
   try {
     const host = await requireStructuredHost(groups.runtime)
+    const beforeRun = () => assertTurnActive(groups, message, turn, run)
+    beforeRun()
+    const room = groups.store.room(message.groupId, message.threadId)
+    const pending = turn.memberSessionId ? TaskRunContext.parse(JSON.parse(context)) : undefined
+    if (pending && !host.deps.store.getConversation(turn.sessionId)) {
+      const bot = requireGroupBots(groups, [turn.botId])[0]
+      const workspaceId = await ensureTaskRunWorkspace(
+        groups,
+        room.id,
+        pending.profile.readOnly === true
+      )
+      beforeRun()
+      await startBotSession(
+        groups.runtime,
+        {
+          ...bot,
+          agent: pending.profile.agent,
+          launch: pending.profile.launch,
+          permissionMode: pending.profile.permissionMode
+        },
+        {
+          sessionId: turn.sessionId,
+          workspaceId,
+          background: true
+        }
+      )
+    }
     if (await (await host.journalReads(turn.sessionId)).operationSent(turn.operationId)) {
       return undefined
     }
-    const beforeRun = () => assertTurnActive(groups, message, turn, run)
     beforeRun()
-    // A hand-off serves the person's post it continues, whose words and images it carries.
     const original =
-      (message.mentioned && message.rootRequestId && groups.store.message(message.rootRequestId)) ||
+      (!pending &&
+        message.mentioned &&
+        message.rootRequestId &&
+        groups.store.message(message.rootRequestId)) ||
       message
-    const body = botGroupTurnBody({
-      message,
-      original,
-      botName: turn.botName,
-      roomName: groups.store.get(message.groupId).name,
-      context,
-      run
-    })
+    const body = pending
+      ? taskTurnBody(message, turn, pending, run)
+      : botGroupTurnBody({
+          message,
+          original,
+          botName: turn.botName,
+          roomName: room.name,
+          context,
+          run
+        })
+    possiblySent = true
     const outcome = await sendAgentTurn({
       kind: 'structured-session',
       host,
@@ -261,7 +251,7 @@ export async function deliverTurn(
         expectedRuntimeFence: host.deps.store.requireWritableRecord(turn.sessionId).lease
           .runtimeFence,
         delivery: 'queue',
-        personsMessage: true,
+        personsMessage: !pending || message.author.kind === 'owner' ? true : undefined,
         beforeRun,
         ...botRunAdmission(run, beforeRun, turn.sessionId, turn.operationId, body)
       }
@@ -271,12 +261,39 @@ export async function deliverTurn(
     }
     return agentSessionSendBodyFingerprint(turn.sessionId, body)
   } catch (error) {
-    recordTurnError(groups, message.id, turn.operationId, error)
+    if (ledger) {
+      uncertain = await settleFailedTaskAdmission(groups, turn, possiblySent)
+      released = !uncertain
+    }
+    recordTurnError(groups, message.id, turn.operationId, error, uncertain)
+    if (!uncertain && message.taskId && message.parentOperationId) {
+      const { handOffGroupMentions } = await import('./bot-group-mention-handoffs')
+      await handOffGroupMentions(groups, message, turn, { full: '', saved: '' })
+    }
     return undefined
   } finally {
-    groups.store.delivered([turn.operationId])
+    if (!uncertain) {
+      groups.store.delivered([turn.operationId])
+    }
     groups.deliveries.delete(turn.operationId)
     groups.changed(message.groupId)
+    if (released) {
+      resumeNextProjectTaskRun(groups, message.groupId)
+    }
+  }
+}
+
+export function resumeNextProjectTaskRun(groups: BotGroupRuntime, groupId: string): void {
+  const op = nextPendingProjectTaskRun(groups.runtime.getOrchestrationDb(), groupId)
+  if (!op) {
+    return
+  }
+  const message = groups.store.operationMessage(op)
+  const turn = message?.turns.find((candidate) => candidate.operationId === op)
+  if (message && turn) {
+    void deliverTurn(groups, message, turn).catch((error: unknown) =>
+      console.warn('[bot-groups] could not resume queued task', error)
+    )
   }
 }
 

@@ -23,6 +23,10 @@ import { LazyBotShareServices, type BotShareClientSource } from './orca-runtime-
 import { runtimeBotWork, type BotWorkRuntime } from '../bots/bot-work-runtime'
 import type { WorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { WorkspaceLineage } from '../../shared/worktree/lineage-types'
+import {
+  ProjectChatHistoryPageSchema,
+  type ProjectChatHistoryQuery
+} from '../../shared/bots/project-chat-history'
 import { BotsDbWorkerClient } from '../bots/db-worker/bots-db-worker-client'
 import { profileAccountUserId } from '../orca-profiles/profile-account-user-id'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
@@ -39,6 +43,8 @@ import { botItemOwnerOfMail } from '../bots/bot-item-owner-admission'
 import { UnsettledBotSessions } from '../bots/bot-unsettled-sessions'
 
 export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands {
+  protected abstract orchestrationDbPath(): string
+
   /** Set at construction (orcad: as its account installs); a profile switch publishes another
    *  active profile while this store lives on. */
   protected servedOrcaProfileId: string | null = null
@@ -185,6 +191,13 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
 
   /** The runtime's one bots DB worker: every bot store's SQL runs in it, off this thread. */
   private readonly botsDb = new BotsDbWorkerClient()
+
+  async readProjectChatHistory(query: ProjectChatHistoryQuery) {
+    const result = await this.botsDb.call('projectHistory', this.orchestrationDbPath(), 'read', [
+      query
+    ])
+    return ProjectChatHistoryPageSchema.parse(result)
+  }
 
   /** Which worker each bot conversation's code work went to. */
   readonly botWork = runtimeBotWork(this.botWorkRuntime, this.botsDb)

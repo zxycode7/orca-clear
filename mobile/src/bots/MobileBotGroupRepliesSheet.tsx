@@ -62,13 +62,17 @@ export function MobileBotGroupRepliesSheet({
             onPress: () => void choose({ kind: 'bot', botId: bot.id }),
             skipAutoClose: true
           })),
-        {
-          label: t('bots.groups.allBots', 'All bots'),
-          icon: Users,
-          checked: group.replyMode.kind === 'all',
-          onPress: () => void choose({ kind: 'all' }),
-          skipAutoClose: true
-        },
+        ...(group.projectId
+          ? []
+          : [
+              {
+                label: t('bots.groups.allBots', 'All bots'),
+                icon: Users,
+                checked: group.replyMode.kind === 'all',
+                onPress: () => void choose({ kind: 'all' }),
+                skipAutoClose: true
+              }
+            ]),
         {
           label: t('bots.groups.onlyWhenMentioned', 'Only when mentioned'),
           icon: AtSign,

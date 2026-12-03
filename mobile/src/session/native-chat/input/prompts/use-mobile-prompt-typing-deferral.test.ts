@@ -257,7 +257,16 @@ it('opens a saved collapsed prompt on a single tap even when a nonempty draft is
 const isHost = (node: { type: unknown }, name: string): boolean => node.type === name
 
 it('defers group room prompts while a photo attachment or dictation is active with an unfocused empty composer', () => {
-  const group = { members: [{ botId: 'b1', sessionId: 's1' }] }
+  const readers = [
+    {
+      botId: 'b1',
+      memberSessionId: 's1',
+      sessionId: 's1',
+      agent: 'codex' as const,
+      operationIds: [],
+      canAct: true
+    }
+  ]
   const sessions = new Map([
     [
       's1',
@@ -278,7 +287,7 @@ it('defers group room prompts while a photo attachment or dictation is active wi
   act(() => {
     tree = create(
       createElement(MobileBotGroupApprovalDock, {
-        group,
+        readers,
         bots: [],
         sessions,
         composer: {
@@ -298,7 +307,7 @@ it('defers group room prompts while a photo attachment or dictation is active wi
     tree!.unmount()
     tree = create(
       createElement(MobileBotGroupApprovalDock, {
-        group,
+        readers,
         bots: [],
         sessions,
         composer: {

@@ -1,3 +1,4 @@
+import { scheduleExistingBotWorkRestore } from '../../runtime/orchestration/restored-worker-mail-startup'
 import {
   desktopWorkspaceSleepPlatform,
   installDesktopWorkspaceVmWaker,
@@ -146,6 +147,7 @@ export function initializeMainProcessRuntime(
   const disposeIssueLinkTitleFill = wireGitHubIssueLinkTitleFill(store, runtime)
   deps.registerCleanup(disposeIssueLinkTitleFill)
   bindTerminalPaneStatusLifecycle(runtime, store)
+  scheduleExistingBotWorkRestore(runtime)
   core.runtime = runtime
   providePairedDesktopComputerName(() => runtime.readMachineName())
   installDesktopWorkspaceVmWaker(runtime, () => userDataPath)

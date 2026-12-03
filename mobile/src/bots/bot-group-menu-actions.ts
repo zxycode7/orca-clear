@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowUpDown, Bot as BotIcon, Users } from 'lucide-react-native'
+import { ArrowUpDown, Bot as BotIcon, Users, Search } from 'lucide-react-native'
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import type { useMobileTranslation } from '../i18n/use-mobile-translation'
 
@@ -54,6 +54,7 @@ export function botCreateMenuActions(input: {
 export function botGroupMenuActions(input: {
   t: Translate
   newThread?: { renderIcon: () => ReactNode; disabled: boolean; onPress: () => void }
+  onHistory?: () => void
   onManageMembers: () => void
   onDelete: (() => void) | null
 }): ActionSheetAction[] {
@@ -65,6 +66,16 @@ export function botGroupMenuActions(input: {
             label: t('bots.groups.newThreadTab', 'New thread'),
             status: t('bots.groups.newThreadHint', 'starts fresh'),
             ...newThread
+          }
+        ]
+      : []),
+    ...(input.onHistory
+      ? [
+          {
+            label: t('session.terminalMoreKeys.searchHistory', 'Search history'),
+            icon: Search,
+            closeBeforePress: true,
+            onPress: input.onHistory
           }
         ]
       : []),

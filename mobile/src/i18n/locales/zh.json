@@ -1351,6 +1351,7 @@
     }
   },
   "common": {
+    "loading": "加载中…",
     "details": "详情",
     "loadError": {
       "title": "无法加载",

@@ -10,9 +10,16 @@ import { BotGroupFaces } from './BotGroupFaces'
 import { botErrorMessage } from './bot-presentation'
 
 /** The + menu's first item in a group's home, as New Home Chat leads a bot's: a new thread. */
-export function BotGroupNewThreadMenuItems({ group }: { group: BotGroup }): React.JSX.Element {
+export function BotGroupNewThreadMenuItems({
+  group
+}: {
+  group: BotGroup
+}): React.JSX.Element | null {
   const t = useTranslate()
   const bots = useBots()
+  if (group.projectId) {
+    return null
+  }
   const members = group.members.flatMap(
     (member) => bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId) ?? []
   )

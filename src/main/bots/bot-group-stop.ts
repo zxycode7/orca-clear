@@ -1,3 +1,9 @@
+import {
+  openProjectTaskRuns,
+  settleProjectTaskRun
+} from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
+import { recordTurnError } from './bot-group-turn-admission'
+import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { botGroupRemoteKey, botGroupRoom } from '../../shared/bots/bot-group'
 import { structuredAgentSessionPayloadFingerprint } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
@@ -47,8 +53,35 @@ export function stopBotGroup(
     })
     groups.changed(group.id)
     const host = await requireStructuredHost(groups.runtime)
+    const sessions = previous.members.filter(stopping).map((member) => member.sessionId)
+    if (group.projectId) {
+      const db = groups.runtime.getOrchestrationDb()
+      groups.store.transaction(() => {
+        for (const run of openProjectTaskRuns(db, groupId)) {
+          const owner = groups.store.memberOf(run.sessionId)
+          if (!owner || !stopping(owner.member)) {
+            continue
+          }
+          if (run.state === 'pending') {
+            const post = groups.store.operationMessage(run.operationId)
+            if (post) {
+              recordTurnError(
+                groups,
+                post.id,
+                run.operationId,
+                new BotFailureError('groupTurnInactive')
+              )
+            }
+            groups.store.delivered([run.operationId])
+            settleProjectTaskRun(db, run.operationId)
+          } else if (host.deps.store.getConversation(run.sessionId)) {
+            sessions.push(run.sessionId)
+          }
+        }
+      })
+    }
     return Promise.all(
-      previous.members.filter(stopping).map(({ sessionId }) =>
+      sessions.map((sessionId) =>
         host.cancel(
           { callerKey: `bot-group-stop:${groupId}` },
           {

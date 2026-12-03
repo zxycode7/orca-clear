@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { botGroupOwnerMessageBlocks, type BotGroupMessage } from '../../../../shared/bots/bot-group'
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { nativeChatRowCopyText } from '../native-chat/messages/actions/native-chat-message-copy-text'
 
@@ -33,4 +34,23 @@ export function useBotGroupTranscriptRows(
   messages: readonly NativeChatMessage[]
 ): void {
   useEffect(() => rows.set(owner, messages), [rows, owner, messages])
+}
+
+export function botGroupOwnerRows(
+  messages: readonly BotGroupMessage[]
+): Map<string, NativeChatMessage> {
+  const owners = new Map<string, NativeChatMessage>()
+  for (const message of messages) {
+    if (message.author.kind === 'owner') {
+      owners.set(message.id, {
+        id: message.id,
+        role: 'user',
+        blocks: botGroupOwnerMessageBlocks(message),
+        timestamp: message.createdAt,
+        source: 'transcript',
+        ...(message.automationRun ? { automationRun: message.automationRun } : {})
+      })
+    }
+  }
+  return owners
 }

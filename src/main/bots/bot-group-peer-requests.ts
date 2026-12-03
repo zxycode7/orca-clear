@@ -48,7 +48,7 @@ export async function groupPeerScope(
     (turn) => turn.operationId === operationId && turn.sessionId === sessionId
   )
   const root = message ? rootOf(message) : null
-  if (!root || !turn || !activeAt(group, sessionId, root.rootSequence)) {
+  if (!root || !turn || !activeAt(group, source.sessionId, root.rootSequence)) {
     throw new Error('The original group request is stopped or cannot be verified.')
   }
   const original = groups.store.message(root.rootRequestId)
@@ -227,6 +227,7 @@ export function reserveGroupMailTurn(
       ? { requester: { id: requester.id, name: requester.name, ...(told ? { told: true } : {}) } }
       : {}),
     ...(answeredBy ? { answeredBy: { id: answeredBy.id, name: answeredBy.name } } : {}),
+    ...(group.projectId && { taskId: group.id }),
     turns: [
       {
         operationId: input.operationId,

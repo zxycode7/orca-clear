@@ -1398,6 +1398,7 @@
     }
   },
   "common": {
+    "loading": "Cargando…",
     "details": "Detalles",
     "loadError": {
       "title": "No se pudo cargar",

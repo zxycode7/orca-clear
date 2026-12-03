@@ -1351,6 +1351,7 @@
     }
   },
   "common": {
+    "loading": "読み込み中…",
     "details": "詳細",
     "loadError": {
       "title": "読み込めません",

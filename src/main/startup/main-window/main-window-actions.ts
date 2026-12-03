@@ -1,3 +1,4 @@
+import { deferQuitForProjectTask } from '../quit/project-task-background-quit'
 import {
   app,
   dialog,
@@ -112,7 +113,7 @@ export function openSettingsFromSystemMenu(): void {
 
 /** On serve, user Quit closes desktop windows while paired clients keep the server (#15537); signals/supervisor/updates still quit the process. */
 export function quitFromUserCommand(): void {
-  if (state.isServeMode) {
+  if (state.isServeMode || deferQuitForProjectTask()) {
     // Offscreen automation windows belong to the runtime and must survive desktop-window close.
     for (const window of [state.mainWindow, getDashboardPopoutWindow()]) {
       if (window && !window.isDestroyed()) {
@@ -213,7 +214,23 @@ export async function quitAfterRendererStoppedAllSessions(
     return false
   }
   // Why reveal: the window may have been hidden while Kill all ran, and a quit-time save prompt must show.
-  quitFromSystemTray()
+  const runtime = state.core.runtime
+  if (runtime) {
+    const { unsettledProjectTaskGroupIds } =
+      await import('../../runtime/orchestration/db/bot-groups/project-task-run-ledger')
+    const groups = unsettledProjectTaskGroupIds(runtime.getExistingOrchestrationDb())
+    if (groups.length) {
+      const { runtimeBotGroups } = await import('../../bots/bot-group-runtime')
+      for (const group of groups) {
+        await runtimeBotGroups(runtime).stop(group)
+      }
+    }
+  }
+  if (state.mainWindow && !state.mainWindow.isDestroyed()) {
+    showMainWindowFromTray()
+  }
+  state.isQuitting = true
+  app.quit()
   return true
 }
 
@@ -255,7 +272,10 @@ export function getSystemTrayOptions(): SystemTrayOptions | null {
 export function getAppMenuQuitHandlers(): AppMenuQuitHandlers {
   return state.isServeMode
     ? { onQuit: quitFromUserCommand }
-    : { onQuitAndStopAllSessions: quitAndStopAllSessionsFromUserCommand }
+    : {
+        onQuit: quitFromUserCommand,
+        onQuitAndStopAllSessions: quitAndStopAllSessionsFromUserCommand
+      }
 }
 
 // Every caller waits for the saved rollout block so the launch's icon owner is decided once, correctly.

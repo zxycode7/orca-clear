@@ -11,7 +11,7 @@ import {
   activeMobileNativeChatPrompt,
   useMobilePromptTypingDeferral
 } from '../session/native-chat/input/prompts/use-mobile-prompt-typing-deferral'
-import type { BotGroup } from '../../../src/shared/bots/bot-group'
+import type { BotGroupSessionReaderRef } from '../../../src/shared/bots/project-chat-readers'
 import type { PhoneBot } from './host-bots-operations'
 import type { MobileBotGroupSession } from './MobileBotGroupTurns'
 import { groupStylesSheet } from './mobile-bot-group-styles'
@@ -20,12 +20,12 @@ import { useThemedStyles } from '../theme/themed-styles'
 /** The room's waiting permission or question, one member's at a time, as the desktop's approval dock;
  *  "· N pending" opens the others. */
 export function MobileBotGroupApprovalDock({
-  group,
+  readers,
   bots,
   sessions,
   composer
 }: {
-  group: Pick<BotGroup, 'members'>
+  readers: readonly BotGroupSessionReaderRef[]
   bots: readonly Pick<PhoneBot, 'id' | 'name'>[]
   sessions: ReadonlyMap<
     string,
@@ -54,11 +54,14 @@ export function MobileBotGroupApprovalDock({
     composer?.mic.micStarting ||
     composer?.mic.micProcessing
   )
-  const waiting = group.members.filter((member) => {
+  const waiting = readers.filter((member) => {
+    if (!member.canAct) {
+      return false
+    }
     const session = sessions.get(member.sessionId)
     return session?.permission || session?.question
   })
-  const requestMember = waiting.find((member) => member.botId === approvalBot) ?? waiting[0]
+  const requestMember = waiting.find((member) => member.sessionId === approvalBot) ?? waiting[0]
   const request = requestMember && sessions.get(requestMember.sessionId)
   const activePrompt = activeMobileNativeChatPrompt({
     surfaceId: requestMember?.sessionId,
@@ -116,7 +119,7 @@ export function MobileBotGroupApprovalDock({
         actions={waiting.map((member) => ({
           label: bots.find((bot) => bot.id === member.botId)?.name ?? 'Bot',
           onPress: () => {
-            setApprovalBot(member.botId)
+            setApprovalBot(member.sessionId)
             const picked = sessions.get(member.sessionId)
             const next = activeMobileNativeChatPrompt({
               surfaceId: member.sessionId,

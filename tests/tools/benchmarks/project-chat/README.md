@@ -1,0 +1,34 @@
+# Project chat input replay
+
+This benchmark opens the real Orca desktop application in an isolated profile, creates 3, 4 or 5 bots and holds the same number of background PTYs per bot through the host’s normal terminal RPC. It uses two rooms and 24 historical posts. Each phase inserts 40 Chinese characters into the real composer and publishes four deterministic group messages. Replies are set to mentions-only, so the replay needs no model credentials and makes zero model calls.
+
+The idle phase holds all terminals open. During the burst phase each PTY emits 40 lines with a 984-byte ASCII payload at 100 ms intervals. The driver checks each terminal’s completion marker through the terminal read API. No terminal panel is visible. The driver switches rooms, checks the Electron window remains hidden and unfocused, and saves raw measurements. For per-arm evidence keep the reports from identical OS, hardware, power policy, build type, script digest and replay inputs.
+
+## Run on macOS or an isolated Windows runner
+
+Use the Node and pnpm versions pinned by the checkout. Install dependencies with its frozen lockfile and prepare Electron native modules with `pnpm ensure:electron-runtime`. The benchmark and its sibling `terminal-output.cjs` must be present in the same relative location in **both** checkouts. The upstream control uses existing Orca groups. The candidate uses project-scoped task chats.
+
+On macOS:
+
+```bash
+export ORCA_BACKGROUND_LAUNCH=1 VITE_EXPOSE_STORE=true
+pnpm run build:electron-vite
+node --import tsx tests/tools/benchmarks/project-chat/measure.mjs --mode=legacy --out=/tmp/project-chat-baseline.json
+```
+
+In the candidate checkout build the same way and pass `--mode=project --out=/tmp/project-chat-candidate.json`. On Windows use PowerShell:
+
+```powershell
+$env:ORCA_BACKGROUND_LAUNCH = "1"
+$env:VITE_EXPOSE_STORE = "true"
+pnpm run build:electron-vite
+node --import tsx tests/tools/benchmarks/project-chat/measure.mjs --mode=project --out=project-chat-candidate.json
+```
+
+Use `--size=3`, `--size=4` or `--size=5` for one load. Default runs all three loads in fresh profiles. A missing terminal, missing marker, wrong group mode or incomplete input sample fails the corresponding run. Run from a clean checkout or supply a source identifier for a recorded working-tree snapshot using `--source-revision`.
+
+## Scope of the counters
+
+- Input timing starts when the renderer receives the synthetic input event and ends after two renderer animation frames. This is a software response proxy. It excludes physical keystroke, native IME candidate selection, compositor presentation, and panel scan-out.
+- Progress arrival and room-switch times end at DOM visibility. The progress payload is recorded text sent through the host as an owner post, not a provider token stream. The hidden-window app memory sample comes from Orca’s memory API and has that sampler’s process coverage and refresh cadence. PTY subprocess RSS and GPU VRAM need separate instrumentation.
+- JSON contains raw frame intervals, long-animation-frame entries where supported, visible-progress and switch observations, and the measurement metadata. Display-backed IME/presentation acceptance and Windows validation require independent measurements.

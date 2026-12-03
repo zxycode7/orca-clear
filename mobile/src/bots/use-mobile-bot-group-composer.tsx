@@ -4,7 +4,8 @@ import type { Bot } from '../../../src/shared/bot-types'
 import type { BotGroup } from '../../../src/shared/bots/bot-group'
 import {
   botGroupDraftAudience,
-  formatBotGroupAudience
+  formatBotGroupAudience,
+  projectChatMemberMention
 } from '../../../src/shared/bots/bot-group-mentions'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileBotAvatar } from './MobileBotAvatar'
@@ -49,11 +50,19 @@ export function useMobileBotGroupComposer(
     () => [
       ...[...memberBots, ...(group?.remoteMembers ?? [])].map((bot) => ({
         name: bot.name,
+        ...(group?.projectId &&
+          'id' in bot && {
+            key: bot.id,
+            token: projectChatMemberMention(bot),
+            detail: memberBots.some((other) => other.id !== bot.id && other.name === bot.name)
+              ? bot.id
+              : undefined
+          }),
         icon: <MobileBotAvatar avatar={mobileBotAvatarSource(bot)} size={20} />
       })),
       { name: 'everyone', icon: <Users size={20} color={colors.textSecondary} strokeWidth={2} /> }
     ],
-    [memberBots, group?.remoteMembers, colors]
+    [memberBots, group?.remoteMembers, group?.projectId, colors]
   )
   // Who is in the room, in the same order, for its picture; a paired computer's upload shows as letters.
   const faces = useMemo(

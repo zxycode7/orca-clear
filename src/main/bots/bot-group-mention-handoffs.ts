@@ -9,6 +9,7 @@ import {
 import { botGroupReplyMentions } from '../../shared/bots/bot-group-mentions'
 import { startsBotGroupRequest } from '../../shared/bots/bot-group-schema'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
+import { reportTaskResult } from './bot-task-result'
 import { deliverTurn } from './bot-group-delivery'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
 import type { BotGroupRuntime } from './bot-group-runtime'
@@ -106,22 +107,41 @@ export async function handOffGroupMentions(
       mailed.add(requester.id)
     }
     const bots = groups.runtime.bots.list()
-    const named = active(turn.botId, turn.sessionId)
+    const named = active(turn.botId, turn.memberSessionId ?? turn.sessionId)
       ? botGroupReplyMentions(await blankMarkdownCode(reply.full), room, bots, turn.botId).filter(
           ({ id }) =>
             active(id) && !mailed.has(id) && bots.some((bot) => bot.id === id && !bot.paused)
         )
       : []
+    const depth = (message.delegationDepth ?? 0) + 1
+    if (room.projectId && depth > 32 && named.length > 0) {
+      groups.store.transaction(() => {
+        markHandedOff(groups, message.id, turn.operationId, [])
+        groups.store.update({ ...groups.store.message(message.id)!, pausedAfter: depth - 1 })
+      })
+      groups.changed(groupId)
+      return []
+    }
     const targets = named.map(({ id }) => id)
     if (targets.length === 0) {
+      const reports =
+        room.projectId && active(turn.botId, turn.memberSessionId ?? turn.sessionId)
+          ? await reportTaskResult(groups, room, message, turn, bots)
+          : []
       // Saved empty too: a replay after a named member resumes or joins still wakes no one.
       markHandedOff(groups, message.id, turn.operationId, [])
-      return []
+      if (reports.length) {
+        groups.changed(groupId)
+      }
+      return reports
     }
     const { turns, contexts } = await reserveGroupTurns(groups, room, threadId, bots, targets)
     // Each woken member sees the part of the reply that named it, however long the reply or late
     // its history was taken.
     for (const woken of turns) {
+      if (room.projectId) {
+        break
+      }
       const start = named.find(({ id }) => id === woken.botId)?.start ?? 0
       const context = contexts.get(woken.operationId)
       if (context !== undefined) {
@@ -142,7 +162,12 @@ export async function handOffGroupMentions(
               id: `handoff:${turn.operationId}:${woken.botId}`,
               author: speaker,
               // Room history for the other members; the room line renders from `requester`.
-              text: `${turn.botName} asked ${woken.botName}`,
+              text: room.projectId ? reply.full : `${turn.botName} asked ${woken.botName}`,
+              ...(room.projectId && {
+                taskId: room.id,
+                parentOperationId: turn.operationId,
+                delegationDepth: depth
+              }),
               createdAt: Date.now(),
               requester: { id: turn.botId, name: turn.botName },
               mentioned: true,

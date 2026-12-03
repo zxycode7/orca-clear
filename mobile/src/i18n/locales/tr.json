@@ -1355,6 +1355,7 @@
     }
   },
   "common": {
+    "loading": "Yükleniyor…",
     "details": "Ayrıntılar",
     "hideDetails": "Ayrıntıları gizle",
     "back": "Geri",

@@ -133,14 +133,16 @@ export class BotController {
     }
   }
 
+  readSoul(bot: Bot): Promise<string | null> {
+    return this.deps.filesystem.readText(join(botHomeFolder(bot, this.deps.botsRoot()), 'SOUL.md'))
+  }
+
   /** Each bot with what it is for, read from its SOUL.md now, so an edit shows at once. */
   async roster(): Promise<BotRosterEntry[]> {
-    const soul = (bot: Bot) =>
-      this.deps.filesystem.readText(join(botHomeFolder(bot, this.deps.botsRoot()), 'SOUL.md'))
     return Promise.all(
       this.list().map(async (bot) => ({
         ...botRosterFields(bot),
-        specialty: soulSpecialty(await soul(bot))
+        specialty: soulSpecialty(await this.readSoul(bot))
       }))
     )
   }

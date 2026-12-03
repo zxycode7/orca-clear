@@ -11,6 +11,25 @@ const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orc
 
 export const BOT_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['bot', 'history'],
+    summary: 'Search public messages and replies in your current project chat',
+    usage:
+      'orca bot history [--query <text>] [--author <member-id>] [--since <epoch-ms>] [--until <epoch-ms>] [--before <cursor>] [--message <id>] [--offset <characters>] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'query',
+      'author',
+      'since',
+      'until',
+      'before',
+      'message',
+      'offset'
+    ],
+    notes: [
+      'Read the next page with --before. Read an original and nearby messages with --message.'
+    ]
+  },
+  {
     path: ['bot', 'create'],
     summary:
       'Propose a new bot to your owner as a card in your chat; it is created only when they accept',

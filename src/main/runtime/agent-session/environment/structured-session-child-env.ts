@@ -11,6 +11,7 @@ import {
 import {
   CALLER_IDENTITY_ENV,
   ORCA_AGENT_SESSION_ID_ENV,
+  PROJECT_CHAT_HISTORY_PROOF_ENV,
   ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV
 } from '../../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import {
@@ -33,6 +34,7 @@ export const STRUCTURED_CHILD_ENV_TO_DELETE: readonly string[] = [
   'ORCA_WORKSPACE_ID',
   'ORCA_TERMINAL_HANDLE',
   'ORCA_AGENT_LAUNCH_TOKEN',
+  PROJECT_CHAT_HISTORY_PROOF_ENV,
   ORCA_SCRUB_SAFE_PANE_ENV,
   ORCA_SCRUB_SAFE_LAUNCH_ENV,
   ...AGENT_HOOK_RUNTIME_ENV_KEYS
@@ -50,6 +52,7 @@ export type SealedStructuredSessionChild = {
 export function sealStructuredSessionChild(input: {
   sessionId: string
   spawnToken: string
+  historyProof?: string
   env: Record<string, string>
   inheritedEnvToDelete: readonly string[]
   cliRuntimeCommand?: string
@@ -58,7 +61,7 @@ export function sealStructuredSessionChild(input: {
   const paired = input.cliRuntimeCommand
     ? withCliRuntimeOnPath(input.cliRuntimeCommand, input.env, { platform: process.platform })
     : input.env
-  const identity = childIdentity(input.sessionId, paired)
+  const identity = childIdentity(input.sessionId, paired, input.historyProof)
   const named = new Set([...Object.keys(identity.commandEnv), ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV])
   return {
     env: { ...identity.env, [ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken },
@@ -71,6 +74,7 @@ export function sealStructuredSessionChild(input: {
 export async function sealStructuredSessionChildAsync(input: {
   sessionId: string
   spawnToken: string
+  historyProof?: string
   env: Record<string, string>
   inheritedEnvToDelete: readonly string[]
   cliRuntimeCommand?: string
@@ -80,7 +84,7 @@ export async function sealStructuredSessionChildAsync(input: {
         platform: process.platform
       })
     : input.env
-  const identity = childIdentity(input.sessionId, paired)
+  const identity = childIdentity(input.sessionId, paired, input.historyProof)
   const named = new Set([...Object.keys(identity.commandEnv), ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV])
   return {
     env: { ...identity.env, [ORCA_AGENT_SESSION_SPAWN_TOKEN_ENV]: input.spawnToken },
@@ -91,11 +95,13 @@ export async function sealStructuredSessionChildAsync(input: {
 
 function childIdentity(
   sessionId: string,
-  childEnv: Record<string, string>
+  childEnv: Record<string, string>,
+  historyProof?: string
 ): { env: Record<string, string>; commandEnv: Record<string, string> } {
   const identity = resolveStructuredWorkerIdentityForSession(sessionId, null)
   const named: Record<string, string> = {
     ...(identity ? { ORCA_TERMINAL_HANDLE: identity.handle } : {}),
+    ...(historyProof && { [PROJECT_CHAT_HISTORY_PROOF_ENV]: historyProof }),
     [ORCA_AGENT_SESSION_ID_ENV]: sessionId,
     [ORCA_STRUCTURED_SESSION_ENV]: '1'
   }

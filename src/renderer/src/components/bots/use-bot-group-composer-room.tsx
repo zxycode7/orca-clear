@@ -5,7 +5,10 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import { botRefKey } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import { botGroupSingleRecipient } from '../../../../shared/bots/bot-group-mentions'
+import {
+  botGroupSingleRecipient,
+  projectChatMemberMention
+} from '../../../../shared/bots/bot-group-mentions'
 import type { NativeChatComposerRoom } from '../native-chat/composer/native-chat-composer-types'
 import { subscribeToNativeChatComposerDraft } from '../native-chat/drafts/native-chat-composer-draft-store'
 import { readNativeChatDraftCache } from '../native-chat/drafts/native-chat-draft-views'
@@ -60,9 +63,21 @@ export function useBotGroupComposerRoom(
         replies: (draft) => (
           <BotGroupReplyPicker group={group} draft={draft} onChange={changeGroup} />
         ),
+        ...(group.projectId && {
+          token: (value: string) => {
+            const selected = memberBots.find((bot) => bot.id === value)
+            return selected ? projectChatMemberMention(selected) : undefined
+          }
+        }),
         mentions: [
           ...memberBots.map((bot) => ({
             name: bot.name,
+            ...(group.projectId && {
+              key: bot.id,
+              note: memberBots.some((other) => other !== bot && other.name === bot.name)
+                ? bot.id
+                : undefined
+            }),
             recentKey: botRefKey(bot),
             icon: <BotAvatar bot={bot} className="size-5 shrink-0" />
           })),
@@ -71,7 +86,10 @@ export function useBotGroupComposerRoom(
             icon: <Users className="size-4 shrink-0 text-muted-foreground" />
           }
         ],
-        placeholder: t('bots.groups.composerPlaceholder', 'Message the group, @ to mention a bot')
+        placeholder:
+          group.conversationKind === 'direct'
+            ? t('projectChats.directHint', 'Send a message to get started.')
+            : t('bots.groups.composerPlaceholder', 'Message the group, @ to mention a bot')
       },
     [changeGroup, group, memberBots, t]
   )

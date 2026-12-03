@@ -1,6 +1,9 @@
 // The bots DB worker: every bot SQLite store's SQL runs here, off the runtime's thread. One request
 // at a time (the client serializes them), each answered by one store call.
 import { parentPort } from 'node:worker_threads'
+import Database from '../../sqlite/sync-database'
+import { ProjectChatHistory } from '../../../shared/bots/project-chat-history'
+import { ensureProjectChatHistory, readProjectChatHistory } from '../project-chat-history-store'
 import { BotItemError } from '../bot-item-error'
 import { callBotItemsOp, isBotItemsOp } from '../bot-items-ops'
 import { BotItemsStore } from '../bot-items-store'
@@ -48,7 +51,41 @@ function openWork(path: string): OpenStore {
 /** Each store this worker hosts, by the name requests carry. */
 const STORES: Record<BotsDbStoreName, (path: string) => OpenStore> = {
   items: openItems,
-  work: openWork
+  work: openWork,
+  projectHistory(path) {
+    const db = new Database(path, { fileMustExist: true, timeout: 5000 })
+    try {
+      ensureProjectChatHistory(db)
+    } catch (error) {
+      db.close()
+      throw error
+    }
+    return {
+      call(op, args) {
+        if (op !== 'read') {
+          return { found: false }
+        }
+        const params = ProjectChatHistory.parse(args[0])
+        if (!params.groupId) {
+          throw new Error('Missing history scope.')
+        }
+        // Keep the cursor, matched rows and neighbouring messages in the same snapshot.
+        db.exec('BEGIN')
+        try {
+          return {
+            found: true,
+            value: readProjectChatHistory(db, params.groupId, params.threadId, params)
+          }
+        } finally {
+          db.exec('ROLLBACK')
+        }
+      },
+      shrinkMemory: () => {
+        db.pragma('shrink_memory')
+      },
+      dispose: () => db.close()
+    }
+  }
 }
 
 const opened = new Map<string, OpenStore>()

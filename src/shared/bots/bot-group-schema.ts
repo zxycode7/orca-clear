@@ -40,6 +40,8 @@ const BotGroupTurnSchema = lazyZodSchema(() =>
     avatarOutfit: BotStoredOutfitSchema.nullable().optional().catch(undefined),
     agent: BotAgentReadSchema,
     sessionId: z.string(),
+    memberSessionId: z.string().optional(),
+    profileVersion: z.number().int().positive().optional(),
     mailbox: z.literal(true).optional(),
     /** Read from the worker relation, never stored on the message. */
     workerDispatchIds: z.array(z.string()).optional(),
@@ -50,9 +52,11 @@ const BotGroupTurnSchema = lazyZodSchema(() =>
     /** The finished reply, saved when the turn ended; null when it ended without one. Absent while
      *  the turn runs, and on turns saved before replies were. */
     reply: z.string().nullable().optional(),
+    replyAt: z.number().optional(),
     /** Its answer to another member's request: sent as mail, so its own chat shows only the call. */
     answer: z.string().optional(),
     /** The members its reply named, saved as their hand-offs were reserved: a replay wakes none. */
+    reports: z.record(z.string(), z.string()).optional(),
     handedOff: z.array(z.string()).optional(),
     /** The members it sent peer requests to: its @mentions of them wake no second turn. */
     mailed: z.array(z.string()).optional(),
@@ -123,6 +127,10 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     text: z.string(),
     images: z.array(BotGroupMessageImageSchema).optional(),
     createdAt: z.number(),
+    taskId: z.string().optional(),
+    requestFingerprint: z.string().optional(),
+    parentOperationId: z.string().optional(),
+    delegationDepth: z.number().int().nonnegative().optional(),
     rootRequestId: z.string().optional(),
     rootSequence: z.number().optional(),
     /** The member whose explicit peer request this mail turn answers; `told` when it was only status. */

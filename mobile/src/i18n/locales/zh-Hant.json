@@ -1351,6 +1351,7 @@
     }
   },
   "common": {
+    "loading": "載入中…",
     "details": "詳情",
     "hideDetails": "隱藏詳情",
     "back": "返回",

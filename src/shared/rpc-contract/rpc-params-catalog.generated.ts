@@ -22,6 +22,12 @@ import {
 } from '../bots/bot-group'
 import { BotOfferAnswerParams } from '../bots/bot-offer-answers'
 import {
+  BotGroupAdoptProject,
+  BotTaskApplyFolderChange,
+  BotTaskWorkspaceChanges
+} from '../bots/bot-task-workspace'
+import { ProjectChatHistory } from '../bots/project-chat-history'
+import {
   BrowserClientFileChannelAbortParams,
   BrowserClientFileChannelBeginParams,
   BrowserClientFileChannelReadParams,
@@ -1424,8 +1430,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.googleSetup.read': GoogleSetupRead,
   'bots.googleSetup.start': GoogleSetupStart,
   'bots.googleSetup.write': GoogleSetupWrite,
+  'bots.groups.adoptProject': BotGroupAdoptProject,
+  'bots.groups.applyFolderChange': BotTaskApplyFolderChange,
   'bots.groups.create': BotGroupCreate,
   'bots.groups.delete': BotGroupDelete,
+  'bots.groups.history': ProjectChatHistory,
   'bots.groups.list': null,
   'bots.groups.newThread': BotGroupNewThread,
   'bots.groups.read': BotGroupRead,
@@ -1434,6 +1443,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.groups.send': BotGroupSend,
   'bots.groups.stop': BotGroupStop,
   'bots.groups.update': BotGroupUpdate,
+  'bots.groups.workspaceChanges': BotTaskWorkspaceChanges,
+  'bots.groups.workspaceStatus': BotGroupDelete,
   'bots.import.done': BotImportDoneCard,
   'bots.import.plan': BotImportPlanCard,
   'bots.import.sources': BotImportSources,

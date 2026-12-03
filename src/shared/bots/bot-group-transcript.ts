@@ -1,10 +1,17 @@
 import type { BotGroup, BotGroupMessage } from './bot-group'
-import type { BotGroupPostedReply } from './bot-group-schema'
+import type { BotGroupPostedReply, BotGroupTurn } from './bot-group-schema'
 import type { BotGroupReplyRefresh } from './bot-group-command-schemas'
+
+export type BotGroupActiveSession = Pick<
+  BotGroupTurn,
+  'botId' | 'agent' | 'operationId' | 'sessionId'
+> & { memberSessionId: string }
 
 export type BotGroupTranscript = {
   group: BotGroup
   messages: BotGroupMessage[]
+  /** Live sessions may belong to posts outside the visible page. Only recent reads refresh them. */
+  activeSessions?: BotGroupActiveSession[]
   /** Replies whose wakes are outside the page, and newly posted replies in retained history. */
   replies?: BotGroupPostedReply[]
   repliesNeedPruning?: boolean
@@ -112,6 +119,7 @@ export function reduceBotGroupTranscript(
             group,
             messages: upsert(current.messages, page.messages),
             ...mergeReplies(current, action),
+            activeSessions: page.activeSessions,
             replyCursor: page.replyCursor
           }
         : { ...page, ...mergeReplies({ ...page, replies: undefined }, action) }

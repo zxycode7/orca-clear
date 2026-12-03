@@ -21,7 +21,6 @@ import {
 import { dirname, resolve } from 'node:path'
 import { renameFileWithWindowsRetryAsync } from '../../../shared/file-write/windows-retry-file-operations'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
-import { errnoCodeOrUnknown } from '../../../shared/errors/errno-code'
 import { isBlankFileContent } from '../../../shared/file-content/blank-file-content'
 import { runKeyedSerializedOperation } from '../../../shared/concurrency/keyed-serialized-operations'
 import { isHardLinkUnsupported } from '../../filesystem/hard-link-unsupported-error'
@@ -29,10 +28,10 @@ import { isReplaceableReadOnlyBackup } from '../../filesystem/rolling-file-backu
 import {
   heldPathForTarget,
   linkWithoutReplacing,
-  newHeldPathOf,
-  recoverStaleHeldConfigs,
-  restoreHeldAgentConfigAt
-} from './agent-config-held-recovery'
+  publishWhileFileMatches,
+  recoverStaleHeldFiles,
+  restoreHeldFileAt
+} from '../../filesystem/guarded-file-hold'
 
 async function lstatIfPresent(path: string) {
   try {
@@ -80,26 +79,6 @@ async function replaceBackup(source: string, backup: string): Promise<void> {
   await renameFileWithWindowsRetryAsync(source, backup)
 }
 
-/**
- * Refuses a drive with no hard links (FAT/exFAT, \\wsl$): nothing there publishes without
- * possibly replacing a newer save, so the config is never taken aside on it.
- */
-async function assertHardLinks(target: string): Promise<void> {
-  const probe = `${target}.${randomUUID()}.link-probe`
-  try {
-    await link(target, probe)
-  } catch (error) {
-    if (isHardLinkUnsupported(error)) {
-      throw Object.assign(new Error(`Orca can't edit ${target} safely on this drive`), {
-        code: errnoCodeOrUnknown(error)
-      })
-    }
-    throw error
-  } finally {
-    await rm(probe, { force: true }).catch(() => {})
-  }
-}
-
 // One read or publish of a config at a time in this process, so none sees it while it's held.
 const configQueues = new Map<string, Promise<void>>()
 const oneAtATime = <T>(target: string, run: () => Promise<T>): Promise<T> =>
@@ -123,7 +102,7 @@ export async function readAgentConfigText(
           return null
         }
         // Only scan for stale or live foreign holds when the file is absent on disk.
-        const { recovered, liveForeignHold } = await recoverStaleHeldConfigs(target)
+        const { recovered, liveForeignHold } = await recoverStaleHeldFiles(target)
         if (recovered) {
           continue
         }
@@ -156,47 +135,13 @@ export async function readAgentConfigBackupText(path: string): Promise<string | 
   }
 }
 
-/**
- * Runs `publish` with the config at `target` held aside, once its bytes are still `computedFrom`;
- * false when they aren't (put back) or when a newer file took the name meanwhile (it stays).
- * Caller must hold `oneAtATime(target)`.
- */
-async function withConfigHeldUnlocked(
-  target: string,
-  computedFrom: string,
-  publish: () => Promise<boolean>
-): Promise<boolean> {
-  const held = newHeldPathOf(target)
-  try {
-    await assertHardLinks(target)
-    await renameFileWithWindowsRetryAsync(target, held)
-  } catch (error) {
-    if (isDefinitiveAbsence(error)) {
-      return false
-    }
-    throw error
-  }
-  let published = false
-  try {
-    if ((await readFile(held)).equals(Buffer.from(computedFrom))) {
-      published = await publish()
-    }
-    return published
-  } finally {
-    // Published (or deleted on purpose): the held bytes are the `.bak` already. Else they go back.
-    await (published
-      ? rm(held, { force: true }).catch(() => {})
-      : restoreHeldAgentConfigAt(held, target))
-  }
-}
-
 /** Caller must hold `oneAtATime(target)`. */
 async function writeAgentConfigIfUnchangedUnlocked(
   target: string,
   contents: string,
   computedFrom: string
 ): Promise<boolean> {
-  await recoverStaleHeldConfigs(target)
+  await recoverStaleHeldFiles(target)
   let mode: number
   try {
     mode = (await stat(target)).mode & 0o777
@@ -236,8 +181,10 @@ async function writeAgentConfigIfUnchangedUnlocked(
     if (!isBlankFileContent(computedFrom)) {
       await replaceBackup(backupTemp, `${target}.bak`)
     }
-    return await withConfigHeldUnlocked(target, computedFrom, () =>
-      linkWithoutReplacing(temp, target)
+    return await publishWhileFileMatches(
+      target,
+      async (held) => (await readFile(held)).equals(Buffer.from(computedFrom)),
+      () => linkWithoutReplacing(temp, target)
     )
   } finally {
     // Best effort: a Windows scanner holding the published file's second name must not fail it.
@@ -283,8 +230,8 @@ export async function removeAgentConfigIfUnchanged(
   const target = await publishedPath(path)
   const targetHeld = heldPathForTarget(held, path, target)
   return oneAtATime(target, async () => {
-    await recoverStaleHeldConfigs(target)
-    await restoreHeldAgentConfigAt(targetHeld, target)
+    await recoverStaleHeldFiles(target)
+    await restoreHeldFileAt(targetHeld, target)
     const probe = `${target}.${randomUUID()}.link-probe`
     try {
       await link(target, probe)
@@ -319,7 +266,7 @@ export async function removeAgentConfigIfUnchanged(
       }
     } finally {
       if (!matched) {
-        await restoreHeldAgentConfigAt(targetHeld, target)
+        await restoreHeldFileAt(targetHeld, target)
       }
     }
     return matched && (await lstatIfPresent(target)) === null
@@ -336,9 +283,9 @@ export async function restoreHeldAgentConfig(held: string, path: string): Promis
   const target = await publishedPath(path)
   const targetHeld = heldPathForTarget(held, path, target)
   await oneAtATime(target, async () => {
-    await restoreHeldAgentConfigAt(targetHeld, target)
+    await restoreHeldFileAt(targetHeld, target)
     if (targetHeld !== held) {
-      await restoreHeldAgentConfigAt(held, target)
+      await restoreHeldFileAt(held, target)
     }
   })
 }

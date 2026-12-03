@@ -9,12 +9,28 @@ import {
   BotGroupRenameThread,
   BotGroupReorder
 } from '../../../../shared/bots/bot-group'
+import { ProjectChatHistory } from '../../../../shared/bots/project-chat-history'
+import { projectChatHistoryForCaller } from '../../../bots/project-chat-history-access'
 import { runtimeBotGroups } from '../../../bots/bot-group-runtime'
+import {
+  BotGroupAdoptProject,
+  BotTaskApplyFolderChange,
+  BotTaskWorkspaceChanges
+} from '../../../../shared/bots/bot-task-workspace'
+import { adoptGroupProject } from '../../../bots/bot-group-project-adoption'
+import {
+  applySelectedTaskChange,
+  taskFolderChanges,
+  taskWorkspaceStatus
+} from '../../../bots/bot-task-workspace'
 import { defineMethod, type RpcContext } from '../core'
 
 /** Rooms are run by their human owner, on the desktop or a paired device. */
 export function assertBotGroupOwner(context: Pick<RpcContext, 'caller'>): void {
-  if (context.caller?.kind === 'desktop' || context.caller?.kind === 'paired-device') {
+  if (
+    context.caller?.kind === 'desktop' ||
+    (context.caller?.kind === 'paired-device' && !context.caller.agent)
+  ) {
     return
   }
   throw new Error(
@@ -36,12 +52,66 @@ function assertRemoteRosterCaller(
 
 export const BOT_GROUP_METHODS = [
   defineMethod({
+    name: 'bots.groups.applyFolderChange',
+    permission: 'workspace',
+    params: BotTaskApplyFolderChange,
+    handler: async ({ groupId, path, revision }, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.bots.assertEnabled()
+      const group = runtimeBotGroups(context.runtime).store.get(groupId)
+      await applySelectedTaskChange(context.runtime, groupId, group.taskWorkspace, path, revision)
+      return { ok: true }
+    }
+  }),
+  defineMethod({
+    name: 'bots.groups.workspaceStatus',
+    permission: 'workspace',
+    params: BotGroupDelete,
+    handler: async ({ groupId }, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.bots.assertEnabled()
+      const group = runtimeBotGroups(context.runtime).store.get(groupId)
+      return taskWorkspaceStatus(context.runtime, groupId, group.taskWorkspace)
+    }
+  }),
+  defineMethod({
+    name: 'bots.groups.adoptProject',
+    permission: 'workspace',
+    params: BotGroupAdoptProject,
+    handler: async (params, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.bots.assertEnabled()
+      return { group: await adoptGroupProject(runtimeBotGroups(context.runtime), params) }
+    }
+  }),
+  defineMethod({
+    name: 'bots.groups.history',
+    permission: 'workspace',
+    params: ProjectChatHistory,
+    handler: projectChatHistoryForCaller
+  }),
+  defineMethod({
+    name: 'bots.groups.workspaceChanges',
+    permission: 'workspace',
+    params: BotTaskWorkspaceChanges,
+    handler: async ({ groupId, after }, context) => {
+      assertBotGroupOwner(context)
+      context.runtime.bots.assertEnabled()
+      const group = runtimeBotGroups(context.runtime).store.get(groupId)
+      return taskFolderChanges(context.runtime, groupId, group.taskWorkspace, after)
+    }
+  }),
+  defineMethod({
     name: 'bots.groups.list',
     permission: 'workspace',
     params: null,
-    handler: (_params, { runtime }) => ({
-      groups: runtime.bots.enabled() ? runtimeBotGroups(runtime).store.listing() : []
-    })
+    handler: (_params, context) => {
+      const { runtime, caller } = context
+      const groups = runtime.bots.enabled() ? runtimeBotGroups(runtime).store.listing() : []
+      const owner =
+        caller?.kind === 'desktop' || (caller?.kind === 'paired-device' && !caller.agent)
+      return { groups: owner ? groups : groups.filter((group) => !group.projectId) }
+    }
   }),
   defineMethod({
     name: 'bots.groups.create',

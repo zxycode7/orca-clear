@@ -129,14 +129,14 @@ export function useMobileNativeChatComposerMenu(input: {
   botMenu.follow(mention)
   const rows = useMemo<ComposerMenuRow[]>(() => {
     if (autocomplete.mode === 'mention' && roomMentions) {
-      const members = new Map(roomMentions.map((mention) => [mention.name, mention]))
+      const members = new Map(roomMentions.map((mention) => [mention.key ?? mention.name, mention]))
       return rankNativeChatRoomMembers([...members.values()], autocomplete.query)
         .matches.slice(0, MENU_ROWS_PER_GROUP)
-        .map(({ name }) => ({
+        .map(({ value, name }) => ({
+          ...members.get(value),
           kind: 'member' as const,
-          id: `member:${name}`,
-          name,
-          icon: members.get(name)?.icon
+          id: `member:${value}`,
+          name
         }))
     }
     if (autocomplete.mode === 'mention') {
@@ -228,7 +228,7 @@ export function useMobileNativeChatComposerMenu(input: {
       const next =
         row.kind === 'file'
           ? applyMentionSuggestion(value, cursor, row.path, input.fileReference?.(row.path))
-          : applyMentionSuggestion(value, cursor, row.name, `@${row.name}`)
+          : applyMentionSuggestion(value, cursor, row.name, row.token ?? `@${row.name}`)
       setDraft(next.draft)
       placeCaret(next.caret)
       return

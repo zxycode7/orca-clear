@@ -14,12 +14,18 @@ import type { MentionBot } from './use-mobile-native-chat-mention-bots'
 import { MobileNativeChatComposerBotRow } from './MobileNativeChatComposerBotRows'
 
 /** A room member `@` names instead of a file, e.g. a bot in a group. */
-export type ComposerRoomMention = { name: string; icon?: React.ReactNode }
+export type ComposerRoomMention = {
+  name: string
+  key?: string
+  detail?: string
+  token?: string
+  icon?: React.ReactNode
+}
 
 export type ComposerMenuRow =
   | NativeChatPickerItem
   | { kind: 'file'; id: string; path: string }
-  | { kind: 'member'; id: string; name: string; icon?: React.ReactNode }
+  | ({ kind: 'member'; id: string } & ComposerRoomMention)
   | MentionBotRow
 
 /** The chat's host's bots under `@`, and one level down a bot's chats. */
@@ -134,7 +140,14 @@ function MenuRow({
             ? Folder
             : FileText
   const description = row.kind === 'file' || row.kind === 'member' ? null : row.description
-  const label = row.kind === 'file' ? row.path : row.kind === 'member' ? row.name : row.token
+  const label =
+    row.kind === 'file'
+      ? row.path
+      : row.kind === 'member'
+        ? row.detail
+          ? row.name + ' · ' + row.detail
+          : row.name
+        : row.token
   const member = row.kind === 'member'
   return (
     <Pressable

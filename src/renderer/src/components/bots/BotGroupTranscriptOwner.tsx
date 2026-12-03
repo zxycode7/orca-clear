@@ -18,13 +18,15 @@ type GroupFileContext = {
   runtimeContext: RuntimeFileOperationArgs
   existence: ReturnType<typeof createNativeChatFileLinkExistence>
 }
+import type { BotTaskWorkspace } from '../../../../shared/bots/bot-task-workspace'
+
 type FileOwner = { id: string; folderWorkspaceId: string }
 
 /** Keyed by owner id: each member bot's folder, and the room's own home for owner messages, all on
  *  the room's host. Paths resolve in the writer's folder; every open lands in the room's home, beside the chat. */
 export function useBotGroupFileContexts(
   bots: readonly FileOwner[],
-  room: (FileOwner & BotOnHost) | undefined,
+  room: (FileOwner & BotOnHost & { taskWorkspace?: BotTaskWorkspace }) | undefined,
   tabId: string
 ) {
   const folders = useAppStore(selectFolderWorkspaces)
@@ -39,15 +41,16 @@ export function useBotGroupFileContexts(
         .map((folder) => [folder.id, folder])
     )
     const home = room && hostFolders.get(room.folderWorkspaceId)
-    for (const owner of home && target ? [...bots, room] : []) {
-      const folder = hostFolders.get(owner.folderWorkspaceId)
+    for (const owner of home && target && room ? [...bots, room] : []) {
+      const folder = room?.taskWorkspace ? home : hostFolders.get(owner.folderWorkspaceId)
       if (!home || !folder || !target) {
         continue
       }
-      const worktreeId = folderWorkspaceKey(folder.id)
+      const worktreeId = room?.taskWorkspace?.workspaceId ?? folderWorkspaceKey(folder.id)
+      const folderPath = room?.taskWorkspace?.path ?? folder.folderPath
       const fileLinkContext: NativeChatFileLinkContext = {
-        worktreeId: folderWorkspaceKey(home.id),
-        worktreePath: home.folderPath,
+        worktreeId: room?.taskWorkspace?.workspaceId ?? folderWorkspaceKey(home.id),
+        worktreePath: room?.taskWorkspace?.path ?? home.folderPath,
         runtimeEnvironmentId: runtimeTargetEnvironmentId(target),
         sourceTabId: tabId,
         ...(folder.id === home.id ? {} : { pathBase: folder.folderPath })
@@ -57,7 +60,7 @@ export function useBotGroupFileContexts(
         !context ||
         context.runtimeContext.target !== target ||
         context.runtimeContext.worktreeId !== worktreeId ||
-        context.runtimeContext.worktreePath !== folder.folderPath ||
+        context.runtimeContext.worktreePath !== folderPath ||
         context.fileLinkContext.worktreeId !== fileLinkContext.worktreeId ||
         context.fileLinkContext.worktreePath !== fileLinkContext.worktreePath ||
         context.fileLinkContext.sourceTabId !== tabId
@@ -67,13 +70,13 @@ export function useBotGroupFileContexts(
           runtimeContext: {
             target,
             worktreeId,
-            worktreePath: folder.folderPath,
+            worktreePath: folderPath,
             ...(hostId === LOCAL_EXECUTION_HOST_ID ? { expectedExecutionHostId: hostId } : {})
           },
           existence: createNativeChatFileLinkExistence({
-            cwd: folder.folderPath,
+            cwd: folderPath,
             worktreeId,
-            worktreePath: folder.folderPath,
+            worktreePath: folderPath,
             runtimeEnvironmentId: runtimeTargetEnvironmentId(target),
             connectionId: null
           })

@@ -1,3 +1,4 @@
+import { isReadOnlyProjectChatSession } from '../../../shared/bots/project-chat-session-id'
 import {
   LOOK_AROUND_REFUSAL,
   lookAroundOrchestrationAllowed,
@@ -32,7 +33,7 @@ export function assertLookAroundMayCall(
     sessionId &&
     request.method.startsWith('orchestration.') &&
     !lookAroundOrchestrationAllowed(request.method) &&
-    runtime.lookAround?.botOfLook(sessionId)
+    (isReadOnlyProjectChatSession(sessionId) || runtime.lookAround?.botOfLook(sessionId))
   ) {
     throw new InvalidArgumentError(LOOK_AROUND_REFUSAL)
   }

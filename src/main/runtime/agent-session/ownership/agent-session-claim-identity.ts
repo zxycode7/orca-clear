@@ -98,6 +98,19 @@ export class AgentSessionClaimSigner {
     this.keyId = createHash('sha256').update(key).digest('base64url').slice(0, 22)
   }
 
+  projectChatHistoryProof(sessionId: string, spawnToken: string): string {
+    return createHmac('sha256', this.key)
+      .update(
+        encodeFields([
+          'orca-project-chat-history-v1',
+          this.authorityDomainId,
+          sessionId,
+          spawnToken
+        ])
+      )
+      .digest('hex')
+  }
+
   createClaim(args: {
     namespace: ProviderExecutionNamespace
     identity: CanonicalAgentSessionIdentity

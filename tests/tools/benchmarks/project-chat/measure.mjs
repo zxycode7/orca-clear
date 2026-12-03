@@ -1,0 +1,346 @@
+// Build with VITE_EXPOSE_STORE=true, then run with node --import tsx (see README).
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { setTimeout as delay } from 'node:timers/promises'
+import { execFileSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { createRestartSession } from '../../../e2e/desktop/electron-fixtures/orca-restart.ts'
+
+const { values } = parseArgs({
+  options: {
+    mode: { type: 'string', default: 'legacy' },
+    size: { type: 'string' },
+    out: { type: 'string' },
+    'source-revision': { type: 'string' }
+  }
+})
+if (!values.out || !['legacy', 'project'].includes(values.mode)) {
+  throw new Error(
+    'Usage: node --import tsx tests/tools/benchmarks/project-chat/measure.mjs --mode=legacy|project --out=report.json [--size=3|4|5]'
+  )
+}
+const sizes = values.size ? [Number(values.size)] : [3, 4, 5]
+if (sizes.some((n) => ![3, 4, 5].includes(n))) {
+  throw new Error('Use 3, 4 or 5.')
+}
+const worker = fileURLToPath(new URL('terminal-output.cjs', import.meta.url))
+process.env.ORCA_BACKGROUND_LAUNCH = '1'
+const report = {
+  revision:
+    values['source-revision'] ??
+    execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  harnessSha256: createHash('sha256')
+    .update(readFileSync(import.meta.filename))
+    .update(readFileSync(worker))
+    .digest('hex'),
+  mode: values.mode,
+  os: process.platform,
+  release: os.release(),
+  cpu: os.cpus()[0]?.model,
+  memoryBytes: os.totalmem(),
+  viewport: { width: 1280, height: 900 },
+  workload: {
+    basePosts: 24,
+    samplesPerPhase: 40,
+    charactersPerSample: 1,
+    intervalMs: 100,
+    linesPerTerminal: 40,
+    payloadAsciiBytesPerLine: 984,
+    parallelModels: 0,
+    visibleTerminalPanels: 0
+  },
+  measurement:
+    'Hidden Electron. Input dispatch to the next two renderer animation frames is a software proxy. Display presentation, physical IME, and model tokens are unmeasured.',
+  runs: []
+}
+const output = path.resolve(values.out)
+mkdirSync(path.dirname(output), { recursive: true })
+const save = () => writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`)
+const percentile95 = (xs) =>
+  xs.length ? [...xs].sort((a, b) => a - b)[Math.ceil(xs.length * 0.95) - 1] : null
+
+async function rpc(page, method, params) {
+  return page.evaluate(
+    async ({ method, params }) => {
+      const r = await window.api.runtime.call({ method, params })
+      if (!r.ok) {
+        throw new Error(`${method}: ${r.error?.message}`)
+      }
+      return r.result
+    },
+    { method, params }
+  )
+}
+async function waitFiles(dir, prefix, count) {
+  const start = Date.now()
+  while (Date.now() - start < 45000) {
+    if (
+      Array.from({ length: count }, (_, i) => existsSync(path.join(dir, prefix + i))).every(Boolean)
+    ) {
+      return
+    }
+    await delay(100)
+  }
+  throw new Error(`Terminal barrier timed out: ${prefix}`)
+}
+async function createRoom(page, name, botIds, projectId) {
+  let { group } = await rpc(page, 'bots.groups.create', {
+    name,
+    botIds,
+    ...(projectId ? { projectId, projectHostId: 'local', conversationKind: 'task' } : {})
+  })
+  if (projectId && group.projectId !== projectId) {
+    throw new Error('Host did not create a project chat')
+  }
+  ;({ group } = await rpc(page, 'bots.groups.update', {
+    groupId: group.id,
+    revision: group.revision,
+    replyMode: { kind: 'mentions' }
+  }))
+  return group
+}
+async function send(page, group, text) {
+  return rpc(page, 'bots.groups.send', {
+    groupId: group.id,
+    revision: group.revision,
+    messageId: randomUUID(),
+    text
+  })
+}
+async function openRoom(page, name) {
+  await page.getByText(name, { exact: true }).first().click({ timeout: 20000 })
+  return page.locator('[data-native-chat-root] [contenteditable=true]:visible').last()
+}
+async function launchWorkload(size) {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'orca-chat-replay-'))
+  const session = createRestartSession(
+    { project: { metadata: {} } },
+    { ORCA_BACKGROUND_LAUNCH: '1', VITE_EXPOSE_STORE: 'true' }
+  )
+  const handles = []
+  let app, page
+  try {
+    ;({ app, page } = await session.launch())
+    const windows = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((w) => ({ visible: w.isVisible(), focused: w.isFocused() }))
+    )
+    if (windows.some((w) => w.visible || w.focused)) {
+      throw new Error('Benchmark window must remain hidden')
+    }
+    await page.setViewportSize(report.viewport)
+    await page.waitForFunction(() => window.__store?.getState()?.hydrationSucceeded === true)
+    const repoDir = path.join(scratch, 'project')
+    mkdirSync(repoDir)
+    const projectId = await page.evaluate(async (projectPath) => {
+      const added = await window.api.repos.add({ path: projectPath, kind: 'folder' })
+      if ('error' in added) {
+        throw new Error(added.error)
+      }
+      await window.__store.getState().fetchRepos({ runtimeEnvironmentId: null })
+      return added.repo.id
+    }, repoDir)
+    const bots = []
+    for (let i = 0; i < size; i++) {
+      bots.push(
+        (
+          await rpc(page, 'bots.create', {
+            name: `Replay member ${i + 1}`,
+            agent: 'codex',
+            takingOver: true
+          })
+        ).bot
+      )
+    }
+    const ids = bots.map((b) => b.id)
+    const project = values.mode === 'project' ? projectId : undefined
+    const room = await createRoom(page, 'Order export replay', ids, project)
+    const other = await createRoom(page, 'Audit replay', ids, project)
+    for (let i = 0; i < report.workload.basePosts; i++) {
+      await send(page, room, `Progress ${i} · 已记录工作进展`)
+    }
+    for (let i = 0; i < size * size; i++) {
+      const bot = bots[Math.floor(i / size)]
+      const { terminal } = await rpc(page, 'terminal.create', {
+        worktree: `id:folder:${bot.folderWorkspaceId}`,
+        title: `Replay ${i + 1}`,
+        focus: false,
+        presentation: 'background',
+        command: 'node -e "require(process.env.ORCA_BENCH_REPLAY_SCRIPT)"',
+        env: {
+          ORCA_BENCH_REPLAY_SCRIPT: worker,
+          ORCA_BENCH_REPLAY_DIR: scratch,
+          ORCA_BENCH_REPLAY_SLOT: String(i)
+        }
+      })
+      handles.push(terminal.handle)
+    }
+    await waitFiles(scratch, 'ready-', handles.length)
+    const composer = await openRoom(page, room.name)
+    await composer.waitFor()
+    await page.evaluate(() => {
+      const original = window.__store.getState().fetchFolderWorkspaces
+      window.__projectChatDirectoryReads = 0
+      window.__store.setState({
+        fetchFolderWorkspaces: (...args) => {
+          window.__projectChatDirectoryReads++
+          return original(...args)
+        }
+      })
+    })
+    const cdp = await page.context().newCDPSession(page)
+    const samples = []
+    for (const phase of ['idle', 'burst']) {
+      await composer.click()
+      await page.evaluate(() => {
+        const probe = {
+          samples: [],
+          frames: [],
+          longFrames: [],
+          raf: 0,
+          lastFrame: 0,
+          observer: null,
+          listen: null
+        }
+        probe.listen = (e) => {
+          if (!e.target.closest('[contenteditable=true]')) {
+            return
+          }
+          const start = performance.now()
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => probe.samples.push(performance.now() - start))
+          )
+        }
+        document.addEventListener('input', probe.listen, true)
+        const frame = (now) => {
+          if (probe.lastFrame) {
+            probe.frames.push(now - probe.lastFrame)
+          }
+          probe.lastFrame = now
+          probe.raf = requestAnimationFrame(frame)
+        }
+        probe.raf = requestAnimationFrame(frame)
+        if (PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
+          probe.observer = new PerformanceObserver((list) =>
+            probe.longFrames.push(...list.getEntries().map((e) => e.duration))
+          )
+          probe.observer.observe({ type: 'long-animation-frame' })
+        }
+        window.__projectChatPerf = probe
+      })
+      if (phase === 'burst') {
+        writeFileSync(path.join(scratch, 'burst'), '')
+      }
+      const progress = []
+      for (let i = 0; i < report.workload.samplesPerPhase; i++) {
+        await cdp.send('Input.insertText', { text: '字' })
+        if (i % 10 === 0) {
+          const text = `回执 ${phase} ${i}`
+          const start = performance.now()
+          await send(page, room, text)
+          await page
+            .locator('[data-native-chat-root]')
+            .getByText(text, { exact: true })
+            .last()
+            .waitFor()
+          progress.push(performance.now() - start)
+          await page
+            .locator('[data-native-chat-root]')
+            .getByText(text, { exact: true })
+            .last()
+            .scrollIntoViewIfNeeded()
+        }
+        await delay(report.workload.intervalMs)
+      }
+      if (phase === 'burst') {
+        await waitFiles(scratch, 'done-', handles.length)
+      }
+      await delay(150)
+      const data = await page.evaluate(async () => {
+        const p = window.__projectChatPerf
+        document.removeEventListener('input', p.listen, true)
+        cancelAnimationFrame(p.raf)
+        p.observer?.disconnect()
+        delete window.__projectChatPerf
+        const snap = await window.api.memory.getSnapshot()
+        return {
+          inputToTwoRafMs: p.samples,
+          frameIntervalsMs: p.frames,
+          longAnimationFramesMs: p.observer ? p.longFrames : null,
+          electronAppBytes: snap?.app?.memory ?? null
+        }
+      })
+      const switches = []
+      for (let i = 0; i < 5; i++) {
+        const before = await page.evaluate(() => window.__projectChatDirectoryReads)
+        const start = performance.now()
+        await (await openRoom(page, other.name)).waitFor()
+        await page.locator(`[data-bot-group="${other.id}"]`).waitFor()
+        const elapsedMs = performance.now() - start
+        const after = await page.evaluate(() => window.__projectChatDirectoryReads)
+        switches.push({ elapsedMs, folderCatalogReads: after - before })
+        await (await openRoom(page, room.name)).waitFor()
+        await page.locator(`[data-bot-group="${room.id}"]`).waitFor()
+      }
+      samples.push({
+        phase,
+        heldPtys: handles.length,
+        inputToTwoRafP95Ms: percentile95(data.inputToTwoRafMs),
+        progressToDomMs: progress,
+        switches,
+        switchToRoomDomP95Ms: percentile95(switches.map((sample) => sample.elapsedMs)),
+        ...data
+      })
+      console.log(
+        'Replay',
+        size,
+        phase,
+        'samples',
+        data.inputToTwoRafMs.length,
+        'P95',
+        percentile95(data.inputToTwoRafMs)
+      )
+    }
+    const recoveredOutputs = await Promise.all(
+      handles.map(async (terminal, i) => {
+        const { terminal: view } = await rpc(page, 'terminal.read', { terminal, limit: 80 })
+        return view.tail.some((line) => line.includes(`TASK_CHAT_BURST_DONE_${i}`))
+      })
+    )
+    if (!recoveredOutputs.every(Boolean)) {
+      throw new Error('A terminal lost its burst completion marker')
+    }
+    if (samples.some((phase) => phase.inputToTwoRafMs.length !== report.workload.samplesPerPhase)) {
+      throw new Error('Incomplete input samples')
+    }
+    const finalWindows = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((w) => ({ visible: w.isVisible(), focused: w.isFocused() }))
+    )
+    if (finalWindows.some((w) => w.visible || w.focused)) {
+      throw new Error('Window visibility changed during the replay')
+    }
+    report.runs.push({
+      members: size,
+      terminalsPerMember: size,
+      recoveredOutputs,
+      windows,
+      finalWindows,
+      samples
+    })
+    save()
+  } finally {
+    if (page) {
+      await Promise.allSettled(handles.map((terminal) => rpc(page, 'terminal.close', { terminal })))
+    }
+    try {
+      await session.dispose(app)
+    } finally {
+      rmSync(scratch, { recursive: true, force: true })
+    }
+  }
+}
+for (const size of sizes) {
+  await launchWorkload(size)
+}

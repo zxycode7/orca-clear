@@ -1,3 +1,4 @@
+import { botGroupSessionReaders } from '../../../src/shared/bots/project-chat-readers'
 import {
   useCallback,
   useEffect,
@@ -9,10 +10,7 @@ import {
 } from 'react'
 import { isBotAgent } from '../../../src/shared/bot-types'
 import { AppState } from 'react-native'
-import {
-  botGroupRoomRowTurns,
-  botGroupRoomTimeline
-} from '../../../src/shared/bots/bot-group-room-order'
+import { botGroupRoomTimeline } from '../../../src/shared/bots/bot-group-room-order'
 import {
   botGroupReplyRefresh,
   reduceBotGroupTranscript,
@@ -288,25 +286,15 @@ export function useMobileBotGroupTranscript(
     () => botGroupRoomTimeline(data?.messages ?? [], data?.replies),
     [data?.messages, data?.replies]
   )
-  const visibleTurns = useMemo(() => timeline.flatMap(botGroupRoomRowTurns), [timeline])
-  // The members' sessions the room reads its turns from.
   const readers = useMemo(
     () =>
-      data?.group.members.flatMap((member) => {
-        const bot = bots.find((bot) => bot.id === member.botId)
-        return bot && isBotAgent(bot.agent)
-          ? [
-              {
-                sessionId: member.sessionId,
-                agent: bot.agent,
-                operationIds: visibleTurns
-                  .filter((turn) => turn.sessionId === member.sessionId && !turn.revoked)
-                  .map((turn) => turn.operationId)
-              }
-            ]
-          : []
-      }) ?? [],
-    [data?.group.members, bots, visibleTurns]
+      botGroupSessionReaders(
+        data?.group,
+        bots.flatMap((bot) => (isBotAgent(bot.agent) ? [{ id: bot.id, agent: bot.agent }] : [])),
+        timeline,
+        data?.activeSessions
+      ),
+    [data?.group, data?.activeSessions, bots, timeline]
   )
   return {
     data,

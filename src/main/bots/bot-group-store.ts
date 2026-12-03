@@ -1,4 +1,5 @@
 import type { BotGroupReplyOrder, LegacyBotGroup } from '../../shared/bots/bot-group-schema'
+import { projectChatRunOperation } from '../../shared/bots/project-chat-session-id'
 import Database from '../sqlite/sync-database'
 import { botGroupRoom } from '../../shared/bots/bot-group'
 import type {
@@ -205,6 +206,21 @@ export class BotGroupStore {
   memberOf(
     sessionId: string
   ): { group: BotGroup; member: BotGroupMember; threadId: string | undefined } | null {
+    const operationId = projectChatRunOperation(sessionId)
+    if (operationId) {
+      const message = this.operationMessage(operationId)
+      const run = message?.turns.find(
+        (turn) => turn.operationId === operationId && turn.sessionId === sessionId
+      )
+      if (!message || !run?.memberSessionId) {
+        return null
+      }
+      const room = this.room(message.groupId, message.threadId)
+      const member = room.members.find(
+        (entry) => entry.sessionId === run.memberSessionId && entry.botId === run.botId
+      )
+      return member ? { group: room, member, threadId: message.threadId } : null
+    }
     for (const group of this.list()) {
       for (const threadId of [undefined, ...(group.threads ?? []).map((thread) => thread.id)]) {
         const room = botGroupRoom(group, threadId)

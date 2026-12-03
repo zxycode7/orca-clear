@@ -12,7 +12,10 @@ import { renderBlocks, type MarkdownBlockContext } from './blocks/mobile-markdow
 import { MarkdownText } from './mobile-markdown-text'
 import { MobileMarkdownRemoteImage } from './blocks/MobileMarkdownRemoteImage'
 import { MarkdownTextContext, type MarkdownTextSetup } from './mobile-markdown-text-setup'
-import { MarkdownLinkHandlerContext } from './links/markdown-link-handler'
+import {
+  MarkdownLinkHandlerContext,
+  MarkdownCitationHandlerContext
+} from './links/markdown-link-handler'
 import { useMobileMarkdownTree } from './parsing/use-mobile-markdown-tree'
 import { MobileMarkdownSlackPeopleContext } from './parsing/mobile-markdown-mentions'
 import {
@@ -88,6 +91,7 @@ function MobileMarkdownContent({
   // Interactive children own their touches and must forward the row action.
   const setup = useContext(MarkdownTextContext)
   const onOpenLink = useContext(MarkdownLinkHandlerContext)
+  const onOpenCitation = useContext(MarkdownCitationHandlerContext)
   const links = useContext(MobileMarkdownLinksContext)
   const slackPeople = useContext(MobileMarkdownSlackPeopleContext)
   const fileLinkExists = useNativeChatFileLinkExistsFrom(
@@ -122,6 +126,7 @@ function MobileMarkdownContent({
     chatMath,
     onOpenFile,
     onOpenLink,
+    onOpenCitation,
     filePathsLinkedInTree: fileLinkExists !== undefined,
     tone,
     styles,

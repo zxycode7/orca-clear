@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT } from '../agent-session/agent-session-attachments'
+import { BotTaskConversationKind, BotTaskMemberProfile } from './bot-group-record-schema'
 import { BotNameSchema } from './bot-record-schemas'
 import {
   BotGroupRemoteBotsSchema as RemoteBots,
@@ -13,10 +14,31 @@ const GroupId = lazyZodSchema(() => z.object({ groupId: z.string().min(1) }))
 const Room = lazyZodSchema(() => GroupId.extend({ threadId: z.string().min(1).optional() }))
 const Revision = lazyZodSchema(() => GroupId.extend({ revision: z.number().int().positive() }))
 
+const MemberProfiles = lazyZodSchema(() =>
+  z
+    .array(
+      BotTaskMemberProfile.omit({ version: true })
+        .partial()
+        .extend({
+          botId: z.string().min(1),
+          launch: BotTaskMemberProfile.shape.launch.nullable(),
+          permissionMode: BotTaskMemberProfile.shape.permissionMode.nullable()
+        })
+        .strict()
+    )
+    .max(32)
+)
+
 export const BotGroupCreate = lazyZodSchema(() =>
   z.object({
+    clientMutationId: z.string().uuid().optional(),
     name: BotNameSchema,
     botIds: z.array(z.string().min(1)).min(1).max(32),
+    projectId: z.string().min(1).optional(),
+    projectHostId: z.string().min(1).optional(),
+    conversationKind: BotTaskConversationKind.optional(),
+    memberProfiles: MemberProfiles.optional(),
+    replyMode: BotGroupReplyMode.optional(),
     remoteBots: RemoteBots.optional()
   })
 )
@@ -40,6 +62,8 @@ export const BotGroupRead = lazyZodSchema(() =>
 export const BotGroupUpdate = lazyZodSchema(() =>
   Revision.extend({
     name: BotNameSchema.optional(),
+    memberProfiles: MemberProfiles.optional(),
+    archived: z.boolean().optional(),
     botIds: z.array(z.string().min(1)).min(1).max(32).optional(),
     /** The whole remote roster when present; absent keeps it. */
     remoteBots: RemoteBots.optional(),

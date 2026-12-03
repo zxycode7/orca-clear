@@ -50,6 +50,9 @@ export function BotGroupReplyPicker({
       toast.error(botFailureMessage(error) ?? String(error))
     }
   }
+  if (group.conversationKind === 'direct') {
+    return <span className="truncate px-1 text-xs text-chat-foreground-faint">{label}</span>
+  }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -87,22 +90,24 @@ export function BotGroupReplyPicker({
             </Button>
           ))}
         </div>
-        {(['all', 'mentions'] as const).map((kind) => (
-          <Button
-            key={kind}
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-            onClick={() => void choose({ kind })}
-          >
-            <span className="flex-1 text-left">
-              {kind === 'all'
-                ? t('bots.groups.allBots', 'All bots')
-                : t('bots.groups.onlyWhenMentioned', 'Only when mentioned')}
-            </span>
-            {mode.kind === kind ? <Check className="size-4" /> : null}
-          </Button>
-        ))}
+        {(group.projectId ? (['mentions'] as const) : (['all', 'mentions'] as const)).map(
+          (kind) => (
+            <Button
+              key={kind}
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => void choose({ kind })}
+            >
+              <span className="flex-1 text-left">
+                {kind === 'all'
+                  ? t('bots.groups.allBots', 'All bots')
+                  : t('bots.groups.onlyWhenMentioned', 'Only when mentioned')}
+              </span>
+              {mode.kind === kind ? <Check className="size-4" /> : null}
+            </Button>
+          )
+        )}
       </PopoverContent>
     </Popover>
   )

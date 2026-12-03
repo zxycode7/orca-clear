@@ -1,3 +1,7 @@
+import {
+  BOT_TASK_RUN_PREFIX,
+  isReadOnlyProjectChatSession
+} from '../../shared/bots/project-chat-session-id'
 // A host's structured-session wiring for bots: preambles, own tools, the turn context, and look-around turns.
 import type { Bot } from '../../shared/bot-types'
 import { BoundedMap } from '../../shared/collections/bounded-map'
@@ -46,6 +50,7 @@ const LIVE_SKILLS_PROVIDERS = new Set(['claude', 'codex'])
 export type WiredBot = Bot
 
 export function botStructuredSessionWiring(deps: {
+  projectChatMemberBotId?: (sessionId: string) => string | undefined
   /** The host's bots, and its projects, which bots link for skills. */
   store: () => { getBots?: () => readonly Bot[]; getRepos: () => readonly Repo[] }
   /** First-run setup's end, and each bot's MEMORY.md as Orca last recorded it. */
@@ -154,6 +159,18 @@ export function botStructuredSessionWiring(deps: {
   }
   const botOfRecord = (record: AgentSessionRecord): Bot | null =>
     lookup.byHome(record.location.workspaceId)
+  // A task runs outside its template's Home, but its MCP grants still belong to that bot.
+  const botForTools = (record: AgentSessionRecord): Bot | null => {
+    if (!record.sessionId.startsWith(BOT_TASK_RUN_PREFIX)) {
+      return botOfRecord(record)
+    }
+    const id = deps.projectChatMemberBotId?.(record.sessionId)
+    const member = id ? botById(id) : undefined
+    if (!member) {
+      throw new Error('Project chat membership ended before tool admission.')
+    }
+    return member
+  }
   /** The bot's linked-skills folder brought up to date; rejects when it can't be. */
   const syncLinkedSkills = (bot: Bot): Promise<LinkedSkills> =>
     linkedSkillProjects(bot, deps.store().getRepos(), botLinkedSkillsFolder(bot.id))
@@ -165,6 +182,9 @@ export function botStructuredSessionWiring(deps: {
   })
   return {
     resolveSessionInstructions: (record, launchDirectory, linkedSkills, eachStart) => {
+      if (record.sessionId.startsWith(BOT_TASK_RUN_PREFIX)) {
+        return Promise.resolve(null)
+      }
       const bot = botOfRecord(record)
       return botSessionInstructions(
         turnContext,
@@ -184,7 +204,7 @@ export function botStructuredSessionWiring(deps: {
     },
     // Every launch of a bot's chat, Look around too: a copy left in its config would be readable by it.
     prepareSessionLaunch: async (record) => {
-      const bot = botOfRecord(record)
+      const bot = botForTools(record)
       if (bot) {
         await deps.scrubToolSecrets?.(bot)
         await linkBotOwnSkills(botHomeFolder(bot)).catch((error: unknown) => {
@@ -194,16 +214,14 @@ export function botStructuredSessionWiring(deps: {
     },
     // Every session: a bot's own tools in its home, and the host's MCP servers where they're on.
     resolveSessionToolServers: async (record, launchDirectory, relays, spawnToken) => {
-      const { tools, launched } = await sessionMcpLaunchTools(
-        botOfRecord(record),
-        record,
-        launchDirectory,
-        {
-          relays,
-          ...(spawnToken ? { spawnToken } : {}),
-          isHostMcpEnabled: () => botOfRecord(record)?.hostMcpServers === true
-        }
-      )
+      const bot = botForTools(record)
+      const { tools, launched } = await sessionMcpLaunchTools(bot, record, launchDirectory, {
+        relays,
+        ...(bot &&
+          record.sessionId.startsWith(BOT_TASK_RUN_PREFIX) && { botFolder: botHomeFolder(bot) }),
+        ...(spawnToken ? { spawnToken } : {}),
+        isHostMcpEnabled: () => botForTools(record)?.hostMcpServers === true
+      })
       if (launched) {
         launchedTools.set(record.sessionId, launched)
       } else {
@@ -235,7 +253,7 @@ export function botStructuredSessionWiring(deps: {
       return bot ? syncLinkedSkills(bot) : NO_LINKED_SKILLS
     },
     resolveSessionLinkedSkills: async (record) => {
-      const bot = botOfRecord(record)
+      const bot = botForTools(record)
       if (!bot) {
         return NO_LINKED_SKILLS
       }
@@ -272,7 +290,7 @@ export function botStructuredSessionWiring(deps: {
     },
     // A look reads through its allow-list; a tidy-up only replies, its new memory in its reply.
     readOnlySession: (sessionId) =>
-      deps.lookAround.botOfLook(sessionId) !== null
+      isReadOnlyProjectChatSession(sessionId) || deps.lookAround.botOfLook(sessionId) !== null
         ? 'look-around'
         : deps.lookAround.botOfTidyUp(sessionId) !== null
           ? 'reply-only'

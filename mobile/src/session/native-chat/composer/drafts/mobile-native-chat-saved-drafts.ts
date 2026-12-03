@@ -38,7 +38,10 @@ export type MobileNativeChatSavedQueuedSend = {
   files: readonly MobileNativeChatSavedFile[]
 }
 
+export type MobileProjectPendingPost = { id: string; body: string }
+
 export type MobileNativeChatSavedDraft = {
+  projectPost?: MobileProjectPendingPost
   text: string
   skills: readonly AgentJournalSkillRef[]
   skillOrigin?: string
@@ -130,6 +133,11 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
     }
     const parsed: MobileNativeChatSavedDraft = {
       text: draft.text,
+      ...(isRecord(draft.projectPost) &&
+      typeof draft.projectPost.id === 'string' &&
+      typeof draft.projectPost.body === 'string'
+        ? { projectPost: { id: draft.projectPost.id, body: draft.projectPost.body } }
+        : {}),
       skills: parseList(draft.skills, parseSkill),
       skillOrigin: typeof draft.skillOrigin === 'string' ? draft.skillOrigin : undefined,
       images: parseList(draft.images, parseImage),
@@ -146,6 +154,7 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
 
 export function isSavedDraftKept(draft: MobileNativeChatSavedDraft): boolean {
   return (
+    draft.projectPost !== undefined ||
     draft.text !== '' ||
     draft.images.length > 0 ||
     draft.files.length > 0 ||

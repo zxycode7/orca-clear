@@ -7,6 +7,8 @@ import {
 } from '../../shared/bots/bot-group'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { BotGroupReplyIntent } from '../runtime/orchestration/db/bot-groups/bot-group-posted-replies-db'
+import { settleProjectTaskRun } from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
+import { resumeNextProjectTaskRun } from './bot-group-delivery'
 import { isHostShuttingDown } from '../startup/quit/host-shutdown-state'
 import { requireStructuredHost } from './bot-chat-session'
 import { runtimeBotGroups, type BotGroupRuntime } from './bot-group-runtime'
@@ -26,7 +28,7 @@ export async function noteBotGroupMemberReply(
   }
   // Taken before the await: the reply follows every post already stored and precedes any later one,
   // and follows any reply whose turn ended earlier.
-  const saved = groups.store.hasMailReplyWake(sessionId)
+  const saved = !!owner.group.projectId || groups.store.hasMailReplyWake(sessionId)
   const intent: BotGroupReplyIntent = {
     sessionId,
     turnId,
@@ -101,7 +103,7 @@ async function settleReplyIntent(
     !turn ||
     message.groupId !== groupId ||
     message.threadId !== threadId ||
-    (restoring && !message.mailFollowUp)
+    (restoring && !message.taskId && !message.mailFollowUp)
   ) {
     if (saved) {
       groups.store.deleteReplyIntent(reply)
@@ -128,7 +130,16 @@ async function settleReplyIntent(
     groups.store.update({
       ...message,
       turns: message.turns.map((candidate) =>
-        candidate === turn ? { ...candidate, reply: finished?.text ?? null } : candidate
+        candidate === turn
+          ? {
+              ...candidate,
+              ...(message.taskId && ended?.completed
+                ? { error: undefined, failure: undefined }
+                : {}),
+              reply: (message.taskId ? finished?.full : finished?.text) ?? null,
+              ...(message.taskId && finished && { replyAt: finished.completedAt ?? endedAt })
+            }
+          : candidate
       )
     })
     if (postedReply) {
@@ -145,10 +156,24 @@ async function settleReplyIntent(
   if (kept || postedReply) {
     groups.changed(groupId)
   }
-  if (finished) {
-    await handOffGroupMentions(groups, message, turn, { full: finished.full, saved: finished.text })
+  if (finished || message.taskId) {
+    await handOffGroupMentions(groups, message, turn, {
+      full: finished?.full ?? '',
+      saved: finished?.text ?? ''
+    })
   }
-  if (saved) {
-    groups.store.deleteReplyIntent(reply)
+  groups.store.transaction(() => {
+    if (saved) {
+      groups.store.deleteReplyIntent(reply)
+    }
+    if (message.taskId && turn.memberSessionId) {
+      groups.store.delivered([operationId])
+      settleProjectTaskRun(groups.runtime.getOrchestrationDb(), operationId)
+    }
+  })
+  if (message.taskId && turn.memberSessionId) {
+    resumeNextProjectTaskRun(groups, groupId)
+    // A dispatch session is never reused by another assignment. Its journal remains at rest.
+    await (await requireStructuredHost(groups.runtime)).close(sessionId, 'evict')
   }
 }

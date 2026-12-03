@@ -9,7 +9,12 @@ import {
 } from '../../shared/bot-roster'
 import type { BotConnectors } from '../../shared/bot-event-sources'
 import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
-import { getOptionalStringFlag } from '../arguments/flags'
+import {
+  PROJECT_CHAT_HISTORY_PROOF_ENV,
+  readInjectedAgentSessionId
+} from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import type { ProjectChatHistoryPage } from '../../shared/bots/project-chat-history'
+import { getOptionalNonNegativeIntegerFlag, getOptionalStringFlag } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callerChat } from '../automations/automation-caller-chat'
@@ -83,6 +88,33 @@ export async function findBot(
 }
 
 export const BOT_HANDLERS: Record<string, CommandHandler> = {
+  'bot history': async ({ flags, client, json }) => {
+    const sessionId = readInjectedAgentSessionId()
+    const sessionProof = process.env[PROJECT_CHAT_HISTORY_PROOF_ENV]
+    if (!sessionId || !sessionProof) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Run this from an active project chat member.'
+      )
+    }
+    const result = await callBots<ProjectChatHistoryPage>(client, 'bots.groups.history', {
+      sessionId,
+      sessionProof,
+      query: getOptionalStringFlag(flags, 'query'),
+      author: getOptionalStringFlag(flags, 'author'),
+      messageId: getOptionalStringFlag(flags, 'message'),
+      offset: getOptionalNonNegativeIntegerFlag(flags, 'offset'),
+      before: getOptionalNonNegativeIntegerFlag(flags, 'before'),
+      since: getOptionalNonNegativeIntegerFlag(flags, 'since'),
+      until: getOptionalNonNegativeIntegerFlag(flags, 'until')
+    })
+    printResult(result, json, (page) =>
+      [
+        ...page.entries.map((entry) => `[${entry.id}] ${entry.authorName}: ${entry.text}`),
+        ...(page.nextBefore != null ? [`More: --before ${page.nextBefore}`] : [])
+      ].join('\n')
+    )
+  },
   'bot new-chat': async ({ flags, client, json }) => {
     const selector = getOptionalStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined

@@ -1,3 +1,5 @@
+import { scheduleExistingBotWorkRestore } from '../../runtime/orchestration/restored-worker-mail-startup'
+import { projectTaskHostHasWork } from '../../runtime/orchestration/db/bot-groups/project-task-run-ledger'
 import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { startWorkspaceCleanupRunner } from '../../workspaces/cleanup/workspace-cleanup-runner-startup'
@@ -12,6 +14,7 @@ export function startOrcadSchedulers(
   usage: OrcadUsageClients,
   registerCleanup: (cleanup: () => void) => void
 ): void {
+  scheduleExistingBotWorkRestore(runtime)
   startOrcadAutomations(runtime, store, usage, registerCleanup)
   const cleanupRunner = startWorkspaceCleanupRunner(runtime, store)
   registerCleanup(() => cleanupRunner?.stop())
@@ -20,6 +23,8 @@ export function startOrcadSchedulers(
 /** A cleanup run mid-removal must finish before idle exit, like a pending automation run. */
 export function orcadSchedulersKeepHostBusy(runtime: OrcaRuntimeService, store: Store): boolean {
   return (
-    orcadAutomationsKeepHostBusy(store) || getWorkspaceCleanupRunner(runtime)?.isRunning() === true
+    orcadAutomationsKeepHostBusy(store) ||
+    getWorkspaceCleanupRunner(runtime)?.isRunning() === true ||
+    projectTaskHostHasWork(runtime.getExistingOrchestrationDb())
   )
 }

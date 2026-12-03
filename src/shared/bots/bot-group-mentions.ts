@@ -1,27 +1,24 @@
+import {
+  botGroupMentions,
+  projectChatMemberMention,
+  type BotGroupMention
+} from './bot-group-mention-token'
+export {
+  botGroupMentions,
+  projectChatMemberMention,
+  type BotGroupMention
+} from './bot-group-mention-token'
 import type { Bot } from '../bot-types'
 import { replaceImageReferences } from '../native-chat/attachments/native-chat-image-reference'
 import { NATIVE_CHAT_QUOTED_FILE_REFERENCE } from '../native-chat/input/composer/agent-image-paste'
 import type { BotGroup, BotGroupRemoteMember } from './bot-group-schema'
 import { BotFailureError } from './bot-failure-copy'
 
-type Room = Pick<BotGroup, 'members' | 'replyMode'> & {
+type Room = Pick<BotGroup, 'members' | 'replyMode' | 'conversationKind'> & {
   remoteMembers?: readonly Pick<BotGroupRemoteMember, 'environmentId' | 'botId' | 'name'>[]
 }
 type Named = Pick<Bot, 'id' | 'name'>
 
-export type BotGroupMention = {
-  start: number
-  end: number
-  /** Part of the address list the text opens with. */
-  leading: boolean
-  match: 'member' | 'everyone' | 'ambiguous' | 'none'
-  ids: readonly string[]
-}
-
-const EVERYONE = '@everyone'
-const MENTION_START = /(^|[^\p{L}\p{N}_.@])@/gu
-const MENTION_END = /^(?:$|[\s,:;!?)]|\.(?:\s|$))/u
-const LEADING_GAP = /^[\s,:!?]*$/u
 // A member's reply addresses `@Name` wherever the name is not run into more word characters.
 const REPLY_MENTION_END = /^(?![\p{L}\p{N}_])/u
 const QUOTED_ROOM_HISTORY = /<quoted_room_history>[\s\S]*?(?:<\/quoted_room_history>|(?![\s\S]))/gu
@@ -35,59 +32,6 @@ const FILE_REFERENCE = new RegExp(
   `${NATIVE_CHAT_QUOTED_FILE_REFERENCE.source}|@(?:[\\\\/~]|[a-z]:[\\\\/])\\S*`,
   'giu'
 )
-
-/** Every `@` in `text` that could address someone: the longest member name it spells, `@everyone`,
- *  or `none` with the unmatched `@word`. Send, draft and display all read mentions through this. */
-export function botGroupMentions(
-  text: string,
-  members: readonly Named[],
-  everyone: readonly string[],
-  nameEnd = MENTION_END
-): BotGroupMention[] {
-  const mentions: BotGroupMention[] = []
-  let leadingEnd: number | null = 0
-  for (const found of text.matchAll(MENTION_START)) {
-    const start = found.index + found[1].length
-    // Matches never overlap: an `@` inside a name already matched is part of that name.
-    if (start < (mentions.at(-1)?.end ?? 0)) {
-      continue
-    }
-    const rest = text.slice(start)
-    const leading: boolean = leadingEnd !== null && LEADING_GAP.test(text.slice(leadingEnd, start))
-    const named = members.filter(
-      (bot) =>
-        rest.slice(1, 1 + bot.name.length).toLocaleLowerCase() === bot.name.toLocaleLowerCase() &&
-        nameEnd.test(rest.slice(1 + bot.name.length))
-    )
-    const longest = Math.max(0, ...named.map((bot) => bot.name.length))
-    const best = named.filter((bot) => bot.name.length === longest)
-    const broadcast = /^@everyone/iu.test(rest) && nameEnd.test(rest.slice(EVERYONE.length))
-    // A member name spelled here (`Everyone Helper`) wins; one named exactly `Everyone` is ambiguous.
-    const clash = broadcast && longest === EVERYONE.length - 1
-    const mention: BotGroupMention =
-      broadcast && best.length === 0
-        ? { start, end: start + EVERYONE.length, leading, match: 'everyone', ids: everyone }
-        : best.length > 0
-          ? {
-              start,
-              end: start + 1 + longest,
-              leading,
-              match: best.length > 1 || clash ? 'ambiguous' : 'member',
-              ids: best.map((bot) => bot.id)
-            }
-          : {
-              start,
-              // Up to the next `@`, so an unknown name never swallows a mention right after it.
-              end: start + (/^@[^\s@]*/u.exec(rest)?.[0].length ?? 1),
-              leading,
-              match: 'none',
-              ids: []
-            }
-    mentions.push(mention)
-    leadingEnd = leading ? mention.end : null
-  }
-  return mentions
-}
 
 /** A remote member's id in mentions and audiences (as `botGroupRemoteKey`): bot ids are unique only
  *  per computer, so a remote one never collides with a local id. */
@@ -188,17 +132,27 @@ export function botGroupReplyDraft(
   const bot = group.members.some((member) => member.botId === botId)
     ? bots.find((candidate) => candidate.id === botId)
     : undefined
-  return bot ? `@${bot.name} ${draft}` : draft
+  if (!bot) {
+    return draft
+  }
+  return `${group.conversationKind ? projectChatMemberMention(bot) : `@${bot.name}`} ${draft}`
 }
 
 /** A leading address list must name members; a later member `@` also addresses it, and an unknown
  *  `@word` past the leading list stays plain text. */
 export function botGroupAudience(text: string, group: Room, bots: readonly Named[]): string[] {
+  if (group.conversationKind === 'direct') {
+    return roomMemberIds(group)
+  }
   const mentions = roomMentions(text, group, bots)
   if (mentions.some((mention) => mention.match === 'ambiguous')) {
     throw new BotFailureError('groupMentionAmbiguous')
   }
-  if (mentions.some((mention) => mention.leading && mention.match === 'none')) {
+  if (
+    mentions.some(
+      (mention) => (mention.leading || mention.addressedById) && mention.match === 'none'
+    )
+  ) {
     throw new BotFailureError('groupMentionUnavailable')
   }
   const targets = unique(mentions)
@@ -219,13 +173,19 @@ export function botGroupDraftAudience(
   group: Room,
   bots: readonly Named[]
 ): { ids: string[]; addressed: boolean } | 'invalid' {
+  if (group.conversationKind === 'direct') {
+    return { ids: roomMemberIds(group), addressed: false }
+  }
   const prose = replaceImageReferences(draft, () => '')
   const mentions = roomMentions(prose, group, bots).filter(
-    (mention) => !(mention.match === 'none' && mention.end === prose.length)
+    (mention) =>
+      !(mention.match === 'none' && !mention.addressedById && mention.end === prose.length)
   )
   if (
     mentions.some(
-      (mention) => mention.match === 'ambiguous' || (mention.leading && mention.match === 'none')
+      (mention) =>
+        mention.match === 'ambiguous' ||
+        ((mention.leading || mention.addressedById) && mention.match === 'none')
     )
   ) {
     return 'invalid'

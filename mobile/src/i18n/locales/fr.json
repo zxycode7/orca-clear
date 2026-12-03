@@ -1398,6 +1398,7 @@
     }
   },
   "common": {
+    "loading": "Chargement…",
     "details": "Détails",
     "loadError": {
       "title": "Chargement impossible",

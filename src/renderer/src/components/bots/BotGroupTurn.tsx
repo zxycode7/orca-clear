@@ -1,3 +1,4 @@
+import { ProjectChatTurnWorkers } from './ProjectChatTurnWorkers'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { useTranslate } from '@/i18n/use-translate'
@@ -40,6 +41,10 @@ import { routeNativeChatHref } from '../../../../shared/native-chat/file-access/
 import type { BotGroupRoomLinks } from './use-bot-group-room-links'
 import { type BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import { botCodedText } from '../../../../shared/bots/bot-failure-copy'
+import {
+  nativeChatTurnDiffs,
+  type NativeChatDiffReveal
+} from '../../../../shared/native-chat/tools/native-chat-turn-diffs'
 const noItems: never[] = []
 export const BotGroupTurn = memo(function BotGroupTurn({
   hostId,
@@ -159,12 +164,24 @@ export const BotGroupTurn = memo(function BotGroupTurn({
     () => (expanded ? new Set([turn.operationId]) : new Set<string>()),
     [expanded, turn.operationId]
   )
+  const [revealedDiff, setRevealedDiff] = useState<NativeChatDiffReveal | null>(null)
+  const turnKeys = useMemo(
+    () => scopeMessages.map(() => (subagentOpen ? undefined : turn.operationId)),
+    [scopeMessages, subagentOpen, turn.operationId]
+  )
+  const diffs = useMemo(
+    () =>
+      turn.profileVersion !== undefined && !working && !subagentOpen
+        ? nativeChatTurnDiffs(scopeMessages, turnKeys)
+        : new Map(),
+    [turn.profileVersion, working, subagentOpen, scopeMessages, turnKeys]
+  )
   const slots = useMemo(
     () =>
       buildNativeChatTranscriptSlots({
         messages: scopeMessages,
         // A subagent's own rows sit in no turn of the room's.
-        turnKeys: scopeMessages.map(() => (subagentOpen ? undefined : turn.operationId)),
+        turnKeys,
         liveTurnKey: working && !subagentOpen ? turn.operationId : undefined,
         receipts: projection.receipts,
         turnStatuses: {
@@ -172,7 +189,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
           completedByTurn: working || subagentOpen ? {} : { [turn.operationId]: status }
         },
         expandedTurnKeys: expandedKeys,
-        turnDiffs: new Map(),
+        turnDiffs: diffs,
         isWorking: scope.working,
         lifecycleWorking: scope.working,
         subagentHeads,
@@ -180,6 +197,8 @@ export const BotGroupTurn = memo(function BotGroupTurn({
       }),
     [
       scopeMessages,
+      turnKeys,
+      diffs,
       subagentOpen,
       turn.operationId,
       working,
@@ -214,14 +233,17 @@ export const BotGroupTurn = memo(function BotGroupTurn({
   const context: NativeChatTranscriptRowContext = {
     runtimeContext: files?.runtimeContext,
     expandSignal: false,
-    revealedDiff: null,
+    revealedDiff,
     taskListPredecessors: new Map(),
     expandedTurnIds: expandedKeys,
     onToggleExpandedTurn: () => setExpanded(!expanded),
     onOpenSubagent: scope.open,
     onScrollMessageToTop: scrollMessageToTop,
     readerAtEnd: () => true,
-    onRevealDiff: () => {},
+    onRevealDiff: (target) => {
+      setExpanded(true)
+      setRevealedDiff((previous) => ({ ...target, requestId: (previous?.requestId ?? 0) + 1 }))
+    },
     actionablePromptIds: session?.hostWork?.actionablePromptIds
   }
   const waiting = !lifecycle && !rejection
@@ -292,6 +314,9 @@ export const BotGroupTurn = memo(function BotGroupTurn({
             <p role="alert" className="text-sm text-chat-warning [overflow-wrap:anywhere]">
               {rejection}
             </p>
+          ) : null}
+          {turn.memberSessionId && turn.workerDispatchIds?.length ? (
+            <ProjectChatTurnWorkers turn={turn} hostId={hostId} visible={isVisible} />
           ) : null}
           {scope.bar}
           {scope.lead}

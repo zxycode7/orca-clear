@@ -52,6 +52,9 @@ export async function sendBotGroupAutomationRun(
         )
       }
       const { group: room, threadId } = found
+      if (room.archived) {
+        throw new Error('Restore this archived project chat before starting an automation.')
+      }
       assertBotRunWanted(run)
       const { turns, contexts } = await reserveGroupTurns(
         groups,
@@ -64,6 +67,7 @@ export async function sendBotGroupAutomationRun(
       assertBotRunWanted(run)
       const stored = groups.store.append(
         {
+          ...(room.projectId && { taskId: room.id }),
           id: randomUUID(),
           groupId: room.id,
           ...(threadId ? { threadId } : {}),
@@ -91,7 +95,7 @@ export async function sendBotGroupAutomationRun(
   if (!turn || fingerprint === undefined) {
     throw new Error(turnError(groups, message) ?? botLeftGroupRoom(bot.name))
   }
-  return { sessionId, clientMessageId: turn.operationId, fingerprint }
+  return { sessionId: turn.sessionId, clientMessageId: turn.operationId, fingerprint }
 }
 
 function groupOf(groups: BotGroupRuntime, bot: Bot, sessionId: string): string {

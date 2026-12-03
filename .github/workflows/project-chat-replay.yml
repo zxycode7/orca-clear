@@ -1,0 +1,74 @@
+name: Project chat replay
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tests/tools/benchmarks/project-chat/*.mjs'
+      - 'tests/tools/benchmarks/project-chat/*.cjs'
+      - '.github/workflows/project-chat-replay.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-chat-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      VITE_EXPOSE_STORE: 'true'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Keep the same replay driver for both builds
+        run: cp -R tests/tools/benchmarks/project-chat "$RUNNER_TEMP/driver"
+
+      - uses: actions/checkout@v6
+        with:
+          ref: 6ad025851063d83e264ba495f5f5580b2644eb7f
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: electron
+          cache-electron-package: 'true'
+      - name: Measure original Orca
+        run: |
+          cp -R "$RUNNER_TEMP/driver" tests/tools/benchmarks/project-chat
+          pnpm run build:electron-vite
+          node --import tsx tests/tools/benchmarks/project-chat/measure.mjs --mode=legacy --out="$RUNNER_TEMP/baseline.json"
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: electron
+          cache-electron-package: 'true'
+      - name: Measure project chats
+        run: |
+          pnpm run build:electron-vite
+          node --import tsx tests/tools/benchmarks/project-chat/measure.mjs --mode=project --out="$RUNNER_TEMP/candidate.json"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: project-chat-replay-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/baseline.json
+            ${{ runner.temp }}/candidate.json
+          if-no-files-found: warn

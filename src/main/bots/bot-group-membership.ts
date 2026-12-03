@@ -1,9 +1,13 @@
+import { retireMembers, startMembers, closeSessions } from './bot-group-member-sessions'
+import { assertTaskRoster, taskMemberProfiles } from './bot-task-members'
+import { resolveTaskProjectHost } from './bot-task-workspace'
+import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
+import { createIdempotentGroup } from './bot-group-create-receipt'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import {
   botGroupRoomMembers,
-  indexBotGroupJournal,
   type BotGroup,
   type BotGroupCreate,
   type BotGroupMember,
@@ -11,10 +15,8 @@ import {
 } from '../../shared/bots/bot-group'
 import type { Bot } from '../../shared/bot-types'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
-import { requireStructuredHost, startBotSession } from './bot-chat-session'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import * as remote from './bot-group-remote'
-import { closeMemberChat } from './bot-mail-chat'
 import { publishMembershipRevocation } from './bot-group-membership-revocation'
 
 /** The bots behind these ids, refusing duplicates and bots this host cannot run in a room. */
@@ -39,22 +41,61 @@ export async function createBotGroup(
   groups: BotGroupRuntime,
   input: z.infer<typeof BotGroupCreate>
 ): Promise<BotGroup> {
+  return createIdempotentGroup(groups, input, (id) => createGroupWithId(groups, input, id))
+}
+
+async function createGroupWithId(
+  groups: BotGroupRuntime,
+  input: z.infer<typeof BotGroupCreate>,
+  id: string
+): Promise<BotGroup> {
   const bots = requireGroupBots(groups, input.botIds)
+  const kind = input.projectId ? (input.conversationKind ?? 'task') : undefined
+  if (!kind && (input.conversationKind || input.projectHostId || input.memberProfiles)) {
+    throw new Error('Select a project for this chat.')
+  }
+  if (kind) {
+    assertTaskRoster(kind, input.botIds, input.remoteBots?.length ?? 0)
+  }
+  const replyMode = input.replyMode ?? { kind: 'bot' as const, botId: bots[0].id }
+  if (replyMode.kind === 'bot' && !input.botIds.includes(replyMode.botId)) {
+    throw new BotFailureError('groupReplierGone')
+  }
+  if (kind && replyMode.kind === 'all') {
+    throw new Error('Select a main agent or mentions-only replies for a project chat.')
+  }
+  if (kind === 'direct' && replyMode.kind !== 'bot') {
+    throw new Error('A direct chat replies through its single member.')
+  }
+  const profiles = kind ? await taskMemberProfiles(groups, bots, input.memberProfiles) : undefined
   const remoteMembers = await remote.resolveNewGroupRemoteMembers(groups, bots, input)
-  const id = randomUUID()
-  const members = await startMembers(groups, bots)
+  let members: BotGroupMember[] = []
   let home: Awaited<ReturnType<typeof groups.runtime.bots.createGroupHome>> | null = null
   try {
+    const projectHostId = input.projectId
+      ? await resolveTaskProjectHost(groups.runtime, input.projectId, input.projectHostId)
+      : undefined
     home = await groups.runtime.bots.createGroupHome(input.name, bots[0].agent)
+    members = await startMembers(
+      groups,
+      bots,
+      profiles,
+      kind ? folderWorkspaceKey(home.folderWorkspaceId) : undefined
+    )
     const group: BotGroup = {
       id,
+      ...(kind && {
+        projectId: input.projectId,
+        projectHostId,
+        conversationKind: kind
+      }),
       name: input.name,
       hostId: 'local',
       revision: 1,
       ...home,
       members,
       ...(remoteMembers.length > 0 ? { remoteMembers } : {}),
-      replyMode: { kind: 'bot', botId: bots[0].id },
+      replyMode,
       createdAt: Date.now()
     }
     groups.store.put(group)
@@ -83,25 +124,57 @@ export async function updateBotGroup(
     const botIds = input.botIds ?? previous.members.map(({ botId }) => botId)
     const bots = requireGroupBots(groups, botIds)
     const remoteMembers = remote.resolveRemoteMembers(groups, bots, input, previous, computers)
-    const joiningBots = bots.filter(
-      (bot) => !previous.members.some((member) => member.botId === bot.id)
-    )
+    if (!previous.projectId && (input.memberProfiles || input.archived !== undefined)) {
+      throw new Error('This setting applies to project chats.')
+    }
+    if (previous.conversationKind) {
+      assertTaskRoster(previous.conversationKind, botIds, remoteMembers.length)
+    }
+    const profiles = previous.projectId
+      ? await taskMemberProfiles(groups, bots, input.memberProfiles, previous)
+      : undefined
+    const joiningBots = bots.filter((bot) => {
+      const member = previous.members.find((entry) => entry.botId === bot.id)
+      // A permission edit retires the old provider sessions and their membership-scoped grants.
+      return (
+        !member ||
+        (profiles &&
+          (member.profile?.permissionMode !== profiles.get(bot.id)?.permissionMode ||
+            !!member.profile?.readOnly !== !!profiles.get(bot.id)?.readOnly))
+      )
+    })
     // A bot that joins gets a session in every room, as each room's members do.
     const joining: BotGroupMember[][] = []
     try {
       if (joiningBots.length > 0) {
         for (const _room of botGroupRoomMembers(previous)) {
-          joining.push(await startMembers(groups, joiningBots))
+          joining.push(
+            await startMembers(
+              groups,
+              joiningBots,
+              profiles,
+              previous.projectId ? folderWorkspaceKey(previous.folderWorkspaceId) : undefined
+            )
+          )
         }
       }
       const roster = (room: readonly BotGroupMember[], fresh: readonly BotGroupMember[]) =>
         bots.flatMap(
           (bot) =>
-            room.find((member) => member.botId === bot.id) ??
             fresh.find((member) => member.botId === bot.id) ??
+            room.find((member) => member.botId === bot.id) ??
             []
         )
       const replyMode = input.replyMode ?? previous.replyMode
+      if (previous.projectId && replyMode.kind === 'all') {
+        throw new Error('Select a main agent or mentions-only replies for a project chat.')
+      }
+      if (
+        previous.conversationKind === 'direct' &&
+        (replyMode.kind !== 'bot' || botIds[0] !== previous.members[0]?.botId)
+      ) {
+        throw new Error('A direct chat keeps its original recipient.')
+      }
       if (
         replyMode.kind === 'bot' &&
         input.replyMode &&
@@ -113,7 +186,10 @@ export async function updateBotGroup(
       return await retireMembers(groups, {
         ...previous,
         name: input.name ?? previous.name,
-        members: roster(previous.members, joining[0] ?? []),
+        ...(input.archived !== undefined && { archived: input.archived }),
+        members: roster(previous.members, joining[0] ?? []).map((member) =>
+          profiles ? { ...member, profile: profiles.get(member.botId) } : member
+        ),
         remoteMembers: remoteMembers.length > 0 ? remoteMembers : undefined,
         ...(previous.threads && {
           threads: previous.threads.map((thread, index) => ({
@@ -159,6 +235,9 @@ export function createBotGroupThread(
 ): Promise<{ group: BotGroup; threadId: string }> {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const previous = groups.store.get(groupId)
+    if (previous.projectId) {
+      throw new Error('Start a new project chat for a separate problem.')
+    }
     if (previous.members.length === 0) {
       throw new BotFailureError('groupEmptyBeforeThread')
     }
@@ -189,135 +268,15 @@ export function createBotGroupThread(
 export function deleteBotGroup(groups: BotGroupRuntime, groupId: string): Promise<void> {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const group = groups.store.get(groupId)
+    if (group.projectId) {
+      throw new Error('Archive the project chat to preserve its history and workspace.')
+    }
+    const sessions = botGroupRoomMembers(group).flat()
     groups.store.deleteGroup(groupId)
     groups.untrackHomeFolderId?.(group.folderWorkspaceId)
-    publishMembershipRevocation(botGroupRoomMembers(group).flat())
+    publishMembershipRevocation(sessions)
     groups.changed()
-    await closeSessions(groups, botGroupRoomMembers(group).flat())
+    await closeSessions(groups, sessions)
     await groups.runtime.deleteFolderWorkspace(group.folderWorkspaceId)
   })
-}
-
-/** Saves `next` as the following revision; members it dropped keep their turns frozen as
- *  they stood, and their sessions close. A default that left falls back to mentions only. */
-async function retireMembers(groups: BotGroupRuntime, next: BotGroup): Promise<BotGroup> {
-  const previous = groups.store.get(next.id)
-  const { replyMode } = next
-  const group: BotGroup = {
-    ...withFormerSessions(previous, next),
-    revision: previous.revision + 1,
-    replyMode:
-      replyMode.kind === 'bot' && !next.members.some((member) => member.botId === replyMode.botId)
-        ? { kind: 'mentions' }
-        : replyMode
-  }
-  const kept = new Set(
-    botGroupRoomMembers(group)
-      .flat()
-      .map((member) => member.sessionId)
-  )
-  const leaving = botGroupRoomMembers(previous)
-    .flat()
-    .filter((old) => !kept.has(old.sessionId))
-  if (leaving.length === 0) {
-    groups.store.put(group)
-    groups.changed()
-    return group
-  }
-  const host = await requireStructuredHost(groups.runtime)
-  const frozen = new Map<string, ReturnType<typeof indexBotGroupJournal>>()
-  const messages = groups.store.messages(group.id, Number.MAX_SAFE_INTEGER)
-  for (const { sessionId } of leaving) {
-    // Only the turns the member ran in this room, and the rows that place them.
-    const operationIds = messages.flatMap((message) =>
-      message.turns.flatMap((turn) => (turn.sessionId === sessionId ? [turn.operationId] : []))
-    )
-    const { snapshot } = await (
-      await host.journalReads(sessionId)
-    ).operationWindow({ operationIds })
-    frozen.set(sessionId, indexBotGroupJournal(snapshot))
-  }
-  groups.store.transaction(() => {
-    groups.store.put(group)
-    for (const message of groups.store.messages(group.id, Number.MAX_SAFE_INTEGER)) {
-      const retired = message.turns.filter((turn) => frozen.has(turn.sessionId))
-      if (retired.length === 0) {
-        continue
-      }
-      // A retired turn is owed nothing more, so its pending send goes with it.
-      groups.store.delivered(retired.map((turn) => turn.operationId))
-      groups.store.update({
-        ...message,
-        turns: message.turns.map((turn) => {
-          const read = frozen.get(turn.sessionId)
-          return read
-            ? {
-                ...turn,
-                revoked: true,
-                frozenItems: read(turn.operationId, turn.workerDispatchIds)
-              }
-            : turn
-        })
-      })
-    }
-  })
-  publishMembershipRevocation(leaving)
-  await closeSessions(groups, leaving)
-  groups.changed()
-  return group
-}
-
-/** Each room remembers the sessions that left it, so its Session History rows still open it. */
-function withFormerSessions(previous: BotGroup, next: BotGroup): BotGroup {
-  type Room = Pick<BotGroup, 'members' | 'formerSessionIds'>
-  const remember = <T extends Room>(room: T, before: Room | undefined): T => {
-    const left = (before?.members ?? [])
-      .map((member) => member.sessionId)
-      .filter((sessionId) => !room.members.some((member) => member.sessionId === sessionId))
-    return left.length === 0
-      ? room
-      : { ...room, formerSessionIds: [...(room.formerSessionIds ?? []), ...left] }
-  }
-  return {
-    ...remember(next, previous),
-    ...(next.threads && {
-      threads: next.threads.map((thread) =>
-        remember(
-          thread,
-          previous.threads?.find((entry) => entry.id === thread.id)
-        )
-      )
-    })
-  }
-}
-
-/** One background native session per bot; if any fails to start, the others close. */
-async function startMembers(
-  groups: BotGroupRuntime,
-  bots: readonly Bot[]
-): Promise<BotGroupMember[]> {
-  const started = await Promise.allSettled(
-    bots.map(async (bot) => ({
-      botId: bot.id,
-      sessionId: await startBotSession(groups.runtime, bot, {
-        sessionId: `bot-group-member-${randomUUID()}`,
-        background: true
-      })
-    }))
-  )
-  const members = started.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
-  const failed = started.find((result) => result.status === 'rejected')
-  if (failed) {
-    await closeSessions(groups, members)
-    throw failed.reason
-  }
-  return members
-}
-
-async function closeSessions(
-  groups: BotGroupRuntime,
-  sessions: readonly BotGroupMember[]
-): Promise<void> {
-  // Settled, so one session that will not close never leaves the others open.
-  await Promise.allSettled(sessions.map((member) => closeMemberChat(groups.runtime, member)))
 }

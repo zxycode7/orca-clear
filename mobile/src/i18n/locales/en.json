@@ -225,6 +225,7 @@
     }
   },
   "common": {
+    "loading": "Loading…",
     "back": "Back",
     "save": "Save",
     "cancel": "Cancel",
