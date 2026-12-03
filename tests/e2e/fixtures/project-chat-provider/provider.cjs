@@ -2,6 +2,8 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
+const { execFile } = require('node:child_process')
+const { promisify } = require('node:util')
 const { createInterface } = require('node:readline')
 
 if (!process.argv.includes('app-server')) {
@@ -10,6 +12,7 @@ if (!process.argv.includes('app-server')) {
 }
 
 const threads = new Map()
+const commandEnv = new Map()
 const send = (frame) => process.stdout.write(`${JSON.stringify(frame)}\n`)
 const notice = (method, params) => send({ method, params })
 const mark = (name) => fs.appendFileSync(path.join(__dirname, 'steps'), `${name}\n`)
@@ -36,6 +39,15 @@ async function handle({ id, method, params = {} }) {
       status: { type: 'idle' }
     }
     threads.set(thread.id, thread)
+    const prefix = 'shell_environment_policy.set.'
+    commandEnv.set(
+      thread.id,
+      Object.fromEntries(
+        Object.entries(params.config ?? {})
+          .filter(([key]) => key.startsWith(prefix))
+          .map(([key, value]) => [key.slice(prefix.length), value])
+      )
+    )
     notice('thread/started', { thread })
     return answer({ thread, model: 'fixture', modelProvider: 'fixture', cwd: params.cwd })
   }
@@ -90,6 +102,27 @@ async function handle({ id, method, params = {} }) {
       watcher.on('error', finish)
       check()
     })
+  }
+  if (delegated && !first) {
+    const cli = fs.readFileSync(path.join(__dirname, 'cli-path'), 'utf8')
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [cli, 'bot', 'history', '--query', 'Prepare the windowless fixture plan.', '--json'],
+      {
+        env: { ...process.env, ...commandEnv.get(params.threadId) },
+        cwd: threads.get(params.threadId).cwd,
+        timeout: 15_000
+      }
+    )
+    if (
+      !JSON.parse(stdout).result.entries.some(
+        (entry) =>
+          entry.authorId === 'owner' && entry.text === 'Prepare the windowless fixture plan.'
+      )
+    ) {
+      throw new Error('The assigned member did not retrieve the original room message.')
+    }
+    mark('builder-read-original')
   }
   const text = first
     ? '@Builder Execute the windowless fixture plan.'

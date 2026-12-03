@@ -63,6 +63,9 @@ test('@golden creates, configures and recovers a project task chat', async ({
     const offer = await createDesktopMobilePairingOffer(page)
     const phone = pairMobileClient(offer)
     try {
+      const desktopUrl = page.url()
+      await page.goto('about:blank')
+      expect(await page.evaluate(() => Boolean(window.__store))).toBe(false)
       const { group } = await phone.call<{ group: { revision: number } }>('bots.groups.read', {
         groupId
       })
@@ -79,8 +82,22 @@ test('@golden creates, configures and recovers a project task chat', async ({
         query: post.text
       })
       expect(matches.entries.map((entry) => entry.id)).toEqual([post.messageId])
-      await expect(room.getByText(post.text, { exact: true }).last()).toBeVisible()
       await phone.call('bots.groups.stop', { groupId })
+      const stopped = await phone.call<{
+        group: { members: { stoppedThroughSequence?: number }[] }
+      }>('bots.groups.read', { groupId })
+      expect(
+        stopped.group.members.every((member) => (member.stoppedThroughSequence ?? 0) > 0)
+      ).toBe(true)
+      await page.goto(desktopUrl)
+      await waitForSessionReady(page)
+      await chats.getByText('Export orders for finance', { exact: true }).first().click()
+      await expect(room.getByText(post.text, { exact: true }).last()).toBeVisible()
+      const recovered = await callFixtureRpc(page, 'bots.groups.history', {
+        groupId,
+        query: post.text
+      })
+      expect(recovered).toMatchObject({ entries: [{ id: post.messageId, text: post.text }] })
       const revoked = await page.evaluate(async () => {
         const { devices } = await window.api.mobile.listDevices()
         if (devices.length !== 1) {

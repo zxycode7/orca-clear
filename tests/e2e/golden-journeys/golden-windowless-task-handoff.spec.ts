@@ -32,6 +32,7 @@ test('@golden finishes the next project assignment with no window or phone conne
   let app: ElectronApplication | undefined
   try {
     await mkdir(project)
+    await writeFile(path.join(scratch, 'cli-path'), path.join(process.cwd(), 'out/cli/index.js'))
     await copyFile(
       path.join(process.cwd(), 'tests/e2e/fixtures/project-chat-provider/provider.cjs'),
       path.join(scratch, 'provider.cjs')
@@ -122,6 +123,7 @@ test('@golden finishes the next project assignment with no window or phone conne
         'Windowless delivery finished.',
         'Final handoff confirmed.'
       ])
+    expect(await readFile(path.join(scratch, 'steps'), 'utf8')).toContain('builder-read-original')
   } finally {
     await writeFile(path.join(scratch, 'continue'), '')
     await session.dispose(app)
