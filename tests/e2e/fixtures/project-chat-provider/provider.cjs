@@ -1,0 +1,113 @@
+// A deterministic Codex JSONL peer for the windowless handoff journey. Its private copy lives in the test profile.
+const fs = require('node:fs')
+const path = require('node:path')
+const { randomUUID } = require('node:crypto')
+const { createInterface } = require('node:readline')
+
+if (!process.argv.includes('app-server')) {
+  console.log('codex-cli 0.163.0')
+  process.exit(0)
+}
+
+const threads = new Map()
+const send = (frame) => process.stdout.write(`${JSON.stringify(frame)}\n`)
+const notice = (method, params) => send({ method, params })
+const mark = (name) => fs.appendFileSync(path.join(__dirname, 'steps'), `${name}\n`)
+
+async function handle({ id, method, params = {} }) {
+  if (id === undefined) {
+    return
+  }
+  const answer = (result) => send({ id, result })
+  if (method === 'initialize') {
+    return answer({ userAgent: 'orca-golden/0.163.0', codexHome: __dirname })
+  }
+  if (method === 'account/read') {
+    return answer({ account: { type: 'apiKey' }, requiresOpenaiAuth: false })
+  }
+  if (method === 'config/read') {
+    return answer({ config: { model: 'fixture' }, origins: {}, layers: [] })
+  }
+  if (method === 'thread/start' || method === 'thread/resume') {
+    const thread = {
+      id: params.threadId ?? randomUUID(),
+      cwd: params.cwd,
+      turns: [],
+      status: { type: 'idle' }
+    }
+    threads.set(thread.id, thread)
+    notice('thread/started', { thread })
+    return answer({ thread, model: 'fixture', modelProvider: 'fixture', cwd: params.cwd })
+  }
+  if (method === 'thread/read') {
+    return answer({ thread: threads.get(params.threadId) })
+  }
+  if (method !== 'turn/start') {
+    return answer({ data: [], nextCursor: null })
+  }
+
+  const input = params.input
+    .filter((block) => block.type === 'text')
+    .map((block) => block.text)
+    .join('\n')
+  const turnId = randomUUID()
+  const notify = (name, fields) => notice(name, { threadId: params.threadId, turnId, ...fields })
+  const turn = { id: turnId, status: 'inProgress', items: [] }
+  answer({ turn })
+  notify('turn/started', { turn })
+  const user = {
+    type: 'userMessage',
+    id: params.clientUserMessageId ?? randomUUID(),
+    content: params.input
+  }
+  notify('item/started', { item: user })
+  notify('item/completed', { item: user })
+  const first = input.includes('Prepare the windowless fixture plan.')
+  const delegated = input.includes('@Builder Execute the windowless fixture plan.')
+  if (first) {
+    mark('planner-started')
+    await new Promise((resolve, reject) => {
+      const marker = path.join(__dirname, 'continue')
+      const finish = (error) => {
+        watcher.close()
+        clearTimeout(timeout)
+        if (error) {
+          reject(error)
+        } else {
+          resolve()
+        }
+      }
+      const check = () => {
+        if (fs.existsSync(marker)) {
+          finish()
+        }
+      }
+      const watcher = fs.watch(__dirname, check)
+      const timeout = setTimeout(
+        () => finish(new Error('Window-close handshake did not arrive.')),
+        90_000
+      )
+      watcher.on('error', finish)
+      check()
+    })
+  }
+  const text = first
+    ? '@Builder Execute the windowless fixture plan.'
+    : delegated
+      ? 'Windowless delivery finished.'
+      : 'Final handoff confirmed.'
+  const reply = { type: 'agentMessage', id: randomUUID(), phase: 'final_answer', text }
+  notify('item/started', { item: { ...reply, text: '' } })
+  notify('item/agentMessage/delta', { itemId: reply.id, delta: text })
+  notify('item/completed', { item: reply })
+  notify('turn/completed', {
+    turn: { ...turn, status: 'completed', items: [user, reply], error: null }
+  })
+  mark(text)
+}
+createInterface({ input: process.stdin }).on('line', (line) => {
+  void handle(JSON.parse(line)).catch((error) => {
+    console.error(error)
+    process.exit(1)
+  })
+})

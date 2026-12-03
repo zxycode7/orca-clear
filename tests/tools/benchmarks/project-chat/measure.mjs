@@ -124,8 +124,16 @@ async function launchWorkload(size) {
   let app, page
   try {
     ;({ app, page } = await session.launch())
+    // The user's foreground workload needs normal frame scheduling even on an isolated hidden desktop.
     const windows = await app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows().map((w) => ({ visible: w.isVisible(), focused: w.isFocused() }))
+      BrowserWindow.getAllWindows().map((w) => {
+        w.webContents.setBackgroundThrottling(false)
+        return {
+          visible: w.isVisible(),
+          focused: w.isFocused(),
+          backgroundThrottling: w.webContents.getBackgroundThrottling()
+        }
+      })
     )
     if (windows.some((w) => w.visible || w.focused)) {
       throw new Error('Benchmark window must remain hidden')
@@ -257,7 +265,12 @@ async function launchWorkload(size) {
       if (phase === 'burst') {
         await waitFiles(scratch, 'done-', handles.length)
       }
-      await delay(150)
+      // Hidden Windows renderers can take several seconds to present both animation frames.
+      await page.waitForFunction(
+        (count) => window.__projectChatPerf.samples.length >= count,
+        report.workload.samplesPerPhase,
+        { polling: 100, timeout: 20_000 }
+      )
       const data = await page.evaluate(async () => {
         const p = window.__projectChatPerf
         document.removeEventListener('input', p.listen, true)

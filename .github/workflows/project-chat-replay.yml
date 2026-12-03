@@ -64,6 +64,11 @@ jobs:
           pnpm run build:electron-vite
           node --import tsx tests/tools/benchmarks/project-chat/measure.mjs --mode=project --out="$RUNNER_TEMP/candidate.json"
 
+      - name: Verify paired and windowless handoff journeys
+        env:
+          SKIP_BUILD: '1'
+        run: pnpm test:e2e tests/e2e/golden-journeys/golden-project-task-chat.spec.ts tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts --project=electron-headless --workers=1
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
