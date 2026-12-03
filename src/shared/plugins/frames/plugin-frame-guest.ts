@@ -4,7 +4,7 @@ import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils'
 /**
  * Desktop plugin frames run as `<webview>` guests, one partition (session, process, storage) per
  * plugin, served from `orca-plugin-frame://<key>/<path>`. Main and renderer derive the same key.
- * See docs/reference/plugin-isolated-frames.md.
+ * See docs/upstream/reference/plugin-isolated-frames.md.
  */
 
 export const PLUGIN_FRAME_SCHEME = 'orca-plugin-frame'

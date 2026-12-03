@@ -11,12 +11,12 @@ import {
 
 // Why the format in the file name: a later breaking format publishes beside v2, so a URL an author
 // pinned never changes meaning under them.
-export const PLUGIN_SCHEMA_DIRECTORY = 'docs/schemas/plugins'
+export const PLUGIN_SCHEMA_DIRECTORY = 'docs/upstream/schemas/plugins'
 export const PLUGIN_MANIFEST_SCHEMA_FILE = 'orca-plugin.v2.schema.json'
 export const PLUGIN_CATALOG_SCHEMA_FILE = 'orca-catalog.v2.schema.json'
 /** Git ref for published schemas; switch to the first v2 release tag when it ships. */
 export const PLUGIN_SCHEMA_GIT_REF = 'main'
-export const PLUGIN_SCHEMA_BASE_URL = `https://raw.githubusercontent.com/stablyai/orca/${PLUGIN_SCHEMA_GIT_REF}/${PLUGIN_SCHEMA_DIRECTORY}/`
+export const PLUGIN_SCHEMA_BASE_URL = `https://raw.githubusercontent.com/stablyai/orca/${PLUGIN_SCHEMA_GIT_REF}/docs/schemas/plugins/`
 
 export type PluginJsonSchema = z.core.JSONSchema.BaseSchema
 
@@ -62,21 +62,21 @@ export function pluginSchemaGeneratedFiles(): Record<string, string> {
   return {
     [`${PLUGIN_SCHEMA_DIRECTORY}/${PLUGIN_MANIFEST_SCHEMA_FILE}`]: manifestJson,
     [`${PLUGIN_SCHEMA_DIRECTORY}/${PLUGIN_CATALOG_SCHEMA_FILE}`]: `${JSON.stringify(catalog, null, 2)}\n`,
-    'docs/reference/plugin-manifest.md': renderPluginSchemaReference(manifest, {
+    'docs/upstream/reference/plugin-manifest.md': renderPluginSchemaReference(manifest, {
       file: 'orca-plugin.json',
       schemaFile: PLUGIN_MANIFEST_SCHEMA_FILE,
       sinceNote:
         '`Since` is the first Orca release that reads the field; raise `engines.orca` when you use a newer one.',
       appendix: PLUGIN_MANIFEST_POLICY_NOTES
     }),
-    'docs/reference/plugin-catalog.md': renderPluginSchemaReference(catalog, {
+    'docs/upstream/reference/plugin-catalog.md': renderPluginSchemaReference(catalog, {
       file: PLUGIN_CATALOG_FILENAME,
       schemaFile: PLUGIN_CATALOG_SCHEMA_FILE,
       sinceNote:
         '`Since` is the first Orca release that reads the field. Older releases ignore fields they do not know.',
       appendix: PLUGIN_CATALOG_POLICY_NOTES
     }),
-    'docs/reference/plugin-host-api.md': renderPluginHostApiReference(),
-    'docs/reference/plugin-theme-tokens.md': renderPluginThemeTokenReference()
+    'docs/upstream/reference/plugin-host-api.md': renderPluginHostApiReference(),
+    'docs/upstream/reference/plugin-theme-tokens.md': renderPluginThemeTokenReference()
   }
 }

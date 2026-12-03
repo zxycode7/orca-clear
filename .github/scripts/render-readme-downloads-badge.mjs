@@ -5,7 +5,7 @@ import { isAgentStateRulesTag } from '../../config/scripts/release/versioning/re
 
 const repository = process.env.GITHUB_REPOSITORY ?? 'stablyai/orca'
 const token = process.env.GITHUB_TOKEN
-const outputPath = process.env.DOWNLOADS_BADGE_PATH ?? 'docs/assets/readme-downloads.svg'
+const outputPath = process.env.DOWNLOADS_BADGE_PATH ?? 'docs/upstream/assets/readme-downloads.svg'
 
 const headers = {
   Accept: 'application/vnd.github+json',

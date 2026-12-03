@@ -35,7 +35,7 @@ manual review. A finding identifies repeated setup, not proof of visible lag.
 older contracts listed by name in `vitest.performance.config.ts`: Codex rollout lifetimes and
 incremental scans, pinned JSONL reading, the launch-menu host preferences, and the two lint-plugin
 contracts. Only the `*.performance.test.*` files may count work; the older ones get no exception (see
-[perf contracts](../docs/agents-md-refs/test-antipatterns.md#perf-contracts)). The selection is
+[perf contracts](../docs/upstream/agents-md-refs/test-antipatterns.md#perf-contracts)). The selection is
 count-only and runs in seconds: wall-clock budgets and long disk runs stay out of it. Missing
 listed files fail configuration loading. Files run in parallel worker processes (counts are
 per process), without retries, and inherit the full suite's setup and forced-GC support.
@@ -44,7 +44,7 @@ per process), without retries, and inherit the full suite's setup and forced-GC 
 macOS and Windows, and on every PR that changes a contract or this tooling. Ready PRs already run
 every contract on Linux in the full unit suite; dependency selection applies only to drafts.
 It uploads per-OS JSON test results, plus the source inventory once from Linux
-because that scan is OS-independent. Its schedule starts after merge. The rendered typing/frame benchmark was retired ([historical guide](../docs/readme/terminal-perf.md)). Unit tests do not
+because that scan is OS-independent. Its schedule starts after merge. The rendered typing/frame benchmark was retired ([historical guide](../docs/upstream/readme/terminal-perf.md)). Unit tests do not
 measure SSH RTT, WSL scheduling or a packaged Electron renderer.
 
 To extend coverage, select a production-path regression with an operation-count,

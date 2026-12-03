@@ -89,25 +89,26 @@ design-docs/
 # Machine-local agent hook endpoint files may contain auth tokens.
 /agent-hooks/
 
-# Planning docs stay local; allow durable documentation below.
-docs/**
-!docs/
-!docs/site/
-!docs/site/**
-!docs/assets/
-!docs/assets/**
-!docs/readme/
-!docs/readme/**
-!docs/bug-reproductions/
-!docs/bug-reproductions/**
-!docs/STYLEGUIDE.md
-!docs/development.md
-!docs/styleguide/
-!docs/styleguide/**
-!docs/agents-md-refs/
-!docs/agents-md-refs/**
-!docs/agent-skill-sharing-implementation-checklist.md
-!docs/mobile-terminal-shortcut-bar.md
+# Keep scratch notes in the upstream tree local. The project design lives directly in docs/.
+docs/upstream/**
+!docs/upstream/
+!docs/upstream/README.md
+!docs/upstream/site/
+!docs/upstream/site/**
+!docs/upstream/assets/
+!docs/upstream/assets/**
+!docs/upstream/readme/
+!docs/upstream/readme/**
+!docs/upstream/bug-reproductions/
+!docs/upstream/bug-reproductions/**
+!docs/upstream/STYLEGUIDE.md
+!docs/upstream/development.md
+!docs/upstream/styleguide/
+!docs/upstream/styleguide/**
+!docs/upstream/agents-md-refs/
+!docs/upstream/agents-md-refs/**
+!docs/upstream/agent-skill-sharing-implementation-checklist.md
+!docs/upstream/mobile-terminal-shortcut-bar.md
 
 .stably/*
 !.stably/docs/

@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- docs/assets/readme-downloads.svg; then
+          if git diff --quiet -- docs/upstream/assets/readme-downloads.svg; then
             echo "Downloads badge is already current."
             exit 0
           fi
@@ -60,7 +60,7 @@ jobs:
           git checkout -b "$branch"
           git config user.name "buf0-bot[bot]"
           git config user.email "252831055+buf0-bot[bot]@users.noreply.github.com"
-          git add docs/assets/readme-downloads.svg
+          git add docs/upstream/assets/readme-downloads.svg
           git commit -m "Update README downloads badge"
           git push --force-with-lease="refs/heads/$branch:$expected" origin "HEAD:refs/heads/$branch"
 

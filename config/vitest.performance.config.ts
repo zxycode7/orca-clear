@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import { vitestBaseConfig } from './vitest.config.ts'
 import { nodeRuntimePool } from './scripts/test-runtime/node-worker/vitest-node-runtime-pool.ts'
 
-// Perf contracts: the only tests allowed to count work (docs/agents-md-refs/test-antipatterns.md#perf-contracts).
+// Perf contracts: the only tests allowed to count work (docs/upstream/agents-md-refs/test-antipatterns.md#perf-contracts).
 const contractGlobs = [
   'src/**/*.performance.test.{ts,tsx,mjs}',
   'config/scripts/**/*.performance.test.{ts,tsx,mjs}',

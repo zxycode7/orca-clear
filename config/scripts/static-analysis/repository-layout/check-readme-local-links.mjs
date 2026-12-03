@@ -5,7 +5,7 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 // Docs-only CI skips some media owners; check index paths because GitHub cannot render uncommitted docs-site/feature-wall assets.
-const TRANSLATED_README_DIR = path.join('docs', 'readme')
+const TRANSLATED_README_DIR = path.posix.join('docs', 'upstream', 'readme')
 const EXTERNAL_TARGET = /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i
 const HTML_ATTRIBUTE = /\b(src|srcset|href)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
 // CommonMark allows spaces and parentheses inside an angle-bracket destination.
@@ -15,7 +15,7 @@ function readmeFiles(root) {
   const translated = readdirSync(path.join(root, TRANSLATED_README_DIR))
     .filter((name) => name.endsWith('.md'))
     .sort()
-    .map((name) => path.posix.join('docs', 'readme', name))
+    .map((name) => path.posix.join(TRANSLATED_README_DIR, name))
   return ['README.md', ...translated]
 }
 

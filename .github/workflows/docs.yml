@@ -8,7 +8,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
-      - 'docs/site/**'
+      - 'docs/upstream/site/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
     inputs:
@@ -30,7 +30,7 @@ defaults:
   run:
     # The Vercel project is rooted at `.`; this package directory is the
     # complete upload and build context.
-    working-directory: docs/site
+    working-directory: docs/upstream/site
 
 jobs:
   # This job deliberately has no deployment credentials and runs for every PR,
@@ -49,13 +49,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/setup@v2
         with:
-          package-json-file: docs/site/package.json
+          package-json-file: docs/upstream/site/package.json
           install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version-file: docs/site/package.json
+          node-version-file: docs/upstream/site/package.json
           check-latest: true
           # setup-node probes the store from the repository root, not this app.
           package-manager-cache: false
@@ -82,6 +82,7 @@ jobs:
     outputs:
       deploy: ${{ steps.validate.outputs.deploy }}
       commit_sha: ${{ steps.validate.outputs.commit_sha }}
+      site_dir: ${{ steps.validate.outputs.site_dir }}
     steps:
       - name: Validate stable desktop tag
         id: validate
@@ -168,19 +169,22 @@ jobs:
           echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"
 
           # Old stable tags may predate docs; skip before requesting the protected production environment.
-          docs_source_available=false
+          site_dir=''
           for attempt in 1 2 3; do
-            if gh api "repos/$GITHUB_REPOSITORY/contents/docs/site/package.json?ref=$commit_sha" >/dev/null 2>&1; then
-              docs_source_available=true
-              break
-            fi
+            for candidate in docs/upstream/site docs/site; do
+              if gh api "repos/$GITHUB_REPOSITORY/contents/$candidate/package.json?ref=$commit_sha" >/dev/null 2>&1; then
+                site_dir="$candidate"
+                break 2
+              fi
+            done
             [[ "$attempt" -eq 3 ]] || sleep "$((attempt * 5))"
           done
-          if [[ "$docs_source_available" != "true" ]]; then
-            echo "Release $tag does not contain docs/site; skipping docs deployment."
+          if [[ -z "$site_dir" ]]; then
+            echo "Release $tag does not contain a docs site; skipping docs deployment."
             echo "deploy=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          echo "site_dir=$site_dir" >> "$GITHUB_OUTPUT"
 
           deploy=false
           if [[ "$authorized_ref" == "true" && "$authorized_author" == "true" && "$release_state_ok" == "true" ]]; then
@@ -199,6 +203,9 @@ jobs:
     needs: release_gate
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ${{ needs.release_gate.outputs.site_dir }}
     environment:
       name: docs-production
       url: https://orca.dev/docs
@@ -214,13 +221,13 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/setup@v2
         with:
-          package-json-file: docs/site/package.json
+          package-json-file: ${{ needs.release_gate.outputs.site_dir }}/package.json
           install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version-file: docs/site/package.json
+          node-version-file: ${{ needs.release_gate.outputs.site_dir }}/package.json
           check-latest: true
           package-manager-cache: false
 

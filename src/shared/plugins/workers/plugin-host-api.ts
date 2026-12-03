@@ -40,7 +40,7 @@ export {
  * main, headless serve, the relay conformance path, and tests all import it.
  *
  * Frozen within major 1: additive only. The policy that binds this
- * table is in docs/reference/plugin-host-api.md, generated from it.
+ * table is in docs/upstream/reference/plugin-host-api.md, generated from it.
  */
 
 export const PANEL_ACTION_TEXT_MAX_LENGTH = 4096

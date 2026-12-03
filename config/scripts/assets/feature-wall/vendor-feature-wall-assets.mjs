@@ -23,8 +23,8 @@ const TILES = [
   {
     id: 'tile-01',
     sourceRoot: ROOT,
-    gifRelativePath: 'docs/site/public/docs/tab-split.gif',
-    posterRelativePath: 'docs/site/public/docs/posters/tab-split.jpg'
+    gifRelativePath: 'docs/upstream/site/public/docs/tab-split.gif',
+    posterRelativePath: 'docs/upstream/site/public/docs/posters/tab-split.jpg'
   },
   {
     id: 'tile-02',

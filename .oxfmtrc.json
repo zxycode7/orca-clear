@@ -16,11 +16,11 @@
     "resources/plugins/declarative/*.mjs",
     "resources/plugins/declarative/orca.d.ts",
     "examples/plugins/*/dist/**",
-    "docs/schemas/plugins/**/*.schema.json",
-    "docs/reference/plugin-manifest.md",
-    "docs/reference/plugin-catalog.md",
-    "docs/reference/plugin-host-api.md",
+    "docs/upstream/schemas/plugins/**/*.schema.json",
+    "docs/upstream/reference/plugin-manifest.md",
+    "docs/upstream/reference/plugin-catalog.md",
+    "docs/upstream/reference/plugin-host-api.md",
     "resources/plugins/types/orca-host.d.ts",
-    "docs/reference/plugin-theme-tokens.md"
+    "docs/upstream/reference/plugin-theme-tokens.md"
   ]
 }
