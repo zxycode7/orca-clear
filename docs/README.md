@@ -4,6 +4,8 @@ Orca Clear 以项目文件夹组织工作。用户在项目里与 Bot 单聊，�
 
 ## 从哪里读起
 
+当前 OpenSpec Change 为[个人项目任务群](../openspec/changes/add-project-task-chats/proposal.md)，按[实施任务清单](../openspec/changes/add-project-task-chats/tasks.md)跟踪进度。在仓库根目录运行 `openspec status --change add-project-task-chats` 可查看工件状态。
+
 | 文档                                        | 回答的问题                                                           |
 | ------------------------------------------- | -------------------------------------------------------------------- |
 | [项目和聊天体验](chat-experience.md)        | 用户从哪里开始，消息发给谁，怎样看结果、接手和找回工作？             |

@@ -1,0 +1,4 @@
+schema: spec-driven
+context: |
+  Orca Clear 的产品、领域边界和基座迁移依据见 docs/README.md。
+  变更说明使用中文，需求和场景保留 OpenSpec 标记。

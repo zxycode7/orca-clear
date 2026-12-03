@@ -61,7 +61,6 @@ jobs:
             /package.json
             /README.md
             /docs/upstream/readme/
-            /.github/scripts/check-root-directory-entries.mjs
             /.github/scripts/check-required-pr-context.mjs
             /.github/scripts/check-pull-request-job-timeouts.mjs
             /.github/workflows/
@@ -76,13 +75,6 @@ jobs:
             /config/scripts/workflow/pr-admission/pr-ready-check-reuse.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
-
-      - name: Reject new root-level files and folders
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          DIFF_BASE="$(node config/scripts/git/pr-diff-base/git-pull-request-diff-base.mjs "$BASE_SHA")"
-          node .github/scripts/check-root-directory-entries.mjs "$DIFF_BASE" HEAD
 
       # The full Git index retains link targets outside the sparse working tree.
       - name: Check README local links

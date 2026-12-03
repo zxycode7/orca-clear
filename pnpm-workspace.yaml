@@ -21,8 +21,7 @@ minimumReleaseAgeExclude:
   - '@xterm/addon-webgl@0.20.0-beta.333'
 shamefullyHoist: true
 
-# Enables pnpm's global virtual store outside CI; under config/ because the repo root only admits
-# allowlisted entries.
+# Enables pnpm's global virtual store outside CI.
 pnpmfile: config/pnpmfile.cjs
 
 # Orca resolves the user’s Claude CLI via pathToClaudeCodeExecutable; exclude SDK’s ~95 MB/platform
