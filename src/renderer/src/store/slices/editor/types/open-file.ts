@@ -34,6 +34,13 @@ export type CommitCompareLike = Pick<
 // Check mode before filePath: OpenFile is not a discriminated union and conflict-review paths name roots, not files.
 // Snapshot skippedConflicts to keep combined-diff exclusion notices stable across polls.
 // Keep combined-branch entries across inactive-workspace switches when compare caches are stale.
+export type TaskChatReviewOrigin = {
+  hostId: ExecutionHostId
+  groupId: string
+  roomId: string
+  deliveryId: string
+}
+
 export type OpenFile = {
   id: string
   filePath: string
@@ -55,6 +62,7 @@ export type OpenFile = {
   markdownPreviewAnchor?: string
   diffSource?: DiffSource
   branchCompare?: BranchCompareSnapshot
+  taskChatReview?: TaskChatReviewOrigin
   commitCompare?: CommitCompareSnapshot
   branchOldPath?: string
   combinedAlternate?: CombinedDiffAlternate
@@ -118,6 +126,7 @@ export const MAX_RECENT_CLOSED_EDITOR_TABS = 10
 export type EditorTabSelection = 'focus' | 'background' | 'none'
 
 export type EditorOpenTargetOptions = {
+  taskChatReview?: TaskChatReviewOrigin
   placementWorkspaceId?: string
   executionHostId?: ExecutionHostId
   targetGroupId?: string

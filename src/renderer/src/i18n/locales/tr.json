@@ -31597,6 +31597,8 @@
     "toDo": "Yapılacak"
   },
   "projectChats": {
+    "quoteReview": "Satır notlarını sohbette alıntıla",
+    "cannotQuoteReview": "Bu notları alıntılamak için asıl görev sohbetini açın veya geri yükleyin.",
     "hostOffline": "{{host}} çevrimdışı. Göndermek için yeniden bağlanın.",
     "reviewCommit": "{{sha}} kaydını incele",
     "applyChange": "Projeye uygula",

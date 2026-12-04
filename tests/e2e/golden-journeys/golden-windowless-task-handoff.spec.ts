@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
+import { quoteProjectReview } from './project-chat-review-journey'
 import { verifyProjectChatTerminal } from './project-chat-terminal-journey'
 import { createRestartSession } from '../desktop/electron-fixtures/orca-restart'
 
@@ -236,6 +237,7 @@ test('@golden finishes the next project assignment with no window or phone conne
         .filter({ hasText: 'delivery.txt' })
         .first()
     ).toBeVisible()
+    await quoteProjectReview(restored.page, group.id, commit)
     await verifyProjectChatTerminal(restored.page, group.id, scratch)
   } finally {
     await writeFile(path.join(scratch, 'continue'), '')

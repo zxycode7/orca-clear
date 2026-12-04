@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { applyDiffEditorLineNumberOptions } from './diff-editor-line-number-options'
-import { isDiffComment } from '@/lib/source-control/review/comments/diff-comment-compat'
+import { commentsForDiffFile } from '@/lib/source-control/review/comments/diff-comment-compat'
 import {
   installEditorSaveShortcut,
   installMonacoEditorFindShortcut
@@ -89,9 +89,10 @@ export default function DiffViewer({
   const updateDiffComment = useAppStore((s) => s.updateDiffComment)
   const scrollToDiffCommentId = useAppStore((s) => s.scrollToDiffCommentId)
   const setScrollToDiffCommentId = useAppStore((s) => s.setScrollToDiffCommentId)
+  const commitOid = noteSource.commitCompare?.commitOid
   const diffComments = useMemo(
-    () => (allDiffComments ?? []).filter((c) => c.filePath === relativePath && isDiffComment(c)),
-    [allDiffComments, relativePath]
+    () => commentsForDiffFile(allDiffComments, relativePath, commitOid),
+    [allDiffComments, relativePath, commitOid]
   )
 
   const diffEditorRef = useRef<editor.IStandaloneDiffEditor | null>(null)
@@ -129,21 +130,9 @@ export default function DiffViewer({
     propsRef.current = { relativePath, language, onSave, originalContent, modifiedContent }
   }, [relativePath, language, onSave, originalContent, modifiedContent])
   const handleCreateComment = useCallback(
-    async ({
-      lineNumber,
-      startLine,
-      body
-    }: {
-      lineNumber: number
-      startLine?: number
-      body: string
-    }): Promise<boolean> => {
+    async (draft: { lineNumber: number; startLine?: number; body: string }): Promise<boolean> => {
       if (onAddLineComment) {
-        return onAddLineComment({
-          lineNumber,
-          startLine,
-          body
-        })
+        return onAddLineComment(draft)
       }
       if (!worktreeId) {
         return false
@@ -153,9 +142,8 @@ export default function DiffViewer({
             worktreeId,
             filePath: propsRef.current.relativePath,
             source: 'diff',
-            startLine,
-            lineNumber,
-            body,
+            ...(commitOid && { diffIdentity: `commit:${commitOid}` }),
+            ...draft,
             side: 'modified'
           })
         : null)
@@ -166,7 +154,7 @@ export default function DiffViewer({
       }
       return Boolean(result)
     },
-    [commentOwner, addDiffComment, onAddLineComment, worktreeId]
+    [commentOwner, addDiffComment, onAddLineComment, worktreeId, commitOid]
   )
 
   // Only local diffs can edit notes; gate the decorator on a valid comment target.

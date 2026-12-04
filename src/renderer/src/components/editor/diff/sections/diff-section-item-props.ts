@@ -1,3 +1,4 @@
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { ChangedFileOpenTarget } from '@/lib/files/open/changed-file-view'
 import type { GitHubImageIntake } from '@/components/github/use-github-image-uploads'
 import type { WorkspaceResource } from '@/lib/workspace/ownership/workspace-copy-owner'
@@ -15,7 +16,7 @@ export type DiffSectionItemProps = {
   sectionHeight: number | undefined
   worktreeId?: string
   /** The combined diff's tab; its review notes belong to the copy it names. */
-  noteSource?: WorkspaceResource
+  noteSource?: WorkspaceResource & Pick<OpenFile, 'commitCompare'>
   loadSection: (index: number) => void
   loadDeferredSection?: (index: number) => void
   retrySection: (index: number) => void

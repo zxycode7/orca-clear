@@ -233,6 +233,7 @@ export function createOpenCombinedDiff(
                 ? {
                     ...f,
                     relativePath: label,
+                    ...(options?.taskChatReview && { taskChatReview: options.taskChatReview }),
                     commitCompare,
                     commitEntriesSnapshot: entries,
                     conflict: undefined,
@@ -255,6 +256,7 @@ export function createOpenCombinedDiff(
           isDirty: false,
           mode: 'diff',
           diffSource: 'combined-commit',
+          ...(options?.taskChatReview && { taskChatReview: options.taskChatReview }),
           commitCompare,
           commitEntriesSnapshot: entries,
           conflict: undefined,

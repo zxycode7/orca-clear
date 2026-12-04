@@ -9,7 +9,7 @@ import { useEditorTypography } from '@/lib/editor/appearance/use-editor-typograp
 import { useDiffCommentDecorator } from '../../../diff-comments/useDiffCommentDecorator'
 import { applyDiffEditorLineNumberOptions } from '../monaco-view/diff-editor-line-number-options'
 import { DiffSectionHeader } from './DiffSectionHeader'
-import { isDiffComment } from '@/lib/source-control/review/comments/diff-comment-compat'
+import { commentsForDiffFile } from '@/lib/source-control/review/comments/diff-comment-compat'
 import {
   installEditorSaveShortcut,
   installMonacoEditorFindShortcut
@@ -66,9 +66,10 @@ export function DiffSectionItem({
   const updateDiffComment = useAppStore((s) => s.updateDiffComment)
   const scrollToDiffCommentId = useAppStore((s) => s.scrollToDiffCommentId)
   const setScrollToDiffCommentId = useAppStore((s) => s.setScrollToDiffCommentId)
+  const commitOid = noteSource.commitCompare?.commitOid
   const diffComments = useMemo(
-    () => (allDiffComments ?? []).filter((c) => c.filePath === section.path && isDiffComment(c)),
-    [allDiffComments, section.path]
+    () => commentsForDiffFile(allDiffComments, section.path, commitOid),
+    [allDiffComments, section.path, commitOid]
   )
   const language = detectLanguage(section.path)
   const isEditable = section.area === 'unstaged'
@@ -115,6 +116,7 @@ export function DiffSectionItem({
       return submitDiffSectionComment({
         owner: commentOwner,
         addDiffComment,
+        commitOid,
         body,
         onAddLineComment,
         target: { lineNumber, startLine },
@@ -122,7 +124,7 @@ export function DiffSectionItem({
         worktreeId
       })
     },
-    [commentOwner, addDiffComment, onAddLineComment, section, worktreeId]
+    [commentOwner, addDiffComment, onAddLineComment, section, worktreeId, commitOid]
   )
 
   useDiffCommentDecorator({

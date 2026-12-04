@@ -31681,6 +31681,8 @@
     "toDo": "Pendiente"
   },
   "projectChats": {
+    "quoteReview": "Citar comentarios en el chat",
+    "cannotQuoteReview": "Abre o restaura el chat de la tarea original antes de citar estos comentarios.",
     "hostOffline": "{{host}} está sin conexión. Vuelve a conectarte para enviar.",
     "reviewCommit": "Revisar el commit {{sha}}",
     "applyChange": "Aplicar al proyecto",

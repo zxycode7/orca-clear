@@ -31175,6 +31175,8 @@
     "toDo": "Offen"
   },
   "projectChats": {
+    "quoteReview": "Zeilenkommentare im Chat zitieren",
+    "cannotQuoteReview": "Öffne den ursprünglichen Aufgabenchat oder stelle ihn wieder her, um diese Kommentare zu zitieren.",
     "hostOffline": "{{host}} ist offline. Stelle die Verbindung wieder her, um zu senden.",
     "reviewCommit": "Commit {{sha}} prüfen",
     "applyChange": "Auf Projekt anwenden",

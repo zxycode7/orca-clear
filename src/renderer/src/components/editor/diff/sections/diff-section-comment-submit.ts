@@ -13,6 +13,7 @@ export async function submitDiffSectionComment({
   owner,
   addDiffComment,
   body,
+  commitOid,
   onAddLineComment,
   target,
   section,
@@ -21,6 +22,7 @@ export async function submitDiffSectionComment({
   owner: DiffCommentOwner | null
   addDiffComment: AppState['addDiffComment']
   body: string
+  commitOid?: string
   onAddLineComment?: (
     section: DiffSection,
     args: {
@@ -48,6 +50,7 @@ export async function submitDiffSectionComment({
     worktreeId,
     filePath: section.path,
     source: 'diff',
+    ...(commitOid && { diffIdentity: `commit:${commitOid}` }),
     startLine: target.startLine,
     lineNumber: target.lineNumber,
     body,

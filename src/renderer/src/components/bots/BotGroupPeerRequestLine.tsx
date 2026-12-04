@@ -15,7 +15,14 @@ export function BotGroupPeerRequestLine({
   const t = useTranslate()
   useUiLanguageRevision()
   if (message.deliveryCommit && group) {
-    return <ProjectChatDeliveryCommit group={group} commit={message.deliveryCommit} />
+    return (
+      <ProjectChatDeliveryCommit
+        group={group}
+        commit={message.deliveryCommit}
+        deliveryId={message.id}
+        roomId={message.threadId ?? group.id}
+      />
+    )
   }
   const line = botGroupPeerLine(message)
   return (

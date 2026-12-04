@@ -1,3 +1,4 @@
+import { ProjectChatReviewReply } from '@/components/bots/ProjectChatReviewReply'
 import type React from 'react'
 import { PanelLeftOpen, Space, WrapText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -127,6 +128,14 @@ export function CombinedDiffToolbar({
         <span className="min-w-0 truncate text-xs text-muted-foreground" title={summary}>
           {summary}
         </span>
+        {file.taskChatReview && commitCompare && (
+          <ProjectChatReviewReply
+            origin={file.taskChatReview}
+            commit={commitCompare.commitOid}
+            workspaceId={file.worktreeId}
+            comments={diffCommentsForWorktree}
+          />
+        )}
         <SendNotesSlot className="ml-1">
           <DiffNotesSendMenu
             owner={commentOwner}

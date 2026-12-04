@@ -30767,6 +30767,8 @@
     "toDo": "要対応"
   },
   "projectChats": {
+    "quoteReview": "行コメントをチャットで引用",
+    "cannotQuoteReview": "元のタスクチャットを開くか復元してから、コメントを引用してください。",
     "hostOffline": "{{host}} はオフラインです。再接続すると送信できます。",
     "reviewCommit": "コミット {{sha}} を確認",
     "applyChange": "プロジェクトに適用",

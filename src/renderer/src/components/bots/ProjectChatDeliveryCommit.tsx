@@ -13,7 +13,17 @@ import {
   runLatestCommitDiffOpen
 } from '../right-sidebar/source-control/sync/git-history-commit-compare'
 
-export function ProjectChatDeliveryCommit({ group, commit }: { group: BotGroup; commit: string }) {
+export function ProjectChatDeliveryCommit({
+  group,
+  commit,
+  deliveryId,
+  roomId
+}: {
+  group: BotGroup
+  commit: string
+  deliveryId: string
+  roomId: string
+}) {
   const t = useTranslate()
   const alive = useRef(false)
   useEffect(() => {
@@ -54,6 +64,7 @@ export function ProjectChatDeliveryCommit({ group, commit }: { group: BotGroup; 
             undefined,
             undefined,
             {
+              taskChatReview: { hostId: group.hostId, groupId: group.id, roomId, deliveryId },
               placementWorkspaceId: folderWorkspaceKey(group.folderWorkspaceId),
               executionHostId: group.hostId,
               runtimeEnvironmentId: runtimeTargetEnvironmentId(target)

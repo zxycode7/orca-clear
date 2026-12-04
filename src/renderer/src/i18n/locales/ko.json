@@ -31535,6 +31535,8 @@
     "toDo": "할 일"
   },
   "projectChats": {
+    "quoteReview": "채팅에 줄 주석 인용",
+    "cannotQuoteReview": "주석을 인용하려면 원래 작업 채팅을 열거나 복원하세요.",
     "hostOffline": "{{host}}이(가) 오프라인입니다. 다시 연결하면 보낼 수 있습니다.",
     "reviewCommit": "커밋 {{sha}} 검토",
     "applyChange": "프로젝트에 적용",

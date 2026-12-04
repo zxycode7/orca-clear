@@ -30770,6 +30770,8 @@
     "toDo": "待辦"
   },
   "projectChats": {
+    "quoteReview": "將行評引用至群組",
+    "cannotQuoteReview": "請先開啟或還原原本的任務群組，再引用這些行評。",
     "hostOffline": "{{host}}已離線，重新連線後即可傳送。",
     "reviewCommit": "審查提交 {{sha}}",
     "applyChange": "套用到專案",

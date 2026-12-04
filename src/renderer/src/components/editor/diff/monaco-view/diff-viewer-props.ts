@@ -1,3 +1,4 @@
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { WorkspaceResource } from '@/lib/workspace/ownership/workspace-copy-owner'
 import type { LargeDiffRenderLimit } from '../../../../../../shared/source-control/diff/large-diff-render-limit'
 
@@ -17,7 +18,7 @@ export type DiffViewerProps = {
   // Hosted review dialogs may have no workspace for local comments.
   worktreeId?: string
   /** The diff's tab; its review notes belong to the copy it names. */
-  noteSource?: WorkspaceResource
+  noteSource?: WorkspaceResource & Pick<OpenFile, 'commitCompare'>
   onAddLineComment?: (args: {
     lineNumber: number
     startLine?: number

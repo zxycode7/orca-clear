@@ -26,3 +26,17 @@ export function getDiffCommentLineLabel(
   }
   return compact ? `L${comment.lineNumber}` : `Line ${comment.lineNumber}`
 }
+
+export function commentsForDiffFile(
+  comments: readonly DiffComment[] | undefined | null,
+  filePath: string,
+  commitOid?: string
+): DiffComment[] {
+  const version = commitOid && `commit:${commitOid}`
+  return (comments ?? []).filter(
+    (comment) =>
+      comment.filePath === filePath &&
+      isDiffComment(comment) &&
+      (!comment.diffIdentity?.startsWith('commit:') || comment.diffIdentity === version)
+  )
+}

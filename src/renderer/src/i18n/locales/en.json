@@ -32380,6 +32380,8 @@
     }
   },
   "projectChats": {
+    "quoteReview": "Quote line notes in chat",
+    "cannotQuoteReview": "Open or restore the original task chat before quoting these notes.",
     "hostOffline": "{{host}} is offline. Reconnect to send.",
     "reviewCommit": "Review commit {{sha}}",
     "applyChange": "Apply to project",
