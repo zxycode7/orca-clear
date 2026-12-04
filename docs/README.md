@@ -29,4 +29,4 @@ Orca Clear 以项目文件夹组织工作。用户在项目里与 Bot 单聊，�
 
 在开发机配置好项目依赖后，从仓库根目录运行 `pnpm dev`。在桌面添加自己的 Git 仓库或普通文件夹，进入侧栏“项目会话”，新建任务群并选择主 Agent。已有的 Bot、终端、编辑器和插件继续从原工作台访问。
 
-[已实现的桌面交互](chat-experience.md#桌面状态与事实来源) · [已验证与待验证的任务](../openspec/changes/add-project-task-chats/tasks.md) · [双平台原始性能数据](performance/project-chat-hosted-replay.md)
+[已实现的桌面交互](chat-experience.md#桌面状态与事实来源) · [已验证与待验证的任务](../openspec/changes/add-project-task-chats/tasks.md) · [双平台原始性能数据](performance/project-chat-release.md)

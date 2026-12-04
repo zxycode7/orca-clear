@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
+import { profilePost } from './profile-post.mjs'
 import { confirmCompositionDuringBurst, readDuringProgress } from './reading-and-composition.mjs'
 import { createRestartSession } from '../../../e2e/desktop/electron-fixtures/orca-restart.ts'
 
@@ -15,6 +16,7 @@ const { values } = parseArgs({
     mode: { type: 'string', default: 'legacy' },
     size: { type: 'string' },
     out: { type: 'string' },
+    'foreground-frames': { type: 'boolean', default: false },
     'source-revision': { type: 'string' }
   }
 })
@@ -37,6 +39,7 @@ const report = {
     .update(readFileSync(import.meta.filename))
     .update(readFileSync(worker))
     .update(readFileSync(new URL('./reading-and-composition.mjs', import.meta.url)))
+    .update(readFileSync(new URL('./profile-post.mjs', import.meta.url)))
     .digest('hex'),
   mode: values.mode,
   os: process.platform,
@@ -44,6 +47,7 @@ const report = {
   cpu: os.cpus()[0]?.model,
   memoryBytes: os.totalmem(),
   viewport: { width: 1280, height: 900 },
+  foregroundFrameSwitches: values['foreground-frames'],
   workload: {
     basePosts: 24,
     samplesPerPhase: 40,
@@ -221,7 +225,14 @@ async function launchWorkload(size) {
   const handles = []
   let app, page
   try {
-    ;({ app, page } = await session.launch())
+    const extraArgs = values['foreground-frames']
+      ? [
+          '--disable-backgrounding-occluded-windows',
+          '--disable-renderer-backgrounding',
+          '--disable-background-timer-throttling'
+        ]
+      : []
+    ;({ app, page } = await session.launch({ extraArgs }))
     // The user's foreground workload needs normal frame scheduling even on an isolated hidden desktop.
     const windows = await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows().map((w) => {
@@ -435,6 +446,9 @@ async function launchWorkload(size) {
         reading,
         composition,
         heldPtys: handles.length,
+        rendererThrottling: await app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows().map((w) => w.webContents.getBackgroundThrottling())
+        ),
         inputToTwoRafP95Ms: percentile95(data.inputToTwoRafMs),
         progressToDomMs: progress,
         observedProgressToDomMs: progressDom,
@@ -452,6 +466,17 @@ async function launchWorkload(size) {
         'P95',
         percentile95(data.inputToTwoRafMs)
       )
+    }
+    let postProfile = null
+    if (size === 3) {
+      await composer.click()
+      for (let i = 0; i < 10; i++) {
+        await cdp.send('Input.insertText', { text: '字' })
+        if (i < 9) {
+          await delay(report.workload.intervalMs)
+        }
+      }
+      postProfile = await profilePost(page, cdp, room.id, (text) => send(page, room, text))
     }
     const recoveredOutputs = await Promise.all(
       handles.map(async (terminal, i) => {
@@ -472,6 +497,11 @@ async function launchWorkload(size) {
       throw new Error('Window visibility changed during the replay')
     }
     report.runs.push({
+      postProfile,
+      appliedFrameSwitches: await app.evaluate(
+        ({ app }, flags) => flags.filter((flag) => app.commandLine.hasSwitch(flag.slice(2))),
+        extraArgs
+      ),
       members: size,
       terminalsPerMember: size,
       recoveredOutputs,

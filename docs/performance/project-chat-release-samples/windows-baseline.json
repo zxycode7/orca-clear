@@ -1,0 +1,680 @@
+{
+  "revision": "6ad025851063d83e264ba495f5f5580b2644eb7f",
+  "harnessSha256": "c651d04dfbf3c66f6881c16d04f547a092d4f226c41b28bcae0932e1df71e47d",
+  "mode": "legacy",
+  "os": "win32",
+  "release": "10.0.20348",
+  "cpu": "AMD EPYC 9V45 96-Core Processor                ",
+  "memoryBytes": 17174360064,
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "workload": {
+    "basePosts": 24,
+    "samplesPerPhase": 40,
+    "charactersPerSample": 1,
+    "intervalMs": 100,
+    "linesPerTerminal": 40,
+    "payloadAsciiBytesPerLine": 984,
+    "parallelModels": 0,
+    "visibleTerminalPanels": 0
+  },
+  "measurement": "Hidden Electron. Input dispatch to the next two renderer animation frames is a software proxy. Display presentation, physical IME, and model tokens are unmeasured.",
+  "runs": [
+    {
+      "members": 3,
+      "terminalsPerMember": 3,
+      "recoveredOutputs": [true, true, true, true, true, true, true, true, true],
+      "windows": [
+        {
+          "visible": false,
+          "focused": false,
+          "backgroundThrottling": false
+        }
+      ],
+      "finalWindows": [
+        {
+          "visible": false,
+          "focused": false
+        }
+      ],
+      "samples": [
+        {
+          "phase": "idle",
+          "reading": {
+            "wheelToScrollMs": 0.7999999999883585,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "composition": null,
+          "heldPtys": 9,
+          "inputToTwoRafP95Ms": 1943.7999999999884,
+          "progressToDomMs": [
+            30.95640000000094, 28.748900000002322, 29.693299999999, 18.83220000000074
+          ],
+          "observedProgressToDomMs": [
+            27.70000000001164, 13.700000000011642, 17.29999999998836, 16.20000000001164
+          ],
+          "progressStages": [
+            {
+              "sendAt": 0.9000000000232831,
+              "ackAt": 3,
+              "notifiedAt": 4,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1.2000000000116415,
+              "ackAt": 3.2999999999883585,
+              "notifiedAt": 6.2999999999883585,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.8999999999650754,
+              "ackAt": 3.099999999976717,
+              "notifiedAt": 4.399999999965075,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1,
+              "ackAt": 3,
+              "notifiedAt": 3.400000000023283,
+              "postedAt": null
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2120.9493999999977,
+              "clickToDomMs": 58.100000000034925,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1979.4070000000065,
+              "clickToDomMs": 40.100000000034925,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1978.6589999999997,
+              "clickToDomMs": 35.09999999997672,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1989.6453000000038,
+              "clickToDomMs": 32.90000000002328,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 2005.6534000000029,
+              "clickToDomMs": 35.60000000009313,
+              "folderCatalogReads": 1
+            }
+          ],
+          "switchToRoomDomP95Ms": 2120.9493999999977,
+          "inputToTwoRafMs": [
+            1962.7000000000116, 1892, 1786.600000000035, 1683.9000000000233, 1579.5,
+            1472.100000000035, 1367.3000000000466, 1262.4000000000233, 1155.600000000035,
+            1050.2000000000116, 1940.5, 1846.7000000000116, 1740.9000000000233, 1635.2999999999884,
+            1529.5, 1420.7000000000116, 1311.5, 1204.7999999999884, 1099.5999999999767,
+            1994.100000000035, 1889.5, 1892.899999999965, 1788.399999999965, 1684.2999999999884,
+            1579.0999999999767, 1471.5999999999767, 1366.0999999999767, 1261.2999999999884,
+            1156.2999999999884, 1051.2999999999884, 1943.7999999999884, 1885.9000000000233, 1781,
+            1675.7999999999884, 1570.5, 1466.600000000035, 1361.7999999999884, 1257, 1152,
+            1047.2000000000116
+          ],
+          "frameIntervalsMs": [
+            1000, 999.8999999999996, 1000.1000000000004, 999.8999999999996, 1000.0999999999985,
+            1000, 999.9000000000015, 1000.0999999999985, 1000, 1000, 1000, 1000
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1589743616,
+          "managedTotalBytes": 3007459328,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 13
+        },
+        {
+          "phase": "burst",
+          "reading": {
+            "wheelToScrollMs": 0.5,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "composition": {
+            "draftPreserved": true,
+            "noPost": true
+          },
+          "heldPtys": 9,
+          "inputToTwoRafP95Ms": 1942.4000000000233,
+          "progressToDomMs": [
+            31.53139999999985, 31.13239999999496, 23.055999999996857, 31.608399999997346
+          ],
+          "observedProgressToDomMs": [
+            20.79999999993015, 13.900000000023283, 19.699999999953434, 19.900000000023283
+          ],
+          "progressStages": [
+            {
+              "sendAt": 0.8999999999068677,
+              "ackAt": 4.199999999953434,
+              "notifiedAt": 5.699999999953434,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1,
+              "ackAt": 3.299999999930151,
+              "notifiedAt": 6.400000000023283,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.8999999999068677,
+              "ackAt": 3.299999999930151,
+              "notifiedAt": 4.399999999906868,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1,
+              "ackAt": 3.300000000046566,
+              "notifiedAt": 4.5,
+              "postedAt": null
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2036.2961000000068,
+              "clickToDomMs": 39.40000000002328,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1996.2063000000053,
+              "clickToDomMs": 37.5,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1997.2419999999984,
+              "clickToDomMs": 33.20000000006985,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1993.0344999999943,
+              "clickToDomMs": 37.699999999953434,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1992.1366000000125,
+              "clickToDomMs": 31.599999999976717,
+              "folderCatalogReads": 1
+            }
+          ],
+          "switchToRoomDomP95Ms": 2036.2961000000068,
+          "inputToTwoRafMs": [
+            1826.4000000000233, 1891.7000000000698, 1786.6000000000931, 1680.5, 1576.1000000000931,
+            1470.9000000000233, 1366.2000000000698, 1259.1000000000931, 1154, 1049.4000000000233,
+            1942.4000000000233, 1893.6999999999534, 1788.6999999999534, 1684.7999999999302,
+            1580.7999999999302, 1474.5999999999767, 1371.3999999999069, 1267.7999999999302,
+            1163.5999999999767, 1059.5, 1953.5999999999767, 1890.6999999999534, 1784.9000000000233,
+            1680, 1575.5, 1470.6999999999534, 1365.5999999999767, 1260.7999999999302,
+            1155.0999999999767, 1050.4000000000233, 1944.8000000000466, 1894.5999999999767,
+            1790.4000000000233, 1686, 1580.6999999999534, 1476.1999999999534, 1371.5,
+            1267.3000000000466, 1162.8000000000466, 1058.8000000000466
+          ],
+          "frameIntervalsMs": [
+            1000, 1000, 1000, 999.9000000000015, 1000.0999999999985, 1000, 999.9000000000015,
+            1000.0999999999985, 1000, 1000, 1000.0000000000073, 999.8999999999942
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1153589248,
+          "managedTotalBytes": 2556710912,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 1
+        }
+      ]
+    },
+    {
+      "members": 4,
+      "terminalsPerMember": 4,
+      "recoveredOutputs": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "windows": [
+        {
+          "visible": false,
+          "focused": false,
+          "backgroundThrottling": false
+        }
+      ],
+      "finalWindows": [
+        {
+          "visible": false,
+          "focused": false
+        }
+      ],
+      "samples": [
+        {
+          "phase": "idle",
+          "reading": {
+            "wheelToScrollMs": 0.6999999999534339,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "composition": null,
+          "heldPtys": 16,
+          "inputToTwoRafP95Ms": 1949.0999999999767,
+          "progressToDomMs": [
+            27.57170000000042, 21.461899999994785, 30.041599999996834, 30.491499999989173
+          ],
+          "observedProgressToDomMs": [
+            19, 18.100000000093132, 12.400000000023283, 15.900000000023283
+          ],
+          "progressStages": [
+            {
+              "sendAt": 0.8000000000465661,
+              "ackAt": 2.800000000046566,
+              "notifiedAt": 5.699999999953434,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1,
+              "ackAt": 3.300000000046566,
+              "notifiedAt": 4.600000000093132,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.9000000000232831,
+              "ackAt": 2.799999999930151,
+              "notifiedAt": 5.799999999930151,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1.3000000000465661,
+              "ackAt": 3.800000000046566,
+              "notifiedAt": 7.5,
+              "postedAt": null
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2114.416100000002,
+              "clickToDomMs": 65.19999999995343,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1909.0158999999985,
+              "clickToDomMs": 43.40000000002328,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1995.3500000000058,
+              "clickToDomMs": 38.90000000002328,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1986.2762999999977,
+              "clickToDomMs": 35.29999999993015,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 2017.029600000009,
+              "clickToDomMs": 41.5,
+              "folderCatalogReads": 1
+            }
+          ],
+          "switchToRoomDomP95Ms": 2114.416100000002,
+          "inputToTwoRafMs": [
+            1970.9000000000233, 1893.5, 1787.6999999999534, 1682, 1577.5999999999767,
+            1472.3999999999069, 1368.5, 1263.1999999999534, 1157.7999999999302, 1052.8999999999069,
+            1945.4000000000233, 1891.9000000000233, 1786.6999999999534, 1681.1999999999534, 1577.5,
+            1473.6999999999534, 1370.0999999999767, 1267, 1161.7999999999302, 1055.6999999999534,
+            1949.0999999999767, 1894.0999999999767, 1789.7999999999302, 1686.0999999999767,
+            1582.0999999999767, 1479.0999999999767, 1374.8999999999069, 1271.5, 1167.6999999999534,
+            1064.0999999999767, 1956.5999999999767, 1892.6999999999534, 1788.2999999999302, 1683.5,
+            1571.3000000000466, 1466.9000000000233, 1360.0999999999767, 1255.8000000000466,
+            1151.5999999999767, 1046.7000000000698
+          ],
+          "frameIntervalsMs": [
+            1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1643155456,
+          "managedTotalBytes": 4017451008,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 11
+        },
+        {
+          "phase": "burst",
+          "reading": {
+            "wheelToScrollMs": 0.5,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "composition": {
+            "draftPreserved": true,
+            "noPost": true
+          },
+          "heldPtys": 16,
+          "inputToTwoRafP95Ms": 1939.6999999999534,
+          "progressToDomMs": [
+            28.42730000001029, 31.565100000007078, 17.534500000008848, 34.30449999999837
+          ],
+          "observedProgressToDomMs": [17.5, 18.300000000046566, 15.100000000093132, 17],
+          "progressStages": [
+            {
+              "sendAt": 0.8000000000465661,
+              "ackAt": 2.699999999953434,
+              "notifiedAt": 5.300000000046566,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1.1999999999534339,
+              "ackAt": 3.199999999953434,
+              "notifiedAt": 6.099999999976717,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.9000000000232831,
+              "ackAt": 3,
+              "notifiedAt": 3.700000000069849,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.8999999999068677,
+              "ackAt": 4.599999999976717,
+              "notifiedAt": 8.29999999993015,
+              "postedAt": null
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2000.0722999999998,
+              "clickToDomMs": 46,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1991.2092999999877,
+              "clickToDomMs": 37.79999999993015,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1980.5815000000002,
+              "clickToDomMs": 39.800000000046566,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1984.345399999991,
+              "clickToDomMs": 43.89999999990687,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1960.0754000000015,
+              "clickToDomMs": 36.699999999953434,
+              "folderCatalogReads": 1
+            }
+          ],
+          "switchToRoomDomP95Ms": 2000.0722999999998,
+          "inputToTwoRafMs": [
+            1843.7000000000698, 1894.1999999999534, 1789.0999999999767, 1684.9000000000233,
+            1578.6999999999534, 1472.3000000000466, 1368.9000000000233, 1263.9000000000233,
+            1159.4000000000233, 1055.8000000000466, 1950.8999999999069, 1892.1999999999534,
+            1787.1999999999534, 1682.0999999999767, 1577.5999999999767, 1472.5999999999767,
+            1368.2999999999302, 1264.7000000000698, 1158.5, 1055, 1949, 1891.5999999999767,
+            1784.9000000000233, 1676.3000000000466, 1571.5, 1466.8000000000466, 1361.9000000000233,
+            1257.0999999999767, 1152.7000000000698, 1044.5999999999767, 1939.6999999999534,
+            1891.1999999999534, 1787, 1682.9000000000233, 1578.5, 1474.1999999999534,
+            1370.2999999999302, 1268.5999999999767, 1165.3999999999069, 1061.5999999999767
+          ],
+          "frameIntervalsMs": [
+            999.8999999999942, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
+            1000.1000000000058, 1000
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1201086464,
+          "managedTotalBytes": 3561058304,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 0
+        }
+      ]
+    },
+    {
+      "members": 5,
+      "terminalsPerMember": 5,
+      "recoveredOutputs": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "windows": [
+        {
+          "visible": false,
+          "focused": false,
+          "backgroundThrottling": false
+        }
+      ],
+      "finalWindows": [
+        {
+          "visible": false,
+          "focused": false
+        }
+      ],
+      "samples": [
+        {
+          "phase": "idle",
+          "reading": {
+            "wheelToScrollMs": 0.7000000000698492,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "composition": null,
+          "heldPtys": 25,
+          "inputToTwoRafP95Ms": 1938.6999999999534,
+          "progressToDomMs": [
+            26.143599999981234, 28.77489999998943, 19.881099999998696, 20.72870000000694
+          ],
+          "observedProgressToDomMs": [
+            22.900000000023283, 14.20000000006985, 10.5, 11.900000000023283
+          ],
+          "progressStages": [
+            {
+              "sendAt": 0.7999999999301508,
+              "ackAt": 3.400000000023283,
+              "notifiedAt": 5.400000000023283,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1,
+              "ackAt": 3.200000000069849,
+              "notifiedAt": 6.5,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.9000000000232831,
+              "ackAt": 3,
+              "notifiedAt": 3.300000000046566,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1,
+              "ackAt": 3.400000000023283,
+              "notifiedAt": 3.900000000023283,
+              "postedAt": null
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2188.228700000007,
+              "clickToDomMs": 67.59999999997672,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1986.8016000000061,
+              "clickToDomMs": 45.90000000002328,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1974.8250999999873,
+              "clickToDomMs": 40.59999999997672,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1943.3931000000157,
+              "clickToDomMs": 38.09999999997672,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1910.3217000000004,
+              "clickToDomMs": 40.40000000002328,
+              "folderCatalogReads": 1
+            }
+          ],
+          "switchToRoomDomP95Ms": 2188.228700000007,
+          "inputToTwoRafMs": [
+            1941.4000000000233, 1891.5, 1786.1999999999534, 1680, 1575.2999999999302,
+            1470.9000000000233, 1365.7999999999302, 1261, 1151.7999999999302, 1045.4000000000233,
+            1938.6999999999534, 1892.5999999999767, 1788.4000000000233, 1684, 1578.5999999999767,
+            1455.1999999999534, 1350.9000000000233, 1244.6999999999534, 1140.8000000000466,
+            1034.4000000000233, 1927, 1894.0999999999767, 1790.2000000000698, 1685.0999999999767,
+            1580.4000000000233, 1473.5999999999767, 1368.8000000000466, 1263.3000000000466,
+            1158.7000000000698, 1054.7000000000698, 1948.6999999999534, 1890.9000000000233,
+            1782.3000000000466, 1661.1000000000931, 1543.5, 1439.1000000000931, 1334.2000000000698,
+            1229.8000000000466, 1125.4000000000233, 1021.1000000000931
+          ],
+          "frameIntervalsMs": [
+            1000.1000000000022, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 999.8999999999978,
+            1000.1000000000022, 1000, 1000
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1753985024,
+          "managedTotalBytes": 5512196096,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 16
+        },
+        {
+          "phase": "burst",
+          "reading": {
+            "wheelToScrollMs": 0.5,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "composition": {
+            "draftPreserved": true,
+            "noPost": true
+          },
+          "heldPtys": 25,
+          "inputToTwoRafP95Ms": 1947.1000000000931,
+          "progressToDomMs": [
+            23.71940000000177, 21.362900000007357, 32.49790000001667, 31.617499999993015
+          ],
+          "observedProgressToDomMs": [
+            20.199999999953434, 18.600000000093132, 21.800000000046566, 18.5
+          ],
+          "progressStages": [
+            {
+              "sendAt": 0.7999999999301508,
+              "ackAt": 3.199999999953434,
+              "notifiedAt": 3.599999999976717,
+              "postedAt": null
+            },
+            {
+              "sendAt": 1.2000000000698492,
+              "ackAt": 3.6000000000931323,
+              "notifiedAt": 4.800000000046566,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.8000000000465661,
+              "ackAt": 3.300000000046566,
+              "notifiedAt": 4.599999999976717,
+              "postedAt": null
+            },
+            {
+              "sendAt": 0.8000000000465661,
+              "ackAt": 3,
+              "notifiedAt": 6,
+              "postedAt": null
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2025.0050000000047,
+              "clickToDomMs": 46.09999999997672,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1979.0390999999945,
+              "clickToDomMs": 43,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1983.6633999999613,
+              "clickToDomMs": 44.40000000002328,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1993.2889999999898,
+              "clickToDomMs": 37.5,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 2007.709600000002,
+              "clickToDomMs": 48,
+              "folderCatalogReads": 1
+            }
+          ],
+          "switchToRoomDomP95Ms": 2025.0050000000047,
+          "inputToTwoRafMs": [
+            1735.4000000000233, 1893, 1788.3999999999069, 1683.0999999999767, 1578.5,
+            1474.0999999999767, 1369.0999999999767, 1263.8999999999069, 1159.0999999999767,
+            1054.0999999999767, 1948.7000000000698, 1891.5, 1787, 1682.0999999999767,
+            1577.9000000000233, 1473.4000000000233, 1368.4000000000233, 1263.5999999999767,
+            1158.4000000000233, 1054.0999999999767, 1947.1000000000931, 1893.3000000000466,
+            1788.8000000000466, 1684.3000000000466, 1579.8000000000466, 1476.3000000000466,
+            1372.3000000000466, 1267.9000000000233, 1163.3000000000466, 1058.8000000000466, 1953,
+            1891.3000000000466, 1787.4000000000233, 1682.3000000000466, 1579.2999999999302, 1474.5,
+            1369.5, 1264, 1159.4000000000233, 1053
+          ],
+          "frameIntervalsMs": [
+            1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1301221376,
+          "managedTotalBytes": 5036277760,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 0
+        }
+      ]
+    }
+  ]
+}

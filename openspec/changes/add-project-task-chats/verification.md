@@ -56,3 +56,6 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 - [工作台接续](../../../tests/e2e/golden-journeys/project-chat-workbench-journey.ts)从普通文件夹任务打开本任务的实际交付文件、回环 HTTP 预览和组件插件。插件链接只查找已获授权、处于活动状态的面板；未授权时留在群内。授予样例面板所声明的沙箱执行权限后，面板在同一窗口的任务工作区渲染。每次返回群聊均保留未发送的原草稿。
 
 - [独立服务进程接手](../../../tests/e2e/golden-journeys/golden-standalone-project-host.spec.ts)在独立配置目录用 `ORCA_SERVE_RUNTIME=electron` 运行正式 `orca serve`，通过配对协议接单。客户端断开全部请求连接后，服务进程使用自己持有的 Provider 配置、项目工作树和 SQLite 完成三次交接。客户端重新连接后查到同一个 Git 交付回执。此场景在同一台机器的隔离进程和回环网络上执行。
+
+- [最终软件回放](../../../docs/performance/project-chat-release.md)保存原版与候选在 Windows Server 2022、macOS 15 虚拟机及本机 M3 Pro 上的六档原始数据。归属到应用的进程内存、输入至两帧、点击切群、长帧、滚动位置、中文组词和终端结束标记均有逐档记录。macOS 的群进展达到预定软件预算；Windows 隐藏运行机未达到，仍作为发布缺口。
+- 移动端 Web 应用构建与校验通过，打包 20 条路由。手机端交流还通过所有者配对协议及移动端类型检查验证。物理手机操作与推送到实机未纳入这次测量。
