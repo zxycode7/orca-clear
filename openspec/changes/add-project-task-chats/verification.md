@@ -44,3 +44,5 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 - [双平台执行记录](https://github.com/zxycode7/orca-clear/actions/runs/47234293640)验证 Windows Server 2022 与 macOS 15 在零窗口、无手机连接时接续第二棒。两平台六档负载、帧节奏和进展延迟见[同机对照数据](../../../docs/performance/project-chat-hosted-replay.md)。
 - macOS 的关窗验收进一步覆盖真实 Git 冲突。开发提交群分支修改后，测试让另一个工作者在原目录前移目标分支。开发在群分支上合并，确认冲突，解决后运行仓库检查再提交。重启桌面从群中的 SHA 回执打开指定版本的差异，目标分支仍保留另一方的改动。
 - macOS 在实际 Chromium 输入框上通过 CDP 开启中文组词，会话同时接收配对端的进展。候选确认键没有发出群消息，成词保留为桌面草稿。这覆盖 Chromium 的合成事件，物理输入法候选窗仍需实机验收。
+
+- [从任务时间线接回终端](../../../tests/e2e/golden-journeys/project-chat-terminal-journey.ts)在 macOS 启动真实 PTY 和受控终端程序。群成员通过正式 CLI 创建 worker，接单时将 dispatch 与原操作原子绑定。用户离开终端回到草稿，再从同一条工作详情打开，终端句柄、PTY 标识和进程实例三者一致，历史输出仍在。已知离线的主机显示离线状态，重连后向原主机刷新。已退出的 worker 复用上游日志和工作区入口。

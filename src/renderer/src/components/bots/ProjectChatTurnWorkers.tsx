@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTranslate } from '@/i18n/use-translate'
+import { useBotHostOffline } from '@/lib/bot-host-views'
 import { botHostTarget } from '@/lib/bot-hosts'
 import { openOrchestrationWorker } from '@/lib/open-orchestration-worker'
 import { useOrchestrationSessionsWorkers } from '@/lib/orchestration-session-workers'
@@ -25,9 +26,11 @@ export function ProjectChatTurnWorkers({
 }) {
   const [open, setOpen] = useState(false)
   const t = useTranslate()
+  const offline = useBotHostOffline(hostId)
+  const reading = open && visible && !offline
   const target = botHostTarget(hostId)
-  const feed = useOrchestrationSessionsWorkers(target, open && visible ? [turn.sessionId] : [], {
-    visible: open && visible
+  const feed = useOrchestrationSessionsWorkers(target, reading ? [turn.sessionId] : [], {
+    visible: reading
   })
   const workers = feed.get(turn.sessionId)
   return (
@@ -37,6 +40,11 @@ export function ProjectChatTurnWorkers({
         {t('bots.activity.workers', 'Workers')} · {turn.workerDispatchIds?.length}
       </CollapsibleTrigger>
       <CollapsibleContent>
+        {offline && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {t('bots.upNext.hostOffline', '{{bot}}’s computer is offline', { bot: turn.botName })}
+          </p>
+        )}
         {turn.workerDispatchIds?.map((id) => {
           const worker = workers?.find((row) => row.dispatchId === id)
           return (
@@ -45,14 +53,14 @@ export function ProjectChatTurnWorkers({
               dispatchId={id}
               title={worker?.title ?? id}
               dot={null}
-              running={!!worker && sessionWorkerIsRunning(worker)}
+              running={!offline && !!worker && sessionWorkerIsRunning(worker)}
               worker={worker ?? null}
               coordinator={turn.botName}
               workspaceId={worker?.worktreeId ?? null}
               target={target}
-              canStop={!!worker && !turn.revoked && canStopOrchestrationWorker(target)}
+              canStop={!offline && !!worker && !turn.revoked && canStopOrchestrationWorker(target)}
               onOpen={
-                worker && !sessionWorkerNeverStarted(worker)
+                !offline && worker && !sessionWorkerNeverStarted(worker)
                   ? () => openOrchestrationWorker(worker, target)
                   : undefined
               }

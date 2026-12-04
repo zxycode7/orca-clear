@@ -1,3 +1,8 @@
+import { bindProjectTaskWorker } from '../../../../../orchestration/db/bot-groups/project-task-run-ledger'
+import { runtimeBotGroups } from '../../../../../../bots/bot-group-runtime'
+import { assertTurnActive } from '../../../../../../bots/bot-group-turn-admission'
+import { projectChatRunOperation } from '../../../../../../../shared/bots/project-chat-session-id'
+import { sessionCallerOf } from '../../../../../orchestration/addressing/orchestration-caller-identity'
 import type { TuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentLaunchModeReceipt as WorkerStartModeReceipt } from '../../../../../../../shared/agent-launch/contracts/agent-launch-intent'
 import {
@@ -109,7 +114,23 @@ export function createLocalWorkerStartDispatch(
         : 'orchestration_default'
       : 'existing_worktree'
   }
+  const sessionId = sessionCallerOf(callerSession)?.sessionId
+  const projectOperationId = sessionId && projectChatRunOperation(sessionId)
+  const owner = projectOperationId ? runtimeBotGroups(runtime) : undefined
+  const post = projectOperationId && owner ? owner.store.operationMessage(projectOperationId) : null
+  if (owner) {
+    const turn = post?.turns.find(
+      (item) => item.operationId === projectOperationId && item.sessionId === sessionId
+    )
+    if (!post || !turn) {
+      throw new Error('The project assignment is unavailable.')
+    }
+    assertTurnActive(owner, post, turn)
+  }
   const started = db.createStartingWorkerDispatch({
+    ...(projectOperationId && sessionId
+      ? { bindOwner: (id: string) => bindProjectTaskWorker(db, id, projectOperationId, sessionId) }
+      : {}),
     creator: resolveDispatchCreator(runtime, params.from, callerSession),
     maxDepth: runtime.getNestedWorkerMaxDepth(),
     requiredCreatorDispatchId: helperCreator?.id,
@@ -149,5 +170,8 @@ export function createLocalWorkerStartDispatch(
     ...(params.forQuestion ? { forMessageId: params.forQuestion } : {}),
     ...(chatLineage ? { chatLineage } : {})
   })
+  if (post) {
+    runtime.notifyBotGroupsChanged([post.groupId])
+  }
   return { run, started, retained, effects }
 }

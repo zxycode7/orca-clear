@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
+import { verifyProjectChatTerminal } from './project-chat-terminal-journey'
 import { createRestartSession } from '../desktop/electron-fixtures/orca-restart'
 
 async function rpc(page: Page, method: string, params: Record<string, unknown>) {
@@ -70,17 +71,30 @@ test('@golden finishes the next project assignment with no window or phone conne
     const page = launch.page
     await page.waitForFunction(() => window.__store?.getState().hydrationSucceeded === true)
     const projectId = await page.evaluate(
-      async ({ project, provider }) => {
-        await window
-          .__store!.getState()
-          .updateSettings({ uiLanguage: 'en', agentCmdOverrides: { codex: provider } })
+      async ({ project, provider, worker }) => {
+        await window.__store!.getState().updateSettings({
+          uiLanguage: 'en',
+          agentCmdOverrides: { codex: provider, claude: worker },
+          nativeChatProviders: { claude: false }
+        })
         const repo = await window.api.repos.add({ path: project, kind: 'git' })
         if ('error' in repo) {
           throw new Error(repo.error)
         }
         return repo.repo.id
       },
-      { project, provider }
+      {
+        project,
+        provider,
+        worker: path.join(
+          process.cwd(),
+          'tests',
+          'e2e',
+          'fixtures',
+          'golden-stub-agent',
+          process.platform === 'win32' ? 'claude.cmd' : 'claude'
+        )
+      }
     )
     const ids: string[] = []
     for (const name of ['Planner', 'Builder']) {
@@ -199,6 +213,7 @@ test('@golden finishes the next project assignment with no window or phone conne
         .filter({ hasText: 'delivery.txt' })
         .first()
     ).toBeVisible()
+    await verifyProjectChatTerminal(restored.page, group.id, scratch)
   } finally {
     await writeFile(path.join(scratch, 'continue'), '')
     await writeFile(path.join(scratch, 'integrate'), '')

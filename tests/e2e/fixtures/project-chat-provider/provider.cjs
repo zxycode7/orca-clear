@@ -166,11 +166,49 @@ async function handle({ id, method, params = {} }) {
     }
     await git('commit', '-qm', 'Integrate target change', '-m', `Orca-Task-Delivery: ${delivery}`)
   }
-  const text = first
-    ? '@Builder Execute the windowless fixture plan.'
-    : delegated
-      ? 'Windowless delivery finished.'
-      : 'Final handoff confirmed.'
+  const terminalRequested = input.includes('Open a terminal for format checks.')
+  if (terminalRequested) {
+    const cli = fs.readFileSync(path.join(__dirname, 'cli-path'), 'utf8')
+    const { runProcess } = createRequire(cli)('@orca/process-host')
+    const worker = await runProcess({
+      program: process.execPath,
+      args: [
+        cli,
+        'orchestration',
+        'worker-start',
+        '--spec',
+        'Check the file format',
+        '--task-title',
+        'Check format',
+        '--agent',
+        'claude',
+        '--worktree',
+        'current',
+        '--keep-open',
+        '--timeout-ms',
+        '8000',
+        '--json'
+      ],
+      env: { ...process.env, ...commandEnv.get(params.threadId) },
+      cwd: threads.get(params.threadId).cwd,
+      timeoutMs: 25000
+    })
+    if (worker.code !== 0) {
+      throw new Error('Could not start the format-check terminal.')
+    }
+    const { dispatchId, terminal, mode } = JSON.parse(worker.stdout).result
+    fs.writeFileSync(
+      path.join(__dirname, 'worker-receipt'),
+      JSON.stringify({ dispatchId, terminal, mode })
+    )
+  }
+  const text = terminalRequested
+    ? 'The format-check terminal has been created.'
+    : first
+      ? '@Builder Execute the windowless fixture plan.'
+      : delegated
+        ? 'Windowless delivery finished.'
+        : 'Final handoff confirmed.'
   const reply = { type: 'agentMessage', id: randomUUID(), phase: 'final_answer', text }
   notify('item/started', { item: { ...reply, text: '' } })
   notify('item/agentMessage/delta', { itemId: reply.id, delta: text })

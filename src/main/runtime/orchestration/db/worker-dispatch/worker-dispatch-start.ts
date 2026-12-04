@@ -27,6 +27,7 @@ import { RETAINED_CHAT_BEFORE_BRIEF_STAGE } from './restart-cut-worker-start'
 export function createStartingWorkerDispatch(
   this: OrchestrationDb,
   params: {
+    bindOwner?: (dispatchId: string) => void
     taskId?: string
     taskSpec?: string
     /** The paired coordinator's ID for this Task: an existing one is reopened, else the new one takes it. */
@@ -264,6 +265,7 @@ export function createStartingWorkerDispatch(
       to: 'dispatched',
       projection: { result: null, completed_at: null }
     })
+    params.bindOwner?.(id)
     this.db.exec('COMMIT')
     this.hasAnyDispatchContextsCache = true
     const dispatch = this.getDispatchContextById(id) as DispatchContextRow
@@ -284,9 +286,7 @@ export type WorkerDispatchStartMethods = {
 }
 
 export function attachWorkerDispatchStart(ctor: { prototype: object }): void {
-  Object.assign(ctor.prototype, {
-    createStartingWorkerDispatch
-  })
+  Object.assign(ctor.prototype, { createStartingWorkerDispatch })
 }
 
 /** A Task its paired coordinator reopened gets a new attempt here once its latest attempt settled. */

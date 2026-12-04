@@ -146,3 +146,19 @@ export function unsettledProjectTaskGroupIds(conn: OrchestrationDbConnection | n
     .all()
     .map((row) => String(row.group_id))
 }
+
+/** Joins the caller's dispatch transaction, so an owned terminal is discoverable before it is ready. */
+export function bindProjectTaskWorker(
+  conn: OrchestrationDbConnection,
+  dispatchId: string,
+  operationId: string,
+  sessionId: string
+): void {
+  const bound = conn.db
+    .prepare(`INSERT INTO bot_group_worker_operations(dispatch_id,operation_id)
+    SELECT ?,operation_id FROM project_task_runs WHERE operation_id=? AND session_id=? AND state='running'`)
+    .run(dispatchId, operationId, sessionId)
+  if (!bound.changes) {
+    throw new Error('This project assignment can no longer start a worker.')
+  }
+}
