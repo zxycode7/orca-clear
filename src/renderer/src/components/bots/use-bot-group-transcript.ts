@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useReducer, useRef } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useSyncExternalStore } from 'react'
+import { createStore } from 'zustand/vanilla'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import type { BotRef } from '@/lib/bot-hosts'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
@@ -7,7 +8,8 @@ import type { BotGroupReplyRefresh } from '../../../../shared/bots/bot-group-com
 import {
   botGroupReplyRefresh,
   reduceBotGroupTranscript,
-  type BotGroupTranscript
+  type BotGroupTranscript,
+  type BotGroupTranscriptAction
 } from '../../../../shared/bots/bot-group-transcript'
 
 function readPage(
@@ -33,10 +35,26 @@ export function useBotGroupTranscript(
   isVisible: boolean,
   setError: (message: string | null) => void
 ) {
-  const [data, apply] = useReducer(reduceBotGroupTranscript, null)
   const earlierReads = useRef(0)
   const groupId = group?.id
   const hostId = group?.hostId
+  const { store, apply } = useMemo(() => {
+    const store = createStore<BotGroupTranscript | null>(() => null)
+    const apply = (action: BotGroupTranscriptAction) => {
+      const room = action.kind === 'sent' ? action.message : null
+      const owner =
+        action.kind === 'group' ? action.group : 'page' in action ? action.page.group : null
+      if (
+        (room && (room.groupId !== groupId || room.threadId !== threadId)) ||
+        (owner && (owner.id !== groupId || owner.hostId !== hostId))
+      ) {
+        return
+      }
+      store.setState((current) => reduceBotGroupTranscript(current, action), true)
+    }
+    return { store, apply }
+  }, [groupId, hostId, threadId])
+  const data = useSyncExternalStore(store.subscribe, store.getState)
   const replyRefresh = useEffectEvent((id: string, thread: string | undefined) =>
     botGroupReplyRefresh(data?.group.hostId === hostId ? data : null, id, thread)
   )

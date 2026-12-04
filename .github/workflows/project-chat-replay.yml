@@ -6,6 +6,7 @@ on:
     paths:
       - 'tests/tools/benchmarks/project-chat/*.mjs'
       - 'tests/tools/benchmarks/project-chat/*.cjs'
+      - 'src/renderer/src/components/bots/use-bot-group-transcript.ts'
       - '.github/workflows/project-chat-replay.yml'
 
 permissions:
