@@ -6,10 +6,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { botTarget, callBotRpc } from '@/lib/bot-hosts'
+import { callBotRpc } from '@/lib/bot-hosts'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
-import { activateAndRevealWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
-import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { revealProjectChatWorkspace } from '@/lib/project-chat-workspace'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { BotTaskFolderChange } from '../../../../shared/bots/bot-task-workspace'
 import { useBotAccessPlace } from './use-bot-access-place'
@@ -54,24 +53,10 @@ export function ProjectChatHeader({
     setPanel('changes')
   }
   const openWorkspace = async () => {
-    if (!ws) {
-      return
-    }
-    const state = useAppStore.getState()
-    await (ws.kind === 'git'
-      ? state.fetchWorktrees(ws.repoId, { executionHostId: group.hostId })
-      : state.fetchFolderWorkspaces({
-          runtimeEnvironmentId: runtimeTargetEnvironmentId(botTarget(group))
-        }))
-    const outcome = activateAndRevealWorkspaceWithOutcome(ws.workspaceId, {
-      executionHostId: group.hostId
-    })
-    if ('opened' in outcome && ws.kind === 'git') {
+    if ((await revealProjectChatWorkspace(group)) && ws?.kind === 'git') {
+      const state = useAppStore.getState()
       state.setRightSidebarTab('source-control')
       state.setRightSidebarOpen(true)
-    }
-    if ('refused' in outcome && !outcome.refused.failureNotified) {
-      throw new Error(t('projectChats.missingWorkspace', 'This workspace is unavailable.'))
     }
   }
   const action = (label: string, icon: React.ReactNode, run: () => void) => (

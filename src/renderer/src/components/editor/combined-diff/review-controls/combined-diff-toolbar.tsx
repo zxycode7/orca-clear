@@ -99,11 +99,11 @@ export function CombinedDiffToolbar({
   return (
     <div
       className={cn(
-        'shrink-0 items-center justify-between gap-3 border-b border-border bg-background/50 px-3 py-1.5',
+        'shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-background/50 px-3 py-1.5',
         hasSections ? 'flex' : 'hidden has-[[data-send-notes-slot]_button]:flex'
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex min-w-0 flex-auto items-center gap-2">
         {hasSections && fileTreeCollapsed && (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -148,7 +148,7 @@ export function CombinedDiffToolbar({
           />
         </SendNotesSlot>
       </div>
-      <div className={hasSections ? 'flex shrink-0 items-center gap-2' : 'hidden'}>
+      <div className={hasSections ? 'flex max-w-full flex-wrap items-center gap-2' : 'hidden'}>
         {file.combinedAlternate && (
           <button
             className="text-xs text-muted-foreground hover:text-foreground transition-colors"

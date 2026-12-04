@@ -31671,6 +31671,7 @@
     "toDo": "À faire"
   },
   "projectChats": {
+    "panelUnavailable": "Ce panneau d’extension est indisponible.",
     "quoteReview": "Citer les commentaires dans le chat",
     "cannotQuoteReview": "Ouvrez ou restaurez la discussion de la tâche d’origine avant de citer ces commentaires.",
     "hostOffline": "{{host}} est hors ligne. Reconnectez-vous pour envoyer un message.",

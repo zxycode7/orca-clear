@@ -33,7 +33,7 @@ import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/NativeChatSurface'
 import {
   botGroupTurnFileOwner,
-  useProjectChatCitationLink,
+  useProjectChatMessageLink,
   useBotGroupLinkContextFor,
   type BotGroupRoomLinks
 } from './use-bot-group-room-links'
@@ -181,8 +181,8 @@ export function BotGroupChat({
     },
     sessionHistory: 'workspace'
   })
-  const { reference, setReference, onLinkClick } = useProjectChatCitationLink(
-    Boolean(group?.projectId),
+  const { reference, setReference, onLinkClick } = useProjectChatMessageLink(
+    group,
     surface.onLinkClick
   )
   const roomLinks = useMemo<BotGroupRoomLinks>(

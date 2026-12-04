@@ -7,7 +7,7 @@ on:
       - 'tests/e2e/fixtures/project-chat-provider/**'
       - 'tests/e2e/golden-journeys/golden-project-task-chat.spec.ts'
       - 'tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts'
-      - 'tests/e2e/golden-journeys/project-chat-terminal-journey.ts'
+      - 'tests/e2e/golden-journeys/project-chat-*-journey.ts'
       - '.github/workflows/project-chat-journeys.yml'
 
 permissions:

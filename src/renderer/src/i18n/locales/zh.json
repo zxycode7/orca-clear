@@ -31231,6 +31231,7 @@
     "toDo": "待办"
   },
   "projectChats": {
+    "panelUnavailable": "此插件面板不可用。",
     "quoteReview": "引用行评到群聊",
     "cannotQuoteReview": "请先打开或恢复原任务群，再引用这些行评。",
     "hostOffline": "{{host}}已离线，重连后可发送。",

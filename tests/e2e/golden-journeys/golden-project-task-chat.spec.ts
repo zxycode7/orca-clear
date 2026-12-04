@@ -1,4 +1,5 @@
 import { createDesktopMobilePairingOffer } from '../remote/paired-runtime/client-hosts/paired-electron-client'
+import { verifyProjectWorkbench } from './project-chat-workbench-journey'
 import { pairMobileClient } from '../remote/mobile-mirror/paired-mobile-client'
 import type { ProjectChatHistoryPage } from '../../../src/shared/bots/project-chat-history'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -214,8 +215,15 @@ function responseField(answer: unknown, field: 'bot' | 'group'): unknown {
 
 test('@golden applies a task folder change to its source and archives the chat', async ({
   orcaPage: page,
-  registerPostElectronShutdownCleanup
+  registerPostElectronShutdownCleanup,
+  electronApp
 }) => {
+  await electronApp.evaluate(({ shell }) => {
+    shell.openExternal = async () => {
+      throw new Error('Expected an in-app preview.')
+    }
+    shell.openPath = async () => 'Expected the in-app editor.'
+  })
   const source = mkdtempSync(path.join(os.tmpdir(), 'orca-task-folder-'))
   registerPostElectronShutdownCleanup(async () => rmSync(source, { recursive: true, force: true }))
   writeFileSync(path.join(source, 'order-format.txt'), 'original')
@@ -287,6 +295,7 @@ test('@golden applies a task folder change to its source and archives the chat',
   await expect(dialog.getByText('No changed files', { exact: true })).toBeVisible()
   expect(readFileSync(path.join(source, 'order-format.txt'), 'utf8')).toBe(edited)
   await page.keyboard.press('Escape')
+  await verifyProjectWorkbench(page, bound.workspaceId, edited)
   await room.getByRole('button', { name: 'Archive chat' }).click()
   await expect(room.getByText('Archived chat', { exact: true })).toBeVisible()
 })

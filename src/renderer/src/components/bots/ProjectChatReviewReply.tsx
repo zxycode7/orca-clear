@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { MessageSquareQuote } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { toast } from 'sonner'
 import type { TaskChatReviewOrigin } from '@/store/slices/editor/types/open-file'
 import { Button } from '@/components/ui/button'
@@ -66,9 +68,15 @@ export function ProjectChatReviewReply({
       )
       .finally(() => setBusy(false))
   }
+  const label = t('projectChats.quoteReview', 'Quote line notes in chat')
   return (
-    <Button size="xs" variant="ghost" disabled={busy} onClick={() => void quote()}>
-      {t('projectChats.quoteReview', 'Quote line notes in chat')}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button size="icon-xs" variant="ghost" aria-label={label} disabled={busy} onClick={quote}>
+          <MessageSquareQuote />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }

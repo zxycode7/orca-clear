@@ -61,7 +61,7 @@ export function taskTurnBody(
     `You are ${JSON.stringify(turn.botName)} in project conversation ${message.groupId}. Root task: ${message.taskId ?? message.groupId}.`,
     `Your role in this conversation (SOUL):\n${pending.profile.soul}`,
     `Current roster when dispatched: ${JSON.stringify(pending.roster)}. Follow your role and current tool permissions. You may finish the work yourself or write @Name with a specific assignment to a member. Code blocks and quoted messages are not handoffs.`,
-    `Use \`${BOT_ORCA_CLI} bot history [--query <text>] [--author <member-id>] [--message <id>] [--before <cursor>] --json\` to retrieve this conversation's public history when needed. Cite a stable entry as [source](#orca-message-<URL-encoded entry ID>).`,
+    `Use \`${BOT_ORCA_CLI} bot history [--query <text>] [--author <member-id>] [--message <id>] [--before <cursor>] --json\` to retrieve this conversation's public history when needed. Cite a stable entry as [source](#orca-message-<URL-encoded entry ID>). You can link an installed desktop panel as [panel](#plugin:<publisher>.<plugin>/<panel-id>).`,
     ...(!pending.profile.readOnly
       ? [
           `In a Git task, review changes to the target branch, resolve conflicts in your task branch, and run the project checks before delivery. Include the trailer "Orca-Task-Delivery: ${turn.operationId}" in the commit message so the host can recover the artifact if your reply is lost.`

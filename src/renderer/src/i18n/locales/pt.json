@@ -32103,6 +32103,7 @@
     "toDo": "A fazer"
   },
   "projectChats": {
+    "panelUnavailable": "Este painel de plugin não está disponível.",
     "quoteReview": "Citar comentários no chat",
     "cannotQuoteReview": "Abra ou restaure o chat da tarefa original antes de citar estes comentários.",
     "hostOffline": "{{host}} está offline. Reconecte-se para enviar.",

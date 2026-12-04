@@ -218,6 +218,7 @@ test('@golden finishes the next project assignment with no window or phone conne
     await session.close(app)
     app = undefined
     const restored = await session.launch()
+    await restored.page.setViewportSize({ width: 1024, height: 768 })
     app = restored.app
     const chats = restored.page.getByRole('region', { name: 'Project chats' })
     await chats.getByText('Windowless handoff', { exact: true }).first().click()

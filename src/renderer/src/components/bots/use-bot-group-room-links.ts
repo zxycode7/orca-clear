@@ -1,3 +1,7 @@
+import { revealProjectChatPanel } from '@/lib/project-chat-workspace'
+import { toast } from 'sonner'
+import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { isPluginPanelTabKey } from '../../../../shared/plugins/frames/plugin-tab-key'
 import type { BotGroupTurn } from '../../../../shared/bots/bot-group-schema'
 import {
   PROJECT_CHAT_CITATION_PREFIX,
@@ -39,21 +43,29 @@ export function useBotGroupLinkContextFor(
   )
 }
 
-export function useProjectChatCitationLink(
-  enabled: boolean,
+export function useProjectChatMessageLink(
+  group: BotGroup | undefined,
   open: CommentMarkdownLinkClickHandler | undefined
 ) {
   const [reference, setReference] = useState<string | null>(null)
   const onLinkClick = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) => {
-      if (enabled && href?.startsWith(PROJECT_CHAT_CITATION_PREFIX)) {
+      if (group?.projectId && href?.startsWith(PROJECT_CHAT_CITATION_PREFIX)) {
         event.preventDefault()
         setReference(projectChatCitationId(href))
         return
       }
+      const tabKey = href?.startsWith('#') ? href.slice(1) : ''
+      if (group?.projectId && isPluginPanelTabKey(tabKey)) {
+        event.preventDefault()
+        void revealProjectChatPanel(group, tabKey).catch((error: unknown) =>
+          toast.error(error instanceof Error ? error.message : String(error))
+        )
+        return
+      }
       open?.(event, href)
     },
-    [enabled, open]
+    [group, open]
   )
   return { reference, setReference, onLinkClick }
 }

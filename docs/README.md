@@ -24,3 +24,9 @@ Orca Clear 以项目文件夹组织工作。用户在项目里与 Bot 单聊，�
 - Windows 和 macOS 桌面端沿用 Electron，使用 React 和 TypeScript 实现项目聊天界面，服务端继续使用 TypeScript。先设计完整交互和领域边界，再分模块实现。
 
 本文档记录目标设计。文中的“现有实现”指仓库里可以定位的代码，“建议”指可在评审时调整的设计，“待议”指尚未决定的方案。产品行为变更写入对应设计页，确认的技术决策写明选择、依据和影响范围。
+
+## 试用与验收
+
+在开发机配置好项目依赖后，从仓库根目录运行 `pnpm dev`。在桌面添加自己的 Git 仓库或普通文件夹，进入侧栏“项目会话”，新建任务群并选择主 Agent。已有的 Bot、终端、编辑器和插件继续从原工作台访问。
+
+[已实现的桌面交互](chat-experience.md#桌面状态与事实来源) · [已验证与待验证的任务](../openspec/changes/add-project-task-chats/tasks.md) · [双平台原始性能数据](performance/project-chat-hosted-replay.md)
