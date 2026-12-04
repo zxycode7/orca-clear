@@ -54,3 +54,5 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 - [带版本的行评](../../../tests/e2e/golden-journeys/project-chat-review-journey.ts)覆盖从交付消息打开 Git 差异后，用编辑器快捷键给改动行做笔记，再将笔记引用到原任务。草稿含文件名、行号、原提交 SHA 和交付消息引用。用户发送后可以点回原提交记录。不同版本的行评按各自的提交标识匹配。
 
 - [工作台接续](../../../tests/e2e/golden-journeys/project-chat-workbench-journey.ts)从普通文件夹任务打开本任务的实际交付文件、回环 HTTP 预览和组件插件。插件链接只查找已获授权、处于活动状态的面板；未授权时留在群内。授予样例面板所声明的沙箱执行权限后，面板在同一窗口的任务工作区渲染。每次返回群聊均保留未发送的原草稿。
+
+- [独立服务进程接手](../../../tests/e2e/golden-journeys/golden-standalone-project-host.spec.ts)在独立配置目录用 `ORCA_SERVE_RUNTIME=electron` 运行正式 `orca serve`，通过配对协议接单。客户端断开全部请求连接后，服务进程使用自己持有的 Provider 配置、项目工作树和 SQLite 完成三次交接。客户端重新连接后查到同一个 Git 交付回执。此场景在同一台机器的隔离进程和回环网络上执行。

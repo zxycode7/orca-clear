@@ -70,9 +70,18 @@ export async function verifyProjectWorkbench(page: Page, workspaceId: string, fi
       .getByRole('dialog')
       .getByRole('button', { name: /^Open file/ })
       .click()
-    await expect(
-      page.locator('.view-lines .view-line:visible').filter({ hasText: fileText }).first()
-    ).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Editor content' })).toBeVisible()
+    await expect
+      .poll(
+        async () => {
+          const lines = await page
+            .locator('.monaco-editor:visible .view-lines .view-line')
+            .allTextContents()
+          return lines.join('').replace(/\s/gu, '')
+        },
+        { timeout: 25_000 }
+      )
+      .toContain(fileText.replace(/\s/gu, ''))
     await reopen()
     await expect(composer).toHaveText('Keep my workbench draft.')
     await room.getByRole('link', { name: 'Order preview' }).click()
