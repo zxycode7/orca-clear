@@ -181,13 +181,7 @@ export const BOT_GROUP_METHODS = [
     params: BotGroupStop,
     handler: async (params, context) => {
       assertBotGroupOwner(context)
-      return {
-        results: await runtimeBotGroups(context.runtime).stop(
-          params.groupId,
-          params.botId,
-          params.threadId
-        )
-      }
+      return runtimeBotGroups(context.runtime).stop(params.groupId, params.botId, params.threadId)
     }
   }),
   defineMethod({

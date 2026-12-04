@@ -1,3 +1,5 @@
+import { reserveTaskWorkerStops } from '../runtime/orchestration/db/bot-groups/project-task-worker-stops'
+import { stopTaskWorkers } from './bot-task-worker-stop'
 import {
   openProjectTaskRuns,
   settleProjectTaskRun
@@ -40,26 +42,40 @@ export function stopBotGroup(
         })
       }
     }
-    groups.store.put({
-      ...group,
-      revision: group.revision + 1,
-      ...(threadId
-        ? {
-            threads: group.threads?.map((thread) =>
-              thread.id === threadId ? { ...thread, members } : thread
-            )
-          }
-        : { members })
+    let workers: ReturnType<typeof reserveTaskWorkerStops> = []
+    groups.store.transaction(() => {
+      groups.store.put({
+        ...group,
+        revision: group.revision + 1,
+        ...(threadId
+          ? {
+              threads: group.threads?.map((thread) =>
+                thread.id === threadId ? { ...thread, members } : thread
+              )
+            }
+          : { members })
+      })
+      if (group.projectId) {
+        workers = reserveTaskWorkerStops(
+          groups.runtime.getOrchestrationDb(),
+          groupId,
+          threadId,
+          botId,
+          sequence
+        )
+      }
     })
     groups.changed(group.id)
     const host = await requireStructuredHost(groups.runtime)
-    const sessions = previous.members.filter(stopping).map((member) => member.sessionId)
+    const sessions = group.projectId
+      ? []
+      : previous.members.filter(stopping).map((member) => member.sessionId)
     if (group.projectId) {
       const db = groups.runtime.getOrchestrationDb()
       groups.store.transaction(() => {
         for (const run of openProjectTaskRuns(db, groupId)) {
           const owner = groups.store.memberOf(run.sessionId)
-          if (!owner || !stopping(owner.member)) {
+          if (!owner || owner.threadId !== threadId || !stopping(owner.member)) {
             continue
           }
           if (run.state === 'pending') {
@@ -80,25 +96,43 @@ export function stopBotGroup(
         }
       })
     }
-    return Promise.all(
-      sessions.map((sessionId) =>
-        host.cancel(
-          { callerKey: `bot-group-stop:${groupId}` },
-          {
-            envelope: {
-              sessionId,
-              clientOperationId: mintAgentSessionOperationId(Date.now()),
-              expectedRuntimeFence:
-                host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
-              payloadFingerprint: structuredAgentSessionPayloadFingerprint({
-                method: 'agentSession.cancel',
+    const [results, workerStops] = await Promise.all([
+      Promise.all(
+        sessions.map((sessionId) =>
+          host.cancel(
+            { callerKey: `bot-group-stop:${groupId}` },
+            {
+              envelope: {
                 sessionId,
-                fields: {}
-              })
+                clientOperationId: mintAgentSessionOperationId(Date.now()),
+                expectedRuntimeFence:
+                  host.deps.store.requireWritableRecord(sessionId).lease.runtimeFence,
+                payloadFingerprint: structuredAgentSessionPayloadFingerprint({
+                  method: 'agentSession.cancel',
+                  sessionId,
+                  fields: {}
+                })
+              }
             }
-          }
+          )
         )
-      )
-    )
+      ),
+      stopTaskWorkers(groups, workers)
+    ])
+    return {
+      results: [
+        ...results,
+        ...workerStops
+          .filter((worker) => !worker.ok || worker.detail)
+          .map((worker) => ({
+            ok: false as const,
+            refusal: {
+              message:
+                worker.detail ?? `Stop could not be confirmed for worker ${worker.dispatchId}.`
+            }
+          }))
+      ],
+      ...(workerStops.length ? { workerStops } : {})
+    }
   })
 }

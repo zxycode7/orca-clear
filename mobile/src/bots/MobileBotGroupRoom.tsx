@@ -165,6 +165,7 @@ export function MobileBotGroupRoom({
       .filter((reader) => reader.canAct && sessions.get(reader.sessionId)?.isWorking)
       .map((reader) => reader.botId)
   ).size
+  const hasWork = Boolean(workingCount || data?.activeWorkerCount)
   return (
     <View
       style={[
@@ -314,7 +315,7 @@ export function MobileBotGroupRoom({
                 />
               </View>
             }
-            stop={workingCount > 0 ? { held: false, onStop: () => void stop() } : null}
+            stop={hasWork ? { held: false, onStop: () => void stop() } : null}
             onSend={(text) =>
               sendMobileBotGroupPost({
                 client,

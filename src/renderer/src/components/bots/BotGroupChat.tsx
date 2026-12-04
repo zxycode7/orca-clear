@@ -141,9 +141,9 @@ export function BotGroupChat({
   const chosenId = group?.members.find((member) => member.botId === recipientId)?.sessionId
   const chosen = !group?.projectId && chosenId ? sessions.get(chosenId) : undefined
   const composerRef = useRef<NativeChatComposerHandle>(null)
-  const working = readers.some(
-    (reader) => reader.canAct && sessions.get(reader.sessionId)?.isWorking
-  )
+  const working =
+    Boolean(data?.activeWorkerCount) ||
+    readers.some((reader) => reader.canAct && sessions.get(reader.sessionId)?.isWorking)
   const [rows] = useState(() => new BotGroupTranscriptRows())
   const ownerRows = useMemo(() => botGroupOwnerRows(loaded), [loaded])
   const ownerRowList = useMemo(() => [...ownerRows.values()], [ownerRows])

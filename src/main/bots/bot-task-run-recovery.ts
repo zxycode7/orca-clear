@@ -1,3 +1,4 @@
+import { resumeTaskWorkerStops } from './bot-task-worker-stop'
 import { recordTaskDeliveryCommit } from './bot-task-delivery-commit'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { botGroupTurnItems } from '../../shared/bots/bot-group'
@@ -33,8 +34,12 @@ export function reconcileProjectTaskRuns(
 async function reconcileRuns(groups: BotGroupRuntime, isCurrent: () => boolean): Promise<void> {
   const db = groups.runtime.getOrchestrationDb()
   if (isCurrent() && !isHostShuttingDown()) {
-    // Reconciliation itself may admit new work; only inspect runs that predate this recovery.
+    // A confirmed worker stop may admit a new writer while recovery is in progress.
     const writers = projectTaskWriters(db)
+    await resumeTaskWorkerStops(groups)
+    if (!isCurrent() || isHostShuttingDown()) {
+      return
+    }
     if (!writers.length) {
       return
     }

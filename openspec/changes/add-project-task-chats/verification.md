@@ -59,3 +59,5 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 
 - [最终软件回放](../../../docs/performance/project-chat-release.md)保存原版与候选在 Windows Server 2022、macOS 15 虚拟机及本机 M3 Pro 上的六档原始数据。归属到应用的进程内存、输入至两帧、点击切群、长帧、滚动位置、中文组词和终端结束标记均有逐档记录。macOS 的群进展达到预定软件预算；Windows 隐藏运行机未达到，仍作为发布缺口。
 - 移动端 Web 应用构建与校验通过，打包 20 条路由。手机端交流还通过所有者配对协议及移动端类型检查验证。物理手机操作与推送到实机未纳入这次测量。
+
+- 从成员详情接回真实 PTY 后，所有者停止整个任务，主机返回该 dispatch 的停止回执。即使发起它的 Bot 已经结束，终端仍在停止范围内。[SQLite 停止边界](../../../src/main/runtime/orchestration/db/bot-groups/project-task-worker-stops.test.ts)验证群、话题、成员和新的根消息互不误停，重开数据库后保留原请求 ID。

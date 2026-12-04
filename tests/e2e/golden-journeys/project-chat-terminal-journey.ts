@@ -113,4 +113,30 @@ export async function verifyProjectChatTerminal(page: Page, groupId: string, scr
   expect(await showTerminal()).toEqual(original)
   await reopen()
   await expect(composer).toHaveText('Keep this note while I inspect the terminal.')
+  const stopped = await page.evaluate(async (groupId) => {
+    const response = await window.api.runtime.call({
+      method: 'bots.groups.stop',
+      params: { groupId }
+    })
+    if (!response.ok) {
+      throw new Error(response.error.message)
+    }
+    return response.result
+  }, groupId)
+  const receipt = z
+    .object({
+      workerStops: z.array(
+        z.object({
+          dispatchId: z.string(),
+          state: z.string().optional(),
+          ok: z.boolean(),
+          detail: z.string().nullish()
+        })
+      )
+    })
+    .parse(stopped)
+  expect(receipt.workerStops.find((result) => result.dispatchId === dispatchId)).toMatchObject({
+    state: 'stopped',
+    ok: true
+  })
 }

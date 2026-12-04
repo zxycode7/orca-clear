@@ -3,9 +3,11 @@ import type { OrchestrationDbConnection } from '../orchestration-db'
 import { READ_ONLY_RUN } from '../../../../../shared/bots/project-chat-session-id'
 
 const reader = `GLOB '${READ_ONLY_RUN}*'`
-const available = `candidate.session_id ${reader} OR NOT EXISTS (
+const writerFree = `NOT EXISTS (
   SELECT 1 FROM project_task_runs AS active WHERE active.group_id=candidate.group_id
     AND active.session_id NOT ${reader} AND active.state IN ('running','unverified'))`
+const available = `candidate.session_id ${reader} OR (${writerFree} AND NOT EXISTS (
+  SELECT 1 FROM project_task_worker_stops hold WHERE hold.group_id=candidate.group_id))`
 
 const releaseListeners = new Set<() => void>()
 export function onProjectTaskRunReleased(listener: () => void): () => void {
@@ -24,6 +26,9 @@ export function ensureProjectTaskRunLedger(conn: OrchestrationDbConnection): voi
   conn.db.exec(`CREATE TABLE IF NOT EXISTS project_task_runs (
     operation_id TEXT PRIMARY KEY, group_id TEXT NOT NULL, session_id TEXT NOT NULL, message_id TEXT NOT NULL,
     state TEXT NOT NULL CHECK (state IN ('pending','running','unverified')));
+    CREATE TABLE IF NOT EXISTS project_task_worker_stops (
+      dispatch_id TEXT PRIMARY KEY, group_id TEXT NOT NULL, request_id TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS project_task_worker_stop_group ON project_task_worker_stops(group_id);
     CREATE INDEX IF NOT EXISTS project_task_run_queue ON project_task_runs(group_id,state);
     CREATE UNIQUE INDEX IF NOT EXISTS project_task_one_writer ON project_task_runs(group_id)
       WHERE session_id NOT ${reader} AND state IN ('running','unverified');`)
@@ -96,9 +101,12 @@ export function projectTaskHostHasWork(conn: OrchestrationDbConnection | null): 
   ) {
     return false
   }
+  const eligibility = hasWorkerStopTable(conn)
+    ? available
+    : `candidate.session_id ${reader} OR ${writerFree}`
   return !!conn.db
     .prepare(
-      `SELECT 1 FROM project_task_runs AS candidate WHERE state='running' OR (state='pending' AND (${available})) LIMIT 1`
+      `SELECT 1 FROM project_task_runs AS candidate WHERE state='running' OR (state='pending' AND (${eligibility})) LIMIT 1`
     )
     .get()
 }
@@ -141,8 +149,11 @@ export function unsettledProjectTaskGroupIds(conn: OrchestrationDbConnection | n
   ) {
     return []
   }
+  const hasWorkerStops = hasWorkerStopTable(conn)
   return conn.db
-    .prepare('SELECT DISTINCT group_id FROM project_task_runs')
+    .prepare(
+      `SELECT DISTINCT group_id FROM project_task_runs ${hasWorkerStops ? 'UNION SELECT group_id FROM project_task_worker_stops' : ''}`
+    )
     .all()
     .map((row) => String(row.group_id))
 }
@@ -161,4 +172,10 @@ export function bindProjectTaskWorker(
   if (!bound.changes) {
     throw new Error('This project assignment can no longer start a worker.')
   }
+}
+
+function hasWorkerStopTable(conn: OrchestrationDbConnection): boolean {
+  return !!conn.db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_task_worker_stops'")
+    .get()
 }

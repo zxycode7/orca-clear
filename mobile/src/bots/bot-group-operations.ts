@@ -30,6 +30,7 @@ export const groupRead = bindDeferredRpcOperation(
         group: BotGroupSchema,
         messages: z.array(BotGroupMessageSchema),
         replies: z.array(BotGroupPostedReplySchema).optional(),
+        activeWorkerCount: z.number().int().nonnegative().optional(),
         activeSessions: z
           .array(
             z.object({

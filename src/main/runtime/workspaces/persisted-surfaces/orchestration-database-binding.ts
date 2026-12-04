@@ -1,3 +1,4 @@
+import { projectChatRunOperation } from '../../../../shared/bots/project-chat-session-id'
 import { orchestrationDbFile } from '../../orchestration/db/orchestration-db-file'
 import { getAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { OrcaRuntimeWithPtyForegroundProcessReads } from '../../client/runtime-client-state'
@@ -61,6 +62,11 @@ export abstract class OrcaRuntimeWithOrchestrationDatabaseBinding extends OrcaRu
       }
     }
     db.sessionWorkersListener = (sessionId) => {
+      const operation = projectChatRunOperation(sessionId)
+      const groupId = operation && db.getBotGroupOperationMessage(operation)?.groupId
+      if (groupId) {
+        this.botChangeNotices.changed({ kinds: ['groups'], groupIds: [groupId] })
+      }
       this.notifier?.orchestrationSessionWorkersChanged?.(sessionId)
       this.emitClientEvent({ type: 'orchestrationSessionWorkersChanged', sessionId })
     }

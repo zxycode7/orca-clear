@@ -1,3 +1,4 @@
+import { activeProjectWorkerIds } from '../runtime/orchestration/db/bot-groups/project-task-worker-stops'
 import { botGroupPostedReply } from '../../shared/bots/bot-group-room-order'
 import type { BotGroupReplyRefresh } from '../../shared/bots/bot-group-command-schemas'
 import { openProjectTaskRuns } from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
@@ -88,7 +89,14 @@ export function readBotGroup(
   return {
     group,
     ...(group.projectId && beforeSequence === undefined
-      ? { activeSessions: activeProjectSessions(groups, group, threadId) }
+      ? {
+          activeSessions: activeProjectSessions(groups, group, threadId),
+          activeWorkerCount: activeProjectWorkerIds(
+            groups.runtime.getOrchestrationDb(),
+            group.id,
+            threadId
+          ).length
+        }
       : {}),
     // Saved replies feed later posts' context only; the room renders each turn from its chat.
     messages: presented.slice(wakes.length).map(publicGroupPost),

@@ -14,6 +14,7 @@ export type BotGroupTranscript = {
   messages: BotGroupMessage[]
   /** Live sessions may belong to posts outside the visible page. Only recent reads refresh them. */
   activeSessions?: BotGroupActiveSession[]
+  activeWorkerCount?: number
   /** Replies whose wakes are outside the page, and newly posted replies in retained history. */
   replies?: BotGroupPostedReply[]
   repliesNeedPruning?: boolean
@@ -135,6 +136,7 @@ export function reduceBotGroupTranscript(
             messages: upsert(current.messages, page.messages),
             ...mergeReplies(current, action),
             activeSessions: page.activeSessions,
+            activeWorkerCount: page.activeWorkerCount,
             replyCursor: page.replyCursor
           }
         : { ...page, ...mergeReplies({ ...page, replies: undefined }, action) }
