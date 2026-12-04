@@ -141,6 +141,7 @@ export async function sendBotGroupMessage(
     if (input.threadId) {
       titleThread(groups, input.threadId, stored)
     }
+    groups.posted(stored, group.revision)
     remoteBodies = remote?.bodies ?? null
     return stored
   })
@@ -291,10 +292,7 @@ export async function deliverTurn(
 
 export function resumeNextProjectTaskRun(groups: BotGroupRuntime, groupId: string): void {
   const op = nextPendingProjectTaskRun(groups.runtime.getOrchestrationDb(), groupId)
-  if (!op) {
-    return
-  }
-  const message = groups.store.operationMessage(op)
+  const message = op ? groups.store.operationMessage(op) : null
   const turn = message?.turns.find((candidate) => candidate.operationId === op)
   if (message && turn) {
     void deliverTurn(groups, message, turn).catch((error: unknown) =>

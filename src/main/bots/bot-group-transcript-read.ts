@@ -1,7 +1,7 @@
 import { botGroupPostedReply } from '../../shared/bots/bot-group-room-order'
 import type { BotGroupReplyRefresh } from '../../shared/bots/bot-group-command-schemas'
 import { openProjectTaskRuns } from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
-import type { BotGroup } from '../../shared/bots/bot-group'
+import type { BotGroup, BotGroupMessage } from '../../shared/bots/bot-group'
 import type {
   BotGroupTranscript,
   BotGroupActiveSession
@@ -47,6 +47,10 @@ function activeProjectSessions(
   })
 }
 
+export function publicGroupPost(message: BotGroupMessage): BotGroupMessage {
+  return { ...message, turns: message.turns.map(({ reply: _reply, ...turn }) => turn) }
+}
+
 /** One room's latest page; its `group` carries that room's member sessions. */
 export function readBotGroup(
   groups: BotGroupRuntime,
@@ -87,10 +91,7 @@ export function readBotGroup(
       ? { activeSessions: activeProjectSessions(groups, group, threadId) }
       : {}),
     // Saved replies feed later posts' context only; the room renders each turn from its chat.
-    messages: presented.slice(wakes.length).map((message) => ({
-      ...message,
-      turns: message.turns.map(({ reply: _reply, ...turn }) => turn)
-    })),
+    messages: presented.slice(wakes.length).map(publicGroupPost),
     ...(replies.length > 0 ? { replies } : {}),
     ...(replyCursor !== undefined ? { replyCursor } : {}),
     hasEarlier:

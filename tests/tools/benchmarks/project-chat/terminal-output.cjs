@@ -12,6 +12,9 @@ const timer = setInterval(() => {
   }
   counter++
   process.stdout.write(`task-chat-${slot}-${counter} ${payload}\r\n`)
+  if (counter === 1) {
+    fs.writeFileSync(path.join(dir, `began-${slot}`), '')
+  }
   if (counter === 40) {
     clearInterval(timer)
     process.stdout.write(`TASK_CHAT_BURST_DONE_${slot}\r\n`)

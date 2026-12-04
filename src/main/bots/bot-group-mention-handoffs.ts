@@ -182,6 +182,9 @@ export async function handOffGroupMentions(
     return stored
   })
   for (const line of woken) {
+    if (line.taskId) {
+      groups.posted(line, groups.store.get(groupId).revision)
+    }
     for (const wokenTurn of line.turns) {
       void deliverTurn(groups, line, wokenTurn)
     }

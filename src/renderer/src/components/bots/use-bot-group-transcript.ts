@@ -77,6 +77,14 @@ export function useBotGroupTranscript(
         .catch((error: unknown) => !closed && setError(String(error)))
     }
     read()
+    const stopPosts =
+      hostId === 'local'
+        ? window.api.botChanges?.onProjectPost?.((post) => {
+            if (post.message.groupId === groupId && post.message.threadId === threadId) {
+              apply({ kind: 'posted', post })
+            }
+          })
+        : undefined
     const stopListening = onBotsChanged(
       (_host, scope) => {
         if (botGroupRoomConcerned(scope, groupId)) {
@@ -89,6 +97,7 @@ export function useBotGroupTranscript(
     return () => {
       closed = true
       stopListening()
+      stopPosts?.()
     }
   }, [apply, groupId, hostId, threadId, isVisible, setError])
   const loadEarlier = () => {

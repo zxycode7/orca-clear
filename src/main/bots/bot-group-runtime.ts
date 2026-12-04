@@ -1,19 +1,20 @@
 import { isHostShuttingDown } from '../startup/quit/host-shutdown-state'
 import type { z } from 'zod'
 import type { BotGroupReplyRefresh } from '../../shared/bots/bot-group-command-schemas'
-import type {
-  BotGroup,
-  BotGroupCreate,
-  BotGroupRenameThread,
-  BotGroupSend,
-  BotGroupUpdate
+import {
+  isBotGroupMemberSession,
+  type BotGroup,
+  type BotGroupCreate,
+  type BotGroupMessage,
+  type BotGroupRenameThread,
+  type BotGroupSend,
+  type BotGroupUpdate
 } from '../../shared/bots/bot-group'
 import type {
   StructuredMailboxPointerHost,
   StructuredMailOwner
 } from '../runtime/orchestration/mailbox/structured-pointer/structured-mailbox-pointer-host-contract'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { isBotGroupMemberSession } from '../../shared/bots/bot-group'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { BotGroupStore } from './bot-group-store'
 import { migrateBotGroupHomes } from './bot-group-home-migration'
@@ -31,7 +32,7 @@ import {
   sendBotGroupMessage,
   type SendBotGroupMessageOptions
 } from './bot-group-delivery'
-import { readBotGroup } from './bot-group-transcript-read'
+import { publicGroupPost, readBotGroup } from './bot-group-transcript-read'
 import { stopBotGroup } from './bot-group-stop'
 import { renameBotGroupThread } from './bot-group-thread-rename'
 import { pausedBotChatHoldsMail } from './bot-paused-mail'
@@ -207,6 +208,12 @@ export class BotGroupRuntime {
   }
 
   /** Readers re-read; open rooms of `groupId` only, when it is given (a change inside one room). */
+  posted(message: BotGroupMessage, revision: number): void {
+    if (message.taskId) {
+      this.runtime.notifyProjectChatPosted?.({ message: publicGroupPost(message), revision })
+    }
+  }
+
   changed(groupId?: string, messagePosted = false): void {
     this.runtime.notifyBotGroupsChanged(
       groupId === undefined ? undefined : [groupId],

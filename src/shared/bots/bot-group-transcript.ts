@@ -7,6 +7,8 @@ export type BotGroupActiveSession = Pick<
   'botId' | 'agent' | 'operationId' | 'sessionId'
 > & { memberSessionId: string }
 
+export type ProjectChatPostedMessage = { revision: number; message: BotGroupMessage }
+
 export type BotGroupTranscript = {
   group: BotGroup
   messages: BotGroupMessage[]
@@ -60,6 +62,7 @@ export type BotGroupTranscriptAction =
   /** An older page, loaded on request. */
   | { kind: 'earlier'; page: BotGroupTranscript; loadingEarlier?: boolean }
   | { kind: 'sent'; message: BotGroupMessage }
+  | { kind: 'posted'; post: ProjectChatPostedMessage }
   | { kind: 'group'; group: BotGroup }
 
 function upsert(
@@ -97,6 +100,18 @@ export function reduceBotGroupTranscript(
 ): BotGroupTranscript | null {
   if (!current) {
     return action.kind === 'recent' ? action.page : current
+  }
+  if (action.kind === 'posted') {
+    const { revision, message } = action.post
+    if (
+      !current.group.projectId ||
+      current.group.id !== message.groupId ||
+      current.group.revision !== revision ||
+      current.messages.some((row) => row.id === message.id)
+    ) {
+      return current
+    }
+    return { ...current, messages: upsert(current.messages, [message]) }
   }
   if (action.kind === 'sent') {
     return { ...current, messages: upsert(current.messages, [action.message]) }

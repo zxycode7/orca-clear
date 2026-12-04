@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
+import { confirmCompositionDuringBurst, readDuringProgress } from './reading-and-composition.mjs'
 import { createRestartSession } from '../../../e2e/desktop/electron-fixtures/orca-restart.ts'
 
 const { values } = parseArgs({
@@ -35,6 +36,7 @@ const report = {
   harnessSha256: createHash('sha256')
     .update(readFileSync(import.meta.filename))
     .update(readFileSync(worker))
+    .update(readFileSync(new URL('./reading-and-composition.mjs', import.meta.url)))
     .digest('hex'),
   mode: values.mode,
   os: process.platform,
@@ -132,9 +134,16 @@ async function observeRoom(page, groupId, text) {
       const started = performance.now()
       const observer = new MutationObserver(check)
       const timing = text
-        ? { text, start: started, sendAt: null, ackAt: null, notifiedAt: null }
+        ? { text, start: started, sendAt: null, ackAt: null, notifiedAt: null, postedAt: null }
         : null
       window.__projectChatTiming = timing
+      const stopPost =
+        timing &&
+        window.api.botChanges?.onProjectPost?.((post) => {
+          if (post.message.groupId === groupId && post.message.text === text) {
+            timing.postedAt = performance.now() - started
+          }
+        })
       function notice(event) {
         const scope = event.detail?.scope
         if (
@@ -177,6 +186,7 @@ async function observeRoom(page, groupId, text) {
         }
         window.__projectChatDomMs = performance.now() - (text ? started : clickedAt)
         observer.disconnect()
+        stopPost?.()
         window.removeEventListener('orca:bots-changed', notice)
         root.removeEventListener('click', capture, true)
       }
@@ -290,6 +300,19 @@ async function launchWorkload(size) {
     const samples = []
     for (const phase of ['idle', 'burst']) {
       await composer.click()
+      const composition =
+        phase === 'burst'
+          ? await confirmCompositionDuringBurst({
+              page,
+              cdp,
+              composer,
+              readRoom: () => rpc(page, 'bots.groups.read', { groupId: room.id }),
+              beginBurst: async () => {
+                writeFileSync(path.join(scratch, 'burst'), '')
+                await waitFiles(scratch, 'began-', handles.length)
+              }
+            })
+          : null
       await page.evaluate(() => {
         const probe = {
           samples: [],
@@ -326,9 +349,6 @@ async function launchWorkload(size) {
         }
         window.__projectChatPerf = probe
       })
-      if (phase === 'burst') {
-        writeFileSync(path.join(scratch, 'burst'), '')
-      }
       const progress = []
       const progressDom = []
       const progressStages = []
@@ -348,8 +368,8 @@ async function launchWorkload(size) {
           progressDom.push(await observedRoomMs(page))
           progressStages.push(
             await page.evaluate(() => {
-              const { sendAt, ackAt, notifiedAt } = window.__projectChatTiming
-              return { sendAt, ackAt, notifiedAt }
+              const { sendAt, ackAt, notifiedAt, postedAt } = window.__projectChatTiming
+              return { sendAt, ackAt, notifiedAt, postedAt: postedAt ?? null }
             })
           )
           await page
@@ -380,8 +400,18 @@ async function launchWorkload(size) {
           inputToTwoRafMs: p.samples,
           frameIntervalsMs: p.frames,
           longAnimationFramesMs: p.observer ? p.longFrames : null,
-          electronAppBytes: snap?.app?.memory ?? null
+          electronAppBytes: snap?.app?.memory ?? null,
+          managedTotalBytes: snap?.totalMemory ?? null,
+          processMemoryMetric: snap?.processMemoryMetric ?? null,
+          memorySampleAgeMs: snap?.collectedAt ? Date.now() - snap.collectedAt : null
         }
+      })
+      const reading = await readDuringProgress({
+        page,
+        cdp,
+        groupId: room.id,
+        send: (text) => send(page, room, text),
+        text: `阅读中收到进展 ${phase}`
       })
       const switches = []
       for (let i = 0; i < 5; i++) {
@@ -402,6 +432,8 @@ async function launchWorkload(size) {
       }
       samples.push({
         phase,
+        reading,
+        composition,
         heldPtys: handles.length,
         inputToTwoRafP95Ms: percentile95(data.inputToTwoRafMs),
         progressToDomMs: progress,

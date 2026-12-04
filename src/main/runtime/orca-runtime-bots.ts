@@ -1,3 +1,4 @@
+import type { ProjectChatPostedMessage } from '../../shared/bots/bot-group-transcript'
 import type { BotSessionHooks } from '../bots/bot-turn-ended'
 import { UNSET_BOT_SESSION_HOOKS } from '../bots/bot-session-hooks-unset'
 import { join } from 'node:path'
@@ -271,6 +272,11 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
       { kinds: ['groups'], ...(groupIds ? { groupIds } : {}) },
       messagePosted ? 32 : undefined
     )
+  }
+
+  /** Paired clients still read the room through their authenticated connection. */
+  notifyProjectChatPosted(post: ProjectChatPostedMessage): void {
+    this.notifier?.projectChatPosted?.(post)
   }
 
   /** A paired server's worker verdicts changed: their bots re-read (all, if a bot can't be read). */

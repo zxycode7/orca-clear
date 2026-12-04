@@ -57,6 +57,7 @@ export function registerRuntimeWindowLifecycle(
     browserProfilesChanged: () => send('browser:session:profilesChanged'),
     automationsChanged: (payload) => send('automations:changed', payload),
     botsChanged: (scope) => send('bots:changed', scope),
+    projectChatPosted: (post) => send('bots:projectChatPosted', post),
     orchestrationSessionWorkersChanged: (sessionId) =>
       send('runtime:orchestrationSessionWorkersChanged', { sessionId }),
     peerMailReturned: () => send('runtime:peerMailReturned'),

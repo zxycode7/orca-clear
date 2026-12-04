@@ -1,3 +1,4 @@
+import type { ProjectChatPostedMessage } from '../../../../shared/bots/bot-group-transcript'
 import type { SleepingMailChange } from '../../../../shared/workspace/lifecycle/sleeping-mail-change'
 import type { BotChangeScope } from '../../../../shared/bots/bot-change-scope'
 import type { WorkspaceMetadataSet } from '../../../../shared/worktree/metadata/workspace-metadata-set'
@@ -61,6 +62,7 @@ export type RuntimeNotifier = {
   reposChanged(): void
   browserProfilesChanged?(): void
   /** A bot, its automations or its Activity's work changed; debounced by the runtime. */
+  projectChatPosted?(post: ProjectChatPostedMessage): void
   botsChanged?(scope: BotChangeScope): void
   orchestrationSessionWorkersChanged?(sessionId: string): void
   peerMailReturned?(): void

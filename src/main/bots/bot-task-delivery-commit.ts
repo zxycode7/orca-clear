@@ -102,7 +102,7 @@ export async function recordTaskDeliveryCommit(
     return 'absent'
   }
   if (!groups.store.message(receiptId)) {
-    groups.store.append({
+    const receipt = groups.store.append({
       id: receiptId,
       groupId,
       threadId: message.threadId,
@@ -116,6 +116,7 @@ export async function recordTaskDeliveryCommit(
       createdAt: Date.now(),
       turns: []
     })
+    groups.posted(receipt, groups.store.get(groupId).revision)
     groups.changed(groupId)
   }
   return 'found'
