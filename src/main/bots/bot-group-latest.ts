@@ -155,7 +155,7 @@ async function settleReplyIntent(
     }
   })
   if (kept || postedReply) {
-    groups.changed(groupId)
+    groups.changed(groupId, !!message.taskId)
   }
   if (message.taskId && turn.workspace) {
     await recordTaskDeliveryCommit(groups, groupId, operationId, () => !isHostShuttingDown())

@@ -65,7 +65,17 @@ const percentile95 = (xs) =>
 async function rpc(page, method, params) {
   return page.evaluate(
     async ({ method, params }) => {
+      const timing =
+        method === 'bots.groups.send' && params.text === window.__projectChatTiming?.text
+          ? window.__projectChatTiming
+          : null
+      if (timing) {
+        timing.sendAt = performance.now() - timing.start
+      }
       const r = await window.api.runtime.call({ method, params })
+      if (timing) {
+        timing.ackAt = performance.now() - timing.start
+      }
       if (!r.ok) {
         throw new Error(`${method}: ${r.error?.message}`)
       }
@@ -121,6 +131,23 @@ async function observeRoom(page, groupId, text) {
       const root = document.body
       const started = performance.now()
       const observer = new MutationObserver(check)
+      const timing = text
+        ? { text, start: started, sendAt: null, ackAt: null, notifiedAt: null }
+        : null
+      window.__projectChatTiming = timing
+      function notice(event) {
+        const scope = event.detail?.scope
+        if (
+          timing &&
+          (!scope?.kinds || scope.kinds.includes('groups')) &&
+          (!scope?.groupIds || scope.groupIds.includes(groupId))
+        ) {
+          timing.notifiedAt ??= performance.now() - started
+        }
+      }
+      if (timing) {
+        window.addEventListener('orca:bots-changed', notice)
+      }
       let clickedAt
       function capture() {
         clickedAt ??= performance.now()
@@ -150,6 +177,7 @@ async function observeRoom(page, groupId, text) {
         }
         window.__projectChatDomMs = performance.now() - (text ? started : clickedAt)
         observer.disconnect()
+        window.removeEventListener('orca:bots-changed', notice)
         root.removeEventListener('click', capture, true)
       }
       window.__projectChatDomMs = null
@@ -303,6 +331,7 @@ async function launchWorkload(size) {
       }
       const progress = []
       const progressDom = []
+      const progressStages = []
       for (let i = 0; i < report.workload.samplesPerPhase; i++) {
         await cdp.send('Input.insertText', { text: '字' })
         if (i % 10 === 0) {
@@ -317,6 +346,12 @@ async function launchWorkload(size) {
             .waitFor()
           progress.push(performance.now() - start)
           progressDom.push(await observedRoomMs(page))
+          progressStages.push(
+            await page.evaluate(() => {
+              const { sendAt, ackAt, notifiedAt } = window.__projectChatTiming
+              return { sendAt, ackAt, notifiedAt }
+            })
+          )
           await page
             .locator('[data-native-chat-root]')
             .getByText(text, { exact: true })
@@ -371,6 +406,7 @@ async function launchWorkload(size) {
         inputToTwoRafP95Ms: percentile95(data.inputToTwoRafMs),
         progressToDomMs: progress,
         observedProgressToDomMs: progressDom,
+        progressStages,
         switches,
         switchToRoomDomP95Ms: percentile95(switches.map((sample) => sample.elapsedMs)),
         ...data

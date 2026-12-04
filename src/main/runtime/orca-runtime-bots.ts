@@ -266,8 +266,11 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
 
   /** A group's room, members or latest message changed; windows and phones re-read the groups, and
    *  open rooms of `groupIds` (every room when absent) re-read their page. */
-  notifyBotGroupsChanged(groupIds?: readonly string[]): void {
-    this.botChangeNotices.changed({ kinds: ['groups'], ...(groupIds ? { groupIds } : {}) })
+  notifyBotGroupsChanged(groupIds?: readonly string[], messagePosted = false): void {
+    this.botChangeNotices.changed(
+      { kinds: ['groups'], ...(groupIds ? { groupIds } : {}) },
+      messagePosted ? 32 : undefined
+    )
   }
 
   /** A paired server's worker verdicts changed: their bots re-read (all, if a bot can't be read). */

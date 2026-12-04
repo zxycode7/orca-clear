@@ -40,3 +40,7 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 - [无窗口交接 golden](../../../tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts) 在 macOS 以隔离配置启动真实 Electron 与两个受控 Codex JSONL 子进程。规划师接单后关闭全部窗口，确认窗口数为零，再允许其委派。在没有手机或窗口连接时，数据库中依次出现规划师、开发与规划师最终回执。开发子进程还用本次运行发放的凭证执行正式 CLI 的 `orca bot history`，检索到最初没有直接发给它的用户原文。首次接单的只读规划师使用项目原目录；开发创建独立副本后，最终验收使用副本。三次委派各自持久化实际文件目录，桌面文件引用和移动端图片按该次运行定位。测试不使用外部模型或账户。
 
 - [Git 交付回执恢复](../../../src/main/bots/bot-task-artifact-recovery.test.ts)使用真实 Git 和 SQLite 模拟 Provider 回执丢失。可写成员在最终交付提交上留下本次操作的 `Orca-Task-Delivery` trailer。恢复核对原工作树、分支、起点和唯一提交，把 SHA 作为可检索的公开回执写回原群。重复核对只产生一条回执。另一分支的同名标记不会被采信。未执行的预留保持可投递，执行结果不明的写任务继续等待核实。没有可核实标记的外部 PR 也按待核实处理。
+
+- [双平台执行记录](https://github.com/zxycode7/orca-clear/actions/runs/47234293640)验证 Windows Server 2022 与 macOS 15 在零窗口、无手机连接时接续第二棒。两平台六档负载、帧节奏和进展延迟见[同机对照数据](../../../docs/performance/project-chat-hosted-replay.md)。
+- macOS 的关窗验收进一步覆盖真实 Git 冲突。开发提交群分支修改后，测试让另一个工作者在原目录前移目标分支。开发在群分支上合并，确认冲突，解决后运行仓库检查再提交。重启桌面从群中的 SHA 回执打开指定版本的差异，目标分支仍保留另一方的改动。
+- macOS 在实际 Chromium 输入框上通过 CDP 开启中文组词，会话同时接收配对端的进展。候选确认键没有发出群消息，成词保留为桌面草稿。这覆盖 Chromium 的合成事件，物理输入法候选窗仍需实机验收。

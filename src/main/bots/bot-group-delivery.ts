@@ -145,7 +145,7 @@ export async function sendBotGroupMessage(
   })
   // Marks its asks in flight before any reader can see the post.
   void deliverRemoteAsks(groups, message, remoteBodies)
-  groups.changed(message.groupId)
+  groups.changed(message.groupId, !!message.taskId)
   for (const turn of message.turns) {
     void deliverTurn(groups, message, turn)
   }

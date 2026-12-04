@@ -207,8 +207,11 @@ export class BotGroupRuntime {
   }
 
   /** Readers re-read; open rooms of `groupId` only, when it is given (a change inside one room). */
-  changed(groupId?: string): void {
-    this.runtime.notifyBotGroupsChanged(groupId === undefined ? undefined : [groupId])
+  changed(groupId?: string, messagePosted = false): void {
+    this.runtime.notifyBotGroupsChanged(
+      groupId === undefined ? undefined : [groupId],
+      messagePosted
+    )
   }
 
   homeFolderIds(): readonly string[] {

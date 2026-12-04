@@ -98,6 +98,52 @@ test('@golden creates, configures and recovers a project task chat', async ({
         query: post.text
       })
       expect(recovered).toMatchObject({ entries: [{ id: post.messageId, text: post.text }] })
+      const ime = await page.context().newCDPSession(page)
+      try {
+        await composer.click()
+        await ime.send('Input.imeSetComposition', {
+          text: '待确认',
+          selectionStart: 3,
+          selectionEnd: 3
+        })
+        const { group: latest } = await phone.call<{ group: { revision: number } }>(
+          'bots.groups.read',
+          { groupId }
+        )
+        await phone.call('bots.groups.send', {
+          ...post,
+          revision: latest.revision,
+          messageId: randomUUID(),
+          text: 'Phone updates progress during composition.'
+        })
+        await expect(
+          room.getByText('Phone updates progress during composition.', { exact: true }).last()
+        ).toBeVisible()
+        await ime.send('Input.dispatchKeyEvent', {
+          type: 'rawKeyDown',
+          key: 'Enter',
+          code: 'Enter',
+          windowsVirtualKeyCode: 229
+        })
+        await ime.send('Input.dispatchKeyEvent', {
+          type: 'keyUp',
+          key: 'Enter',
+          code: 'Enter',
+          windowsVirtualKeyCode: 229
+        })
+        await ime.send('Input.insertText', { text: '待确认稿' })
+        await expect(composer).toHaveText('待确认稿')
+        expect(
+          (
+            await phone.call<ProjectChatHistoryPage>('bots.groups.history', {
+              groupId,
+              query: '待确认'
+            })
+          ).entries
+        ).toEqual([])
+      } finally {
+        await ime.detach()
+      }
       const revoked = await page.evaluate(async () => {
         const { devices } = await window.api.mobile.listDevices()
         if (devices.length !== 1) {

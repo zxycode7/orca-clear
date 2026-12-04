@@ -28,6 +28,8 @@ export type BotChangeNoticeDeps = {
 
 export class BotChangeNotices {
   private timer: ReturnType<typeof setTimeout> | null = null
+  private due = Infinity
+  private lastNotice = -Infinity
   /** The changes no notice has covered yet, each kind with its own bots. */
   private pending: PendingBotChanges | null = null
   /** The last notice still waiting on its count: notices leave in order behind it. */
@@ -37,29 +39,42 @@ export class BotChangeNotices {
 
   /** A bot, its automations or the work that feeds its Activity may have changed: these bots (all
    *  when unnamed), and this kind of change (any when unnamed). */
-  changed(scope: BotChangeScope = {}): void {
+  changed(
+    scope: BotChangeScope = {},
+    maxDelayMs = this.deps.delayMs ?? BOT_CHANGE_NOTICE_DELAY_MS
+  ): void {
     if (!this.deps.hasBots()) {
       return
     }
     this.pending ??= pendingBotChanges()
     addBotChange(this.pending, scope)
-    if (!this.timer) {
-      // The next tick, so one call's several writes go out as one notice.
-      this.wait(0)
+    const now = performance.now()
+    const due = Math.max(now, this.lastNotice + maxDelayMs)
+    if (due >= this.due) {
+      return
+    }
+    if (this.timer) {
+      clearTimeout(this.timer)
+      this.timer = null
+    }
+    this.due = due
+    if (due === now) {
+      queueMicrotask(() => this.flush())
+    } else {
+      this.timer = setTimeout(() => this.flush(), due - now)
+      this.timer.unref?.()
     }
   }
 
-  private wait(ms: number): void {
-    this.timer = setTimeout(() => {
-      this.timer = null
-      const pending = this.pending
-      if (pending) {
-        this.pending = null
-        this.send(botChangeNotice(pending))
-        this.wait(this.deps.delayMs ?? BOT_CHANGE_NOTICE_DELAY_MS)
-      }
-    }, ms)
-    this.timer.unref?.()
+  private flush(): void {
+    this.timer = null
+    this.due = Infinity
+    const pending = this.pending
+    this.pending = null
+    if (pending) {
+      this.lastNotice = performance.now()
+      this.send(botChangeNotice(pending))
+    }
   }
 
   private send(scope: BotChangeScope): void {

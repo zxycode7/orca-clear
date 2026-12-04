@@ -17,6 +17,8 @@
 
 [原版原始样本](project-chat-macos-baseline.json) · [候选快照样本](project-chat-macos-candidate.json) · [回放口径和命令](../../tests/tools/benchmarks/project-chat/README.md)
 
+Windows 与 macOS 托管执行机另有同驱动的基线、候选原始数据和全部六档结果。[双平台回放](project-chat-hosted-replay.md)
+
 ## 验收边界
 
 热切群的可复现预算是已打开的目标在缓存有效时额外目录读取为零，全部 PTY 保留结束标记。客户端离线或目录丢失时应重新读取。两次动画帧是软件响应代理，内存为 Orca 的 Electron 进程采样。真实输入法选词、高缩放、物理呈现帧、前台终端和模型并发输出仍需隔离设备验证。两平台的绝对时延预算待硬件测量后确定。
