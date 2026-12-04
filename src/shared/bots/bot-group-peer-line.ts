@@ -24,6 +24,10 @@ export function botGroupPeerLine(message: BotGroupMessage): BotGroupPeerLine {
     return { kind: 'items', bot: name }
   }
   return message.answeredBy
-    ? { kind: 'read', reader: name, peer: message.answeredBy.name }
+    ? {
+        kind: 'read',
+        reader: (message.taskId && message.turns[0]?.botName) || name,
+        peer: message.answeredBy.name
+      }
     : { kind: 'followed', bot: name }
 }

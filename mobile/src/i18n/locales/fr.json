@@ -6530,6 +6530,7 @@
       "hide": "Masquer les espaces de travail de {{name}}"
     },
     "groups": {
+      "deliveryUnconfirmed": "Livraison non confirmée",
       "manageMembers": "Gérer les membres",
       "newGroup": "Nouveau groupe",
       "cancel": "Annuler",
@@ -7628,6 +7629,7 @@
       "groupMessageIdReused": "L’identité du message a déjà été utilisée.",
       "groupChangedBeforeSend": "Le groupe a changé. Vérifiez les membres actuels avant d’envoyer.",
       "groupEmptyBeforeSend": "Tous les bots ont quitté ce groupe. Ajoutez un bot avant d’envoyer.",
+      "groupRunUnverified": "Vérifiez l’espace de travail avant de continuer. L’hôte n’a pas pu confirmer le résultat et a suspendu les écritures suivantes.",
       "groupRequestUnverifiable": "La demande de groupe d’origine en file d’attente ne peut pas être vérifiée.",
       "groupTurnInactive": "Cette demande de groupe ou ce membre n’est plus actif.",
       "groupBotUnavailable": "Ce bot est en pause ou indisponible. Aucun autre bot ne l’a remplacé.",

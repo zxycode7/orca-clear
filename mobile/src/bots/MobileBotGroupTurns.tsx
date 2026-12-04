@@ -182,6 +182,7 @@ export function MobileBotGroupTurn({
     () => ({ ...source, messageDetail: fullContent.detail }),
     [source, fullContent.detail]
   )
+  const unverified = turn.failure?.code === 'groupRunUnverified'
   const worktreeId = taskWorkspaceId ?? (folderId && folderWorkspaceKey(folderId))
   const imageSource = useMemo(
     () => (worktreeId ? { client, worktreeId } : undefined),
@@ -255,13 +256,15 @@ export function MobileBotGroupTurn({
                 pendingLabel={
                   turn.revoked && clock?.state !== 'completed'
                     ? t('bots.groups.memberRemoved', 'Member removed')
-                    : !clock
-                      ? queued
-                        ? t('chat.queuedMessages.queuedState', 'Queued')
-                        : turn.error
-                          ? t('bots.groups.notStarted', 'Not started')
-                          : t('bots.groups.starting', 'Starting…')
-                      : undefined
+                    : unverified
+                      ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
+                      : !clock
+                        ? queued
+                          ? t('chat.queuedMessages.queuedState', 'Queued')
+                          : turn.error
+                            ? t('bots.groups.notStarted', 'Not started')
+                            : t('bots.groups.starting', 'Starting…')
+                        : undefined
                 }
                 startedAt={clock?.startedAt ?? null}
                 workedSeconds={clock && working ? null : (clock?.durationMs ?? 0) / 1000}
@@ -273,7 +276,7 @@ export function MobileBotGroupTurn({
                     : undefined
                 }
                 trailing={
-                  !turn.revoked && !turn.error && (working || !clock) ? (
+                  !turn.revoked && (unverified || (!turn.error && (working || !clock))) ? (
                     // The chat's Stop glyph, in the time line's 24pt box.
                     <Pressable
                       accessibilityRole="button"

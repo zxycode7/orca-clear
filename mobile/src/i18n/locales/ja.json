@@ -6350,6 +6350,7 @@
       "hide": "{{name}} のワークスペースを非表示"
     },
     "groups": {
+      "deliveryUnconfirmed": "配信未確認",
       "manageMembers": "メンバーを管理",
       "newGroup": "新規グループ",
       "cancel": "キャンセル",
@@ -7413,6 +7414,7 @@
       "groupMessageIdReused": "このメッセージ ID はすでに使用されています。",
       "groupChangedBeforeSend": "グループが変更されました。送信する前に現在のメンバーを確認してください。",
       "groupEmptyBeforeSend": "すべてのボットがこのグループを退出しました。送信する前にボットを追加してください。",
+      "groupRunUnverified": "続行する前にワークスペースを確認してください。ホストが実行結果を確認できないため、その後の書き込みを一時停止しています。",
       "groupRequestUnverifiable": "キューに入っていた元のグループリクエストを確認できません。",
       "groupTurnInactive": "このグループリクエストまたはメンバーはもう有効ではありません。",
       "groupBotUnavailable": "このボットは一時停止中か利用できません。他のボットへの置き換えは行っていません。",

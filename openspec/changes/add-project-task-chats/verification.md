@@ -38,3 +38,5 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 - 原版和候选在同一台 Mac 上回放六种终端组合，全部终端的结束标记都可读回。原始样本、版本和测量边界见[性能报告](../../../docs/performance/project-chat-replay.md)。这次回放不包含真实模型生成或物理输入法选词。
 
 - [无窗口交接 golden](../../../tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts) 在 macOS 以隔离配置启动真实 Electron 与两个受控 Codex JSONL 子进程。规划师接单后关闭全部窗口，确认窗口数为零，再允许其委派。在没有手机或窗口连接时，数据库中依次出现规划师、开发与规划师最终回执。开发子进程还用本次运行发放的凭证执行正式 CLI 的 `orca bot history`，检索到最初没有直接发给它的用户原文。首次接单的只读规划师使用项目原目录；开发创建独立副本后，最终验收使用副本。三次委派各自持久化实际文件目录，桌面文件引用和移动端图片按该次运行定位。测试不使用外部模型或账户。
+
+- [Git 交付回执恢复](../../../src/main/bots/bot-task-artifact-recovery.test.ts)使用真实 Git 和 SQLite 模拟 Provider 回执丢失。可写成员在最终交付提交上留下本次操作的 `Orca-Task-Delivery` trailer。恢复核对原工作树、分支、起点和唯一提交，把 SHA 作为可检索的公开回执写回原群。重复核对只产生一条回执。另一分支的同名标记不会被采信。未执行的预留保持可投递，执行结果不明的写任务继续等待核实。没有可核实标记的外部 PR 也按待核实处理。

@@ -1,4 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@stablyai/playwright-test'
+import { runProcess } from '@orca/process-host'
 import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -32,6 +33,26 @@ test('@golden finishes the next project assignment with no window or phone conne
   let app: ElectronApplication | undefined
   try {
     await mkdir(project)
+    await writeFile(path.join(project, 'delivery.txt'), 'base\n')
+    await writeFile(
+      path.join(project, 'check.cjs'),
+      "require('node:assert/strict').equal(require('node:fs').readFileSync('delivery.txt','utf8'),'target change\\nbuilder change\\n')"
+    )
+    for (const args of [
+      ['init', '-q'],
+      ['symbolic-ref', 'HEAD', 'refs/heads/main'],
+      ['config', 'user.name', 'Orca fixture'],
+      ['config', 'user.email', 'fixture@example.com'],
+      ['config', 'commit.gpgSign', 'false'],
+      ['config', 'core.hooksPath', path.join(scratch, 'no-hooks')],
+      ['add', 'delivery.txt', 'check.cjs'],
+      ['commit', '-qm', 'Base']
+    ]) {
+      const seeded = await runProcess({ program: 'git', args, cwd: project })
+      if (seeded.code !== 0) {
+        throw new Error(seeded.stderr)
+      }
+    }
     await writeFile(path.join(scratch, 'cli-path'), path.join(process.cwd(), 'out/cli/index.js'))
     await copyFile(
       path.join(process.cwd(), 'tests/e2e/fixtures/project-chat-provider/provider.cjs'),
@@ -50,8 +71,10 @@ test('@golden finishes the next project assignment with no window or phone conne
     await page.waitForFunction(() => window.__store?.getState().hydrationSucceeded === true)
     const projectId = await page.evaluate(
       async ({ project, provider }) => {
-        await window.__store!.getState().updateSettings({ agentCmdOverrides: { codex: provider } })
-        const repo = await window.api.repos.add({ path: project, kind: 'folder' })
+        await window
+          .__store!.getState()
+          .updateSettings({ uiLanguage: 'en', agentCmdOverrides: { codex: provider } })
+        const repo = await window.api.repos.add({ path: project, kind: 'git' })
         if ('error' in repo) {
           throw new Error(repo.error)
         }
@@ -102,6 +125,17 @@ test('@golden finishes the next project assignment with no window or phone conne
       .poll(() => app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length))
       .toBe(0)
     await writeFile(path.join(scratch, 'continue'), '')
+    await expect
+      .poll(() => readFile(path.join(scratch, 'steps'), 'utf8'), { timeout: 45_000 })
+      .toContain('builder-committed')
+    await writeFile(path.join(project, 'delivery.txt'), 'target change\n')
+    const advanced = await runProcess({
+      program: 'git',
+      args: ['commit', '-qam', 'Advance target branch'],
+      cwd: project
+    })
+    expect(advanced.code).toBe(0)
+    await writeFile(path.join(scratch, 'integrate'), '')
     // Read the public facts at rest without reconnecting a client or waking the dispatcher.
     await expect
       .poll(
@@ -125,6 +159,7 @@ test('@golden finishes the next project assignment with no window or phone conne
         'Final handoff confirmed.'
       ])
     expect(await readFile(path.join(scratch, 'steps'), 'utf8')).toContain('builder-read-original')
+    let commit: string
     const db = new DatabaseSync(dbFile, { readOnly: true })
     try {
       const turns = db
@@ -136,11 +171,37 @@ test('@golden finishes the next project assignment with no window or phone conne
       expect(turns[1]?.path).toEqual(expect.any(String))
       expect(turns[1]?.path).not.toBe(turns[0]?.path)
       expect(turns[2]?.path).toBe(turns[1]?.path)
+      const receipts = db
+        .prepare(
+          "SELECT json_extract(record,'$.deliveryCommit') AS sha FROM bot_group_messages WHERE group_id=? AND json_type(record,'$.deliveryCommit')='text'"
+        )
+        .all(group.id)
+      expect(receipts).toHaveLength(1)
+      commit = z
+        .string()
+        .regex(/^[0-9a-f]{40}$/)
+        .parse(receipts[0]?.sha)
     } finally {
       db.close()
     }
+    expect(await readFile(path.join(project, 'delivery.txt'), 'utf8')).toBe('target change\n')
+    await session.close(app)
+    app = undefined
+    const restored = await session.launch()
+    app = restored.app
+    const chats = restored.page.getByRole('region', { name: 'Project chats' })
+    await chats.getByText('Windowless handoff', { exact: true }).first().click()
+    const room = restored.page.locator('[data-bot-group]:visible')
+    await room.getByRole('button', { name: `Review commit ${commit.slice(0, 12)}` }).click()
+    await expect(
+      restored.page
+        .locator('[data-combined-diff-section-row]')
+        .filter({ hasText: 'delivery.txt' })
+        .first()
+    ).toBeVisible()
   } finally {
     await writeFile(path.join(scratch, 'continue'), '')
+    await writeFile(path.join(scratch, 'integrate'), '')
     await session.dispose(app)
     await rm(scratch, { recursive: true, force: true, maxRetries: 3 })
   }

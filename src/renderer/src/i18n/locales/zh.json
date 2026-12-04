@@ -30757,6 +30757,7 @@
       "groupMessageIdReused": "消息标识已被使用",
       "groupChangedBeforeSend": "群组已更改。发送前请查看当前成员",
       "groupEmptyBeforeSend": "所有机器人都已离开这个群组。发送前请添加一个机器人",
+      "groupRunUnverified": "继续前请核对工作区。主机无法确认本次执行结果，已暂停后续写入。",
       "groupRequestUnverifiable": "无法验证排队中的原始群组请求",
       "groupTurnInactive": "这个群组请求或成员已不再有效",
       "groupBotUnavailable": "这个机器人已暂停或不可用。没有改用其他机器人",
@@ -31229,6 +31230,7 @@
     "toDo": "待办"
   },
   "projectChats": {
+    "reviewCommit": "审查提交 {{sha}}",
     "applyChange": "应用到项目",
     "archiveChanges": "更改的文件数：{{value}}",
     "archiveAhead": "领先基线的提交数：{{value}}",

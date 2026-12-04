@@ -1,3 +1,5 @@
+import { recordTaskDeliveryCommit } from './bot-task-delivery-commit'
+import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { botGroupTurnItems } from '../../shared/bots/bot-group'
 import {
   markProjectTaskRunUnverified,
@@ -37,6 +39,8 @@ export async function reconcileProjectTaskRuns(
       if (!post) {
         continue
       }
+      const current = () => isCurrent() && !isHostShuttingDown()
+      let sendNeverLanded = false
       try {
         const reads = await host.journalReads(writer.sessionId)
         const { snapshot } = await reads.operationWindow({
@@ -57,14 +61,11 @@ export async function reconcileProjectTaskRuns(
           continue
         }
         const answer = await host.sendAnswer(writer.sessionId, writer.operationId)
-        if (
+        sendNeverLanded =
+          !row &&
           writer.state === 'running' &&
           answer.kind === 'absent' &&
           groups.store.pendingContext(writer.operationId) !== null
-        ) {
-          // An authoritative journal and mutation receipt both say the reserved send never landed.
-          continue
-        }
         if (host.agentRunning(writer.sessionId)) {
           continue
         }
@@ -74,14 +75,27 @@ export async function reconcileProjectTaskRuns(
         }
         console.warn('[project-chats] could not reconcile a reserved run', error)
       }
-      markProjectTaskRunUnverified(db, writer.operationId)
+      const artifact = await recordTaskDeliveryCommit(
+        groups,
+        writer.groupId,
+        writer.operationId,
+        current
+      )
+      if (!current()) {
+        return
+      }
+      if (sendNeverLanded && artifact === 'absent') {
+        continue
+      }
+      // A terminal notification may have settled this run while its artifact was being read.
+      if (!markProjectTaskRunUnverified(db, writer.operationId)) {
+        continue
+      }
       recordTurnError(
         groups,
         post.id,
         writer.operationId,
-        new Error(
-          'Execution outcome requires verification. Further writes in this workspace are waiting.'
-        )
+        new BotFailureError('groupRunUnverified')
       )
       groups.changed(writer.groupId)
     }

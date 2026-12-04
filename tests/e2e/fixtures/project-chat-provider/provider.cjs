@@ -16,6 +16,33 @@ const send = (frame) => process.stdout.write(`${JSON.stringify(frame)}\n`)
 const notice = (method, params) => send({ method, params })
 const mark = (name) => fs.appendFileSync(path.join(__dirname, 'steps'), `${name}\n`)
 
+function waitForFixture(name) {
+  return new Promise((resolve, reject) => {
+    const marker = path.join(__dirname, name)
+    const finish = (error) => {
+      watcher.close()
+      clearTimeout(timeout)
+      if (error) {
+        reject(error)
+      } else {
+        resolve()
+      }
+    }
+    const check = () => {
+      if (fs.existsSync(marker)) {
+        finish()
+      }
+    }
+    const watcher = fs.watch(__dirname, check)
+    const timeout = setTimeout(
+      () => finish(new Error(`Fixture handshake timed out: ${name}`)),
+      90_000
+    )
+    watcher.on('error', finish)
+    check()
+  })
+}
+
 async function handle({ id, method, params = {} }) {
   if (id === undefined) {
     return
@@ -77,30 +104,7 @@ async function handle({ id, method, params = {} }) {
   const delegated = input.includes('@Builder Execute the windowless fixture plan.')
   if (first) {
     mark('planner-started')
-    await new Promise((resolve, reject) => {
-      const marker = path.join(__dirname, 'continue')
-      const finish = (error) => {
-        watcher.close()
-        clearTimeout(timeout)
-        if (error) {
-          reject(error)
-        } else {
-          resolve()
-        }
-      }
-      const check = () => {
-        if (fs.existsSync(marker)) {
-          finish()
-        }
-      }
-      const watcher = fs.watch(__dirname, check)
-      const timeout = setTimeout(
-        () => finish(new Error('Window-close handshake did not arrive.')),
-        90_000
-      )
-      watcher.on('error', finish)
-      check()
-    })
+    await waitForFixture('continue')
   }
   if (delegated && !first) {
     const cli = fs.readFileSync(path.join(__dirname, 'cli-path'), 'utf8')
@@ -124,6 +128,43 @@ async function handle({ id, method, params = {} }) {
       throw new Error('The assigned member did not retrieve the original room message.')
     }
     mark('builder-read-original')
+    const delivery = input.match(/Orca-Task-Delivery: ([^"\s]+)/)?.[1]
+    const cwd = threads.get(params.threadId).cwd
+    if (!delivery) {
+      throw new Error('Missing Git delivery identity')
+    }
+    const git = async (...args) => {
+      const result = await runProcess({ program: 'git', args, cwd, timeoutMs: 15_000 })
+      if (result.code !== 0) {
+        throw new Error(result.stderr || result.stdout)
+      }
+      return result.stdout
+    }
+    fs.writeFileSync(path.join(cwd, 'delivery.txt'), 'builder change\n')
+    await git('commit', '-qam', 'Implement delivery')
+    mark('builder-committed')
+    await waitForFixture('integrate')
+    const merge = await runProcess({
+      program: 'git',
+      args: ['merge', '--no-edit', 'main'],
+      cwd,
+      timeoutMs: 15_000
+    })
+    if (merge.code !== 1 || !(await git('ls-files', '-u', '--', 'delivery.txt')).trim()) {
+      throw new Error('Expected a real conflict on the task branch')
+    }
+    fs.writeFileSync(path.join(cwd, 'delivery.txt'), 'target change\nbuilder change\n')
+    await git('add', 'delivery.txt')
+    const check = await runProcess({
+      program: process.execPath,
+      args: ['check.cjs'],
+      cwd,
+      timeoutMs: 15_000
+    })
+    if (check.code !== 0) {
+      throw new Error(check.stderr)
+    }
+    await git('commit', '-qm', 'Integrate target change', '-m', `Orca-Task-Delivery: ${delivery}`)
   }
   const text = first
     ? '@Builder Execute the windowless fixture plan.'

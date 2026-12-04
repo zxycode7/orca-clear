@@ -58,7 +58,7 @@ export function settleProjectTaskRun(conn: OrchestrationDbConnection, operationI
 export function markProjectTaskRunUnverified(
   conn: OrchestrationDbConnection,
   operationId: string
-): void {
+): boolean {
   if (
     conn.db
       .prepare(
@@ -67,7 +67,13 @@ export function markProjectTaskRunUnverified(
       .run(operationId).changes
   ) {
     notifyRelease()
+    return true
   }
+  return (
+    conn.db
+      .prepare("SELECT 1 FROM project_task_runs WHERE operation_id=? AND state='unverified'")
+      .get(operationId) !== undefined
+  )
 }
 
 export function nextPendingProjectTaskRun(

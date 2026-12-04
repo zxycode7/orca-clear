@@ -7,6 +7,7 @@ import {
 } from '../../shared/bots/bot-group'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { BotGroupReplyIntent } from '../runtime/orchestration/db/bot-groups/bot-group-posted-replies-db'
+import { recordTaskDeliveryCommit } from './bot-task-delivery-commit'
 import { settleProjectTaskRun } from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
 import { resumeNextProjectTaskRun } from './bot-group-delivery'
 import { isHostShuttingDown } from '../startup/quit/host-shutdown-state'
@@ -155,6 +156,9 @@ async function settleReplyIntent(
   })
   if (kept || postedReply) {
     groups.changed(groupId)
+  }
+  if (message.taskId && turn.workspace) {
+    await recordTaskDeliveryCommit(groups, groupId, operationId, () => !isHostShuttingDown())
   }
   if (finished || message.taskId) {
     await handOffGroupMentions(groups, message, turn, {

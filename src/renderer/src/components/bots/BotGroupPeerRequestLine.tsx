@@ -1,16 +1,22 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
-import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
+import { ProjectChatDeliveryCommit } from './ProjectChatDeliveryCommit'
+import type { BotGroup, BotGroupMessage } from '../../../../shared/bots/bot-group'
 import { botGroupPeerLine } from '../../../../shared/bots/bot-group-peer-line'
 
 /** A bot-to-bot hand-off: who asked whom, or whose reply the asker read, between the owner's messages. */
 export function BotGroupPeerRequestLine({
-  message
+  message,
+  group
 }: {
   message: BotGroupMessage
+  group?: BotGroup
 }): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
+  if (message.deliveryCommit && group) {
+    return <ProjectChatDeliveryCommit group={group} commit={message.deliveryCommit} />
+  }
   const line = botGroupPeerLine(message)
   return (
     <p data-group-peer-request className="text-center text-xs text-chat-foreground-faint">

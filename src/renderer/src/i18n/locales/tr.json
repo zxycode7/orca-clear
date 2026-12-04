@@ -29929,6 +29929,7 @@
       "groupMessageIdReused": "Mesaj kimliği zaten kullanıldı.",
       "groupChangedBeforeSend": "Grup değişti. Göndermeden önce mevcut üyeleri gözden geçirin.",
       "groupEmptyBeforeSend": "Tüm botlar bu gruptan ayrıldı. Göndermeden önce bir bot ekleyin.",
+      "groupRunUnverified": "Devam etmeden önce çalışma alanını kontrol edin. Ana makine sonucu doğrulayamadığı için sonraki yazma işlemlerini duraklattı.",
       "groupRequestUnverifiable": "Kuyruktaki asıl grup isteği doğrulanamıyor.",
       "groupTurnInactive": "Bu grup isteği veya üye artık etkin değil.",
       "groupBotUnavailable": "Bu bot duraklatılmış veya kullanılamıyor. Yerine başka bir bot konmadı.",
@@ -31595,6 +31596,7 @@
     "toDo": "Yapılacak"
   },
   "projectChats": {
+    "reviewCommit": "{{sha}} kaydını incele",
     "applyChange": "Projeye uygula",
     "archiveChanges": "Değişen dosyalar: {{value}}",
     "archiveAhead": "Tabandan ilerideki işleme sayısı: {{value}}",

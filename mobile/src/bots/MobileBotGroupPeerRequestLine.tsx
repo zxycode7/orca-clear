@@ -63,7 +63,7 @@ export function MobileBotGroupPeerRequestLine({ message }: { message: BotGroupMe
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const line = botGroupPeerLine(message)
-  const parts = peerLineText(t, marked(line)).split(MARK)
+  const parts = message.deliveryCommit ? [message.text] : peerLineText(t, marked(line)).split(MARK)
   const [before, first, between, second, after] = parts
   const Icon = line.kind === 'paused' ? Pause : CornerDownRight
   return (

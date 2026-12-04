@@ -30023,6 +30023,7 @@
       "groupMessageIdReused": "訊息識別碼已被使用。",
       "groupChangedBeforeSend": "群組已變更。傳送前請查看目前成員。",
       "groupEmptyBeforeSend": "所有機器人都已離開這個群組。傳送前請新增一個機器人。",
+      "groupRunUnverified": "繼續前請核對工作區。主機無法確認這次執行結果，已暫停後續寫入。",
       "groupRequestUnverifiable": "無法驗證排隊中的原始群組請求。",
       "groupTurnInactive": "這個群組請求或成員已不再有效。",
       "groupBotUnavailable": "這個機器人已暫停或無法使用。沒有改用其他機器人。",
@@ -30768,6 +30769,7 @@
     "toDo": "待辦"
   },
   "projectChats": {
+    "reviewCommit": "審查提交 {{sha}}",
     "applyChange": "套用到專案",
     "archiveChanges": "變更的檔案數：{{value}}",
     "archiveAhead": "領先基準的提交數：{{value}}",

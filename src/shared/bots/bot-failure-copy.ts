@@ -71,6 +71,8 @@ export const BOT_FAILURE_COPY = {
   groupMessageIdReused: 'Message identity was already used.',
   groupChangedBeforeSend: 'The group changed. Review the current members before sending.',
   groupEmptyBeforeSend: 'Every bot has left this group. Add a bot before sending.',
+  groupRunUnverified:
+    'Check the workspace before continuing. The host could not confirm the outcome and has paused further writes.',
   groupRequestUnverifiable: 'The original queued group request cannot be verified.',
   groupTurnInactive: 'This group request or member is no longer active.',
   groupBotUnavailable: 'This bot is paused or unavailable. No other bot was substituted.',

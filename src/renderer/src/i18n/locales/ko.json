@@ -30880,6 +30880,7 @@
       "groupMessageIdReused": "메시지 ID가 이미 사용되었습니다.",
       "groupChangedBeforeSend": "그룹이 바뀌었습니다. 보내기 전에 현재 멤버를 확인하세요.",
       "groupEmptyBeforeSend": "모든 봇이 이 그룹을 나갔습니다. 보내기 전에 봇을 추가하세요.",
+      "groupRunUnverified": "계속하기 전에 작업 공간을 확인하세요. 호스트가 실행 결과를 확인할 수 없어 추가 쓰기를 일시 중지했습니다.",
       "groupRequestUnverifiable": "대기열에 있던 원래 그룹 요청을 확인할 수 없습니다.",
       "groupTurnInactive": "이 그룹 요청이나 멤버는 더 이상 활성 상태가 아닙니다.",
       "groupBotUnavailable": "이 봇은 일시 중지되었거나 사용할 수 없습니다. 다른 봇으로 대체하지 않았습니다.",
@@ -31533,6 +31534,7 @@
     "toDo": "할 일"
   },
   "projectChats": {
+    "reviewCommit": "커밋 {{sha}} 검토",
     "applyChange": "프로젝트에 적용",
     "archiveChanges": "변경된 파일: {{value}}",
     "archiveAhead": "기준보다 앞선 커밋: {{value}}",

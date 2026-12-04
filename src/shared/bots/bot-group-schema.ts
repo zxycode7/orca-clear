@@ -129,6 +129,10 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     images: z.array(BotGroupMessageImageSchema).optional(),
     createdAt: z.number(),
     taskId: z.string().optional(),
+    deliveryCommit: z
+      .string()
+      .regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)
+      .optional(),
     requestFingerprint: z.string().optional(),
     parentOperationId: z.string().optional(),
     delegationDepth: z.number().int().nonnegative().optional(),

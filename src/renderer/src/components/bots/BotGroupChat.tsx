@@ -363,7 +363,7 @@ export function BotGroupChat({
                             onScrollMessageToTop={follow.scrollMessageToTop}
                           />
                         ) : (
-                          <BotGroupPeerRequestLine message={message} />
+                          <BotGroupPeerRequestLine message={message} group={group} />
                         )}
                         {message.turns.map(renderTurn)}
                         {message.remoteAsks?.map((ask) => (

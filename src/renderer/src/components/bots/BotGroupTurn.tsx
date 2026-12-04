@@ -248,19 +248,22 @@ export const BotGroupTurn = memo(function BotGroupTurn({
   }
   const waiting = !lifecycle && !rejection
   const membershipEnded = turn.revoked && lifecycle?.state !== 'completed'
+  const unverified = turn.failure?.code === 'groupRunUnverified'
   const pendingLabel = membershipEnded
     ? t('bots.groups.memberRemoved', 'Member removed')
-    : waiting
-      ? queued
-        ? t('components.native-chat.queuedMessages.queued', 'Queued')
-        : submission?.dispatchState === 'unknown'
-          ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
-          : submission?.handoverRecorded && !submission.handedOverAt
-            ? t('components.native-chat.queuedMessages.queued', 'Queued')
-            : t('bots.groups.starting', 'Starting…')
-      : rejection
-        ? t('bots.groups.notStarted', 'Not started')
-        : undefined
+    : unverified
+      ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
+      : waiting
+        ? queued
+          ? t('components.native-chat.queuedMessages.queued', 'Queued')
+          : submission?.dispatchState === 'unknown'
+            ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
+            : submission?.handoverRecorded && !submission.handedOverAt
+              ? t('components.native-chat.queuedMessages.queued', 'Queued')
+              : t('bots.groups.starting', 'Starting…')
+        : rejection
+          ? t('bots.groups.notStarted', 'Not started')
+          : undefined
   return (
     <BotGroupTranscriptOwner
       context={files}
@@ -286,7 +289,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
             onToggleExpanded={lifecycle ? () => setExpanded(!expanded) : undefined}
             actions={
               <>
-                {!turn.revoked && !rejection && (working || waiting) ? (
+                {!turn.revoked && (unverified || (!rejection && (working || waiting))) ? (
                   <Button
                     variant="ghost"
                     size="icon-xs"

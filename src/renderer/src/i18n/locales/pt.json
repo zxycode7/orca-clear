@@ -31032,6 +31032,7 @@
       "groupMessageIdReused": "A identidade da mensagem já foi usada.",
       "groupChangedBeforeSend": "O grupo mudou. Revise os membros atuais antes de enviar.",
       "groupEmptyBeforeSend": "Todos os bots saíram deste grupo. Adicione um bot antes de enviar.",
+      "groupRunUnverified": "Verifique o espaço de trabalho antes de continuar. O host não conseguiu confirmar o resultado e suspendeu novas gravações.",
       "groupRequestUnverifiable": "Não é possível verificar a solicitação de grupo original na fila.",
       "groupTurnInactive": "Esta solicitação de grupo ou este membro não está mais ativo.",
       "groupBotUnavailable": "Este bot está pausado ou indisponível. Nenhum outro bot foi colocado no lugar.",
@@ -32101,6 +32102,7 @@
     "toDo": "A fazer"
   },
   "projectChats": {
+    "reviewCommit": "Revisar o commit {{sha}}",
     "applyChange": "Aplicar ao projeto",
     "archiveChanges": "Arquivos alterados: {{value}}",
     "archiveAhead": "Commits à frente da base: {{value}}",

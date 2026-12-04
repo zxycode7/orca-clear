@@ -66,6 +66,7 @@ export function recordTurnError(
   error: unknown,
   uncertain = false
 ): void {
+  const reason = uncertain ? new BotFailureError('groupRunUnverified') : error
   const current = groups.store.message(messageId)
   if (current) {
     groups.store.update({
@@ -74,14 +75,8 @@ export function recordTurnError(
         item.operationId === operationId
           ? {
               ...item,
-              error: uncertain
-                ? 'The host could not verify the outcome. Further writes wait for reconciliation.'
-                : error instanceof Error
-                  ? error.message
-                  : String(error),
-              ...(!uncertain && error instanceof BotFailureError
-                ? { failure: error.data.botFailure }
-                : {})
+              error: reason instanceof Error ? reason.message : String(reason),
+              failure: reason instanceof BotFailureError ? reason.data.botFailure : undefined
             }
           : item
       )

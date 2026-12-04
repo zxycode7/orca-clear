@@ -30421,6 +30421,7 @@
       "groupMessageIdReused": "Die Nachrichtenkennung wurde bereits verwendet.",
       "groupChangedBeforeSend": "Die Gruppe hat sich geändert. Prüfe die aktuellen Mitglieder vor dem Senden.",
       "groupEmptyBeforeSend": "Alle Bots haben diese Gruppe verlassen. Füge vor dem Senden einen Bot hinzu.",
+      "groupRunUnverified": "Prüfe den Arbeitsbereich, bevor du fortfährst. Der Host konnte das Ergebnis nicht bestätigen und hat weitere Schreibvorgänge angehalten.",
       "groupRequestUnverifiable": "Die ursprüngliche Gruppenanfrage in der Warteschlange kann nicht überprüft werden.",
       "groupTurnInactive": "Diese Gruppenanfrage oder dieses Mitglied ist nicht mehr aktiv.",
       "groupBotUnavailable": "Dieser Bot ist pausiert oder nicht verfügbar. Es wurde kein anderer Bot eingesetzt.",
@@ -31173,6 +31174,7 @@
     "toDo": "Offen"
   },
   "projectChats": {
+    "reviewCommit": "Commit {{sha}} prüfen",
     "applyChange": "Auf Projekt anwenden",
     "archiveChanges": "Geänderte Dateien: {{value}}",
     "archiveAhead": "Commits vor der Basis: {{value}}",
