@@ -2,8 +2,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { randomUUID } = require('node:crypto')
-const { execFile } = require('node:child_process')
-const { promisify } = require('node:util')
+const { createRequire } = require('node:module')
 const { createInterface } = require('node:readline')
 
 if (!process.argv.includes('app-server')) {
@@ -105,15 +104,17 @@ async function handle({ id, method, params = {} }) {
   }
   if (delegated && !first) {
     const cli = fs.readFileSync(path.join(__dirname, 'cli-path'), 'utf8')
-    const { stdout } = await promisify(execFile)(
-      process.execPath,
-      [cli, 'bot', 'history', '--query', 'Prepare the windowless fixture plan.', '--json'],
-      {
-        env: { ...process.env, ...commandEnv.get(params.threadId) },
-        cwd: threads.get(params.threadId).cwd,
-        timeout: 15_000
-      }
-    )
+    const { runProcess } = createRequire(cli)('@orca/process-host')
+    const { code, stdout } = await runProcess({
+      program: process.execPath,
+      args: [cli, 'bot', 'history', '--query', 'Prepare the windowless fixture plan.', '--json'],
+      env: { ...process.env, ...commandEnv.get(params.threadId) },
+      cwd: threads.get(params.threadId).cwd,
+      timeoutMs: 15_000
+    })
+    if (code !== 0) {
+      throw new Error('The scoped history command failed.')
+    }
     if (
       !JSON.parse(stdout).result.entries.some(
         (entry) =>

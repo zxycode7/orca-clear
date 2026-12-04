@@ -1,3 +1,5 @@
+import type { BotGroupTurn } from '../../shared/bots/bot-group-schema'
+import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import {
@@ -90,11 +92,12 @@ export function ensureTaskRunWorkspace(
   groups: BotGroupRuntime,
   groupId: string,
   readOnly: boolean
-): Promise<string> {
+): Promise<Pick<BotTaskWorkspace, 'workspaceId' | 'path'>> {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const group = groups.store.get(groupId)
     if (group.taskWorkspace) {
-      return group.taskWorkspace.workspaceId
+      const { workspaceId, path } = group.taskWorkspace
+      return { workspaceId, path }
     }
     if (!group.projectId) {
       throw new Error('The task project is unavailable.')
@@ -103,7 +106,7 @@ export function ensureTaskRunWorkspace(
       const repo = await groups.runtime.showRepo(
         taskProjectSelector(group.projectId, group.projectHostId)
       )
-      return getRepoMainWorktreeId(repo)
+      return { workspaceId: getRepoMainWorktreeId(repo), path: repo.path }
     }
     const taskWorkspace = await provisionProjectTaskWorkspace(
       groups.runtime,
@@ -114,8 +117,31 @@ export function ensureTaskRunWorkspace(
     )
     groups.store.put({ ...group, taskWorkspace, revision: group.revision + 1 })
     groups.changed(groupId)
-    return taskWorkspace.workspaceId
+    return { workspaceId: taskWorkspace.workspaceId, path: taskWorkspace.path }
   })
+}
+
+export async function bindTaskRunWorkspace(
+  groups: BotGroupRuntime,
+  groupId: string,
+  turn: BotGroupTurn,
+  readOnly: boolean
+) {
+  if (turn.workspace) {
+    return turn.workspace
+  }
+  const workspace = await ensureTaskRunWorkspace(groups, groupId, readOnly)
+  const current = groups.store.operationMessage(turn.operationId)
+  if (!current || current.groupId !== groupId) {
+    throw new BotFailureError('groupRequestUnverifiable')
+  }
+  groups.store.update({
+    ...current,
+    turns: current.turns.map((item) =>
+      item.operationId === turn.operationId ? { ...item, workspace } : item
+    )
+  })
+  return workspace
 }
 
 async function allocateTaskWorkspace(

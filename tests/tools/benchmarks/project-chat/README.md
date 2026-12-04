@@ -34,3 +34,5 @@ Use `--size=3`, `--size=4` or `--size=5` for one load. Default runs all three lo
 - JSON contains raw frame intervals, long-animation-frame entries where supported, visible-progress and switch observations, and the measurement metadata. Display-backed IME/presentation acceptance and Windows validation require independent measurements.
 
 The replay disables background throttling for its isolated renderer on both builds, without showing the window. On windowless CI hosts frame scheduling can still be slower than on a display. Sampling waits for both frames from every input, including the last sample. Report that cadence alongside the software proxy before comparing it to a display-backed run.
+
+Each progress update records both the host call to Playwright's visibility observation and the time at which a MutationObserver first finds the text in the rendered room. Each tab switch records the whole action and the interval from the actual click event to a visible destination room. The event-based measurements exclude Playwright's actionability and polling waits. All are DOM timings.

@@ -114,6 +114,66 @@ async function openRoom(page, name) {
   await page.getByText(name, { exact: true }).first().click({ timeout: 20000 })
   return page.locator('[data-native-chat-root] [contenteditable=true]:visible').last()
 }
+// Record the DOM mutation itself. Playwright visibility waits can sample the next 1 Hz frame on a hidden runner.
+async function observeRoom(page, groupId, text) {
+  await page.evaluate(
+    ({ groupId, text }) => {
+      const root = document.body
+      const started = performance.now()
+      const observer = new MutationObserver(check)
+      let clickedAt
+      function capture() {
+        clickedAt ??= performance.now()
+      }
+      function check() {
+        const room = root.querySelector(`[data-bot-group="${CSS.escape(groupId)}"]`)
+        if (!room?.checkVisibility({ visibilityProperty: true })) {
+          return
+        }
+        if (text) {
+          const walk = document.createTreeWalker(room, NodeFilter.SHOW_TEXT)
+          let found = false
+          for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+            if (
+              node.nodeValue === text &&
+              node.parentElement?.checkVisibility({ visibilityProperty: true })
+            ) {
+              found = true
+              break
+            }
+          }
+          if (!found) {
+            return
+          }
+        } else if (clickedAt === undefined) {
+          return
+        }
+        window.__projectChatDomMs = performance.now() - (text ? started : clickedAt)
+        observer.disconnect()
+        root.removeEventListener('click', capture, true)
+      }
+      window.__projectChatDomMs = null
+      if (!text) {
+        root.addEventListener('click', capture, { capture: true, once: true })
+      }
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'data-bot-group']
+      })
+    },
+    { groupId, text }
+  )
+}
+async function observedRoomMs(page) {
+  const value = await page.evaluate(() => window.__projectChatDomMs)
+  if (typeof value !== 'number') {
+    throw new Error('The room became visible without a recorded DOM update.')
+  }
+  return value
+}
 async function launchWorkload(size) {
   const scratch = mkdtempSync(path.join(os.tmpdir(), 'orca-chat-replay-'))
   const session = createRestartSession(
@@ -242,10 +302,12 @@ async function launchWorkload(size) {
         writeFileSync(path.join(scratch, 'burst'), '')
       }
       const progress = []
+      const progressDom = []
       for (let i = 0; i < report.workload.samplesPerPhase; i++) {
         await cdp.send('Input.insertText', { text: '字' })
         if (i % 10 === 0) {
           const text = `回执 ${phase} ${i}`
+          await observeRoom(page, room.id, text)
           const start = performance.now()
           await send(page, room, text)
           await page
@@ -254,6 +316,7 @@ async function launchWorkload(size) {
             .last()
             .waitFor()
           progress.push(performance.now() - start)
+          progressDom.push(await observedRoomMs(page))
           await page
             .locator('[data-native-chat-root]')
             .getByText(text, { exact: true })
@@ -288,12 +351,17 @@ async function launchWorkload(size) {
       const switches = []
       for (let i = 0; i < 5; i++) {
         const before = await page.evaluate(() => window.__projectChatDirectoryReads)
+        await observeRoom(page, other.id)
         const start = performance.now()
         await (await openRoom(page, other.name)).waitFor()
         await page.locator(`[data-bot-group="${other.id}"]`).waitFor()
         const elapsedMs = performance.now() - start
         const after = await page.evaluate(() => window.__projectChatDirectoryReads)
-        switches.push({ elapsedMs, folderCatalogReads: after - before })
+        switches.push({
+          elapsedMs,
+          clickToDomMs: await observedRoomMs(page),
+          folderCatalogReads: after - before
+        })
         await (await openRoom(page, room.name)).waitFor()
         await page.locator(`[data-bot-group="${room.id}"]`).waitFor()
       }
@@ -302,6 +370,7 @@ async function launchWorkload(size) {
         heldPtys: handles.length,
         inputToTwoRafP95Ms: percentile95(data.inputToTwoRafMs),
         progressToDomMs: progress,
+        observedProgressToDomMs: progressDom,
         switches,
         switchToRoomDomP95Ms: percentile95(switches.map((sample) => sample.elapsedMs)),
         ...data

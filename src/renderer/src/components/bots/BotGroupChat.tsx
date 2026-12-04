@@ -111,14 +111,14 @@ export function BotGroupChat({
     setError
   )
   const group = data?.group ?? found
-  const fileContexts = useBotGroupFileContexts(bots, group, tabId)
-  const roomContext = (group && fileContexts.get(group.id)) ?? null
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
   const loaded = data?.messages ?? EMPTY_MESSAGES
   const timeline = useMemo(
     () => botGroupRoomTimeline(loaded, data?.replies),
     [loaded, data?.replies]
   )
+  const fileContexts = useBotGroupFileContexts(bots, group, tabId, timeline)
+  const roomContext = (group && fileContexts.get(group.id)) ?? null
   const readers = useMemo(
     () =>
       botGroupSessionReaders(
@@ -248,7 +248,13 @@ export function BotGroupChat({
       turn={turn}
       tabId={tabId}
       isVisible={isVisible}
-      files={fileContexts.get(turn.botId) ?? null}
+      files={
+        turn.workspace
+          ? (fileContexts.get(turn.workspace.workspaceId) ?? null)
+          : turn.memberSessionId
+            ? roomContext
+            : (fileContexts.get(turn.botId) ?? null)
+      }
       roomLinks={roomLinks}
       roomRows={rows}
       session={sessions.get(turn.sessionId)}

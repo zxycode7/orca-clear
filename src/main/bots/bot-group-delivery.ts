@@ -4,7 +4,7 @@ import {
   recordTurnError,
   settleFailedTaskAdmission
 } from './bot-group-turn-admission'
-import { ensureTaskRunWorkspace } from './bot-task-workspace'
+import { bindTaskRunWorkspace } from './bot-task-workspace'
 import {
   claimProjectTaskRun,
   nextPendingProjectTaskRun
@@ -198,9 +198,10 @@ export async function deliverTurn(
     const pending = turn.memberSessionId ? TaskRunContext.parse(JSON.parse(context)) : undefined
     if (pending && !host.deps.store.getConversation(turn.sessionId)) {
       const bot = requireGroupBots(groups, [turn.botId])[0]
-      const workspaceId = await ensureTaskRunWorkspace(
+      const workspace = await bindTaskRunWorkspace(
         groups,
         room.id,
+        turn,
         pending.profile.readOnly === true
       )
       beforeRun()
@@ -214,7 +215,7 @@ export async function deliverTurn(
         },
         {
           sessionId: turn.sessionId,
-          workspaceId,
+          workspaceId: workspace.workspaceId,
           background: true
         }
       )

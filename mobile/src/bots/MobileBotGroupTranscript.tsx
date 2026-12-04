@@ -73,10 +73,12 @@ export function MobileBotGroupTranscript({
     [attach]
   )
   const folderId = data?.group.folderWorkspaceId
+  const worktreeId =
+    data?.group.taskWorkspace?.workspaceId ?? (folderId && folderWorkspaceKey(folderId))
   const conversation = useMemo(() => ({ surfaceId: `group:${roomId}`, sessionId: null }), [roomId])
   const imageSource = useMemo(
-    () => (folderId ? { client, worktreeId: folderWorkspaceKey(folderId) } : undefined),
-    [client, folderId]
+    () => (worktreeId ? { client, worktreeId } : undefined),
+    [client, worktreeId]
   )
   // A loaded room with no messages yet: who is in it, its name, and their names, as an empty chat shows.
   if (data?.messages.length === 0) {

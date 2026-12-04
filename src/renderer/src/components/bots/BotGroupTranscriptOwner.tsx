@@ -1,7 +1,12 @@
 import { useMemo, type ReactNode } from 'react'
 import { useAppStore } from '@/store'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
+import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import {
+  botGroupRoomRowTurns,
+  type BotGroupRoomRow
+} from '../../../../shared/bots/bot-group-room-order'
 import { NativeChatTranscriptScope } from '../native-chat/native-chat-transcript-scope'
 import { createNativeChatFileLinkExistence } from '../native-chat/links/actions/native-chat-file-link-existence'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -21,41 +26,64 @@ type GroupFileContext = {
 import type { BotTaskWorkspace } from '../../../../shared/bots/bot-task-workspace'
 
 type FileOwner = { id: string; folderWorkspaceId: string }
+type RoomFileOwner = FileOwner & BotOnHost & { taskWorkspace?: BotTaskWorkspace }
+const noRows: readonly BotGroupRoomRow[] = []
 
-/** Keyed by owner id: each member bot's folder, and the room's own home for owner messages, all on
- *  the room's host. Paths resolve in the writer's folder; every open lands in the room's home, beside the chat. */
+/** Dispatched turns keep their working directory. Legacy bot files open beside the room's chat. */
 export function useBotGroupFileContexts(
   bots: readonly FileOwner[],
-  room: (FileOwner & BotOnHost & { taskWorkspace?: BotTaskWorkspace }) | undefined,
-  tabId: string
+  room: RoomFileOwner | undefined,
+  tabId: string,
+  timeline: readonly BotGroupRoomRow[] = noRows
 ) {
   const folders = useAppStore(selectFolderWorkspaces)
-  const cache = useMemo(() => new Map<string, GroupFileContext>(), [])
-  return useMemo(() => {
+  const project = useMemo(() => createGroupFileContextProjection(), [])
+  return useMemo(
+    () => project(bots, room, folders, tabId, timeline),
+    [project, bots, room, folders, tabId, timeline]
+  )
+}
+
+function createGroupFileContextProjection() {
+  const cache = new Map<string, GroupFileContext>()
+  return (
+    bots: readonly FileOwner[],
+    room: RoomFileOwner | undefined,
+    folders: readonly FolderWorkspace[],
+    tabId: string,
+    timeline: readonly BotGroupRoomRow[]
+  ) => {
     const result = new Map<string, GroupFileContext>()
-    const hostId = room?.hostId
-    const target = room ? botTarget(room) : null
+    if (!room) {
+      cache.clear()
+      return result
+    }
+    const hostId = room.hostId
+    const target = botTarget(room)
     const hostFolders = new Map(
       folders
         .filter((folder) => !folder.connectionId && getRepoExecutionHostId(folder) === hostId)
         .map((folder) => [folder.id, folder])
     )
-    const home = room && hostFolders.get(room.folderWorkspaceId)
-    for (const owner of home && target && room ? [...bots, room] : []) {
-      const folder = room?.taskWorkspace ? home : hostFolders.get(owner.folderWorkspaceId)
-      if (!home || !folder || !target) {
-        continue
+    const home = hostFolders.get(room.folderWorkspaceId)
+    const add = (
+      key: string,
+      worktreeId: string,
+      folderPath: string,
+      openId = worktreeId,
+      openPath = folderPath
+    ) => {
+      if (result.has(key)) {
+        return
       }
-      const worktreeId = room?.taskWorkspace?.workspaceId ?? folderWorkspaceKey(folder.id)
-      const folderPath = room?.taskWorkspace?.path ?? folder.folderPath
       const fileLinkContext: NativeChatFileLinkContext = {
-        worktreeId: room?.taskWorkspace?.workspaceId ?? folderWorkspaceKey(home.id),
-        worktreePath: room?.taskWorkspace?.path ?? home.folderPath,
+        worktreeId: openId,
+        worktreePath: openPath,
         runtimeEnvironmentId: runtimeTargetEnvironmentId(target),
         sourceTabId: tabId,
-        ...(folder.id === home.id ? {} : { pathBase: folder.folderPath })
+        ...(worktreeId === openId ? {} : { pathBase: folderPath })
       }
-      let context = cache.get(owner.id)
+      let context = cache.get(key)
       if (
         !context ||
         context.runtimeContext.target !== target ||
@@ -81,9 +109,35 @@ export function useBotGroupFileContexts(
             connectionId: null
           })
         }
-        cache.set(owner.id, context)
+        cache.set(key, context)
       }
-      result.set(owner.id, context)
+      result.set(key, context)
+    }
+    if (home) {
+      for (const owner of [...bots, room]) {
+        const folder = hostFolders.get(owner.folderWorkspaceId)
+        if (folder) {
+          add(
+            owner.id,
+            folderWorkspaceKey(folder.id),
+            folder.folderPath,
+            folderWorkspaceKey(home.id),
+            home.folderPath
+          )
+        }
+      }
+    }
+    const workspace = room.taskWorkspace
+    if (workspace) {
+      add(workspace.workspaceId, workspace.workspaceId, workspace.path)
+      result.set(room.id, result.get(workspace.workspaceId)!)
+    }
+    for (const row of timeline) {
+      for (const turn of botGroupRoomRowTurns(row)) {
+        if (turn.workspace) {
+          add(turn.workspace.workspaceId, turn.workspace.workspaceId, turn.workspace.path)
+        }
+      }
     }
     for (const id of cache.keys()) {
       if (!result.has(id)) {
@@ -91,7 +145,7 @@ export function useBotGroupFileContexts(
       }
     }
     return result
-  }, [bots, room, folders, tabId, cache])
+  }
 }
 
 export function BotGroupTranscriptOwner({

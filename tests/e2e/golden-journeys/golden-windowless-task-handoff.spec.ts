@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@stablyai/playwright-test'
 import { randomUUID } from 'node:crypto'
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -70,6 +70,7 @@ test('@golden finishes the next project assignment with no window or phone conne
         conversationKind: 'task',
         name: 'Windowless handoff',
         botIds: ids,
+        memberProfiles: [{ botId: ids[0], readOnly: true }],
         replyMode: { kind: 'bot', botId: ids[0] }
       })
     )
@@ -124,6 +125,20 @@ test('@golden finishes the next project assignment with no window or phone conne
         'Final handoff confirmed.'
       ])
     expect(await readFile(path.join(scratch, 'steps'), 'utf8')).toContain('builder-read-original')
+    const db = new DatabaseSync(dbFile, { readOnly: true })
+    try {
+      const turns = db
+        .prepare(`SELECT json_extract(t.value,'$.workspace.path') AS path
+        FROM bot_group_messages m,json_each(m.record,'$.turns') t WHERE group_id=? ORDER BY sequence`)
+        .all(group.id)
+      expect(turns).toHaveLength(3)
+      expect(await realpath(String(turns[0]?.path))).toBe(await realpath(project))
+      expect(turns[1]?.path).toEqual(expect.any(String))
+      expect(turns[1]?.path).not.toBe(turns[0]?.path)
+      expect(turns[2]?.path).toBe(turns[1]?.path)
+    } finally {
+      db.close()
+    }
   } finally {
     await writeFile(path.join(scratch, 'continue'), '')
     await session.dispose(app)

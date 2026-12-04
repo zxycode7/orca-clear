@@ -22,6 +22,7 @@ export function MobileBotGroupPost({
   row,
   client,
   bots,
+  taskWorkspaceId,
   sessions,
   onStop,
   onReply
@@ -29,6 +30,7 @@ export function MobileBotGroupPost({
   row: BotGroupRoomRow
   client: RpcClient
   bots: readonly PhoneBot[]
+  taskWorkspaceId?: string
   sessions: ReadonlyMap<string, MobileBotGroupSession>
   onStop: (botId: string) => void
   onReply: (botId: string) => void
@@ -68,6 +70,9 @@ export function MobileBotGroupPost({
           turn={turn}
           client={client}
           folderId={bots.find((bot) => bot.id === turn.botId)?.folderWorkspaceId}
+          taskWorkspaceId={
+            turn.workspace?.workspaceId ?? (turn.memberSessionId ? taskWorkspaceId : undefined)
+          }
           session={sessions.get(turn.sessionId)}
           onStop={() => onStop(turn.botId)}
           onReply={() => onReply(turn.botId)}

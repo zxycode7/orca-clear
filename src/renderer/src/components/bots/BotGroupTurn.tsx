@@ -221,7 +221,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
     roomLinks.rootRef
   )
   const openFile = useNativeChatExplicitFileOpener(files?.fileLinkContext ?? null)
-  // A member's file paths resolve in its own folder; web links open from the room's tab.
+  // File links use the turn's working directory. Web links open from the room's tab.
   const onLinkClick = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) =>
       (routeNativeChatHref(href).kind === 'file' ? openFileLink : roomLinks.onLinkClick)?.(
@@ -273,6 +273,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
         <section
           data-group-turn={turn.operationId}
           data-group-bot={turn.botId}
+          data-group-files={turn.workspace?.workspaceId ?? (turn.memberSessionId ? '' : turn.botId)}
           className="space-y-4"
           onKeyDown={(event) => closeNativeChatSubagentOnEscape(event, subagentKey)}
         >

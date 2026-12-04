@@ -250,6 +250,7 @@ export function MobileBotGroupRoom({
                 row={row}
                 client={client}
                 bots={bots}
+                taskWorkspaceId={group?.taskWorkspace?.workspaceId}
                 sessions={sessions}
                 onStop={(botId) => void stop(botId)}
                 onReply={(botId) =>

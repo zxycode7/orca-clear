@@ -67,7 +67,9 @@ jobs:
       - name: Verify paired and windowless handoff journeys
         env:
           SKIP_BUILD: '1'
-        run: pnpm test:e2e tests/e2e/golden-journeys/golden-project-task-chat.spec.ts tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts --project=electron-headless --workers=1
+        run: |
+          pnpm run ensure:electron-runtime
+          node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --project=electron-headless --workers=1 tests/e2e/golden-journeys/golden-project-task-chat.spec.ts tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts
 
       - uses: actions/upload-artifact@v7
         if: always()

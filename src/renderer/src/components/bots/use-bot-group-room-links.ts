@@ -17,18 +17,18 @@ export type BotGroupRoomLinks = {
   rootRef: RefObject<HTMLElement | null>
 }
 
-/** A member's file paths are relative to that bot's folder; everything else belongs to the room. */
+/** File links resolve against the workspace recorded on their turn. */
 export function useBotGroupLinkContextFor(
   fileContexts: ReadonlyMap<string, { fileLinkContext: NativeChatFileLinkContext }>,
   roomContext: NativeChatFileLinkContext | null
 ): NativeChatLinkContextResolver {
   return useCallback<NativeChatLinkContextResolver>(
     (href, link) => {
-      const botId =
+      const ownerId =
         routeNativeChatHref(href).kind === 'file'
-          ? link.closest('[data-group-bot]')?.getAttribute('data-group-bot')
+          ? link.closest('[data-group-files]')?.getAttribute('data-group-files')
           : null
-      return botId ? (fileContexts.get(botId)?.fileLinkContext ?? null) : roomContext
+      return ownerId ? (fileContexts.get(ownerId)?.fileLinkContext ?? null) : roomContext
     },
     [fileContexts, roomContext]
   )

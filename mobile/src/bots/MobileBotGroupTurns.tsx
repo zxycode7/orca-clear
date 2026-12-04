@@ -141,11 +141,13 @@ export function MobileBotGroupTurn({
   onStop,
   onReply,
   client,
-  folderId
+  folderId,
+  taskWorkspaceId
 }: {
   turn: BotGroupTurn
   client: RpcClient
   folderId?: string
+  taskWorkspaceId?: string
   session?: MobileBotGroupSession
   onStop: () => void
   onReply: () => void
@@ -180,9 +182,10 @@ export function MobileBotGroupTurn({
     () => ({ ...source, messageDetail: fullContent.detail }),
     [source, fullContent.detail]
   )
+  const worktreeId = taskWorkspaceId ?? (folderId && folderWorkspaceKey(folderId))
   const imageSource = useMemo(
-    () => (folderId ? { client, worktreeId: folderWorkspaceKey(folderId) } : undefined),
-    [client, folderId]
+    () => (worktreeId ? { client, worktreeId } : undefined),
+    [client, worktreeId]
   )
   const conversation = useMemo(
     () => ({ surfaceId: turn.operationId, sessionId: turn.sessionId }),
