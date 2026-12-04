@@ -1,0 +1,45 @@
+name: Project chat journeys
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tests/e2e/fixtures/project-chat-provider/**'
+      - 'tests/e2e/golden-journeys/golden-project-task-chat.spec.ts'
+      - 'tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts'
+      - 'tests/e2e/golden-journeys/project-chat-terminal-journey.ts'
+      - '.github/workflows/project-chat-journeys.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-chat-journeys-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journeys:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      VITE_EXPOSE_STORE: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: electron
+          cache-electron-package: 'true'
+      - run: pnpm run build:electron-vite
+      - name: Exercise project chat, pairing, handoff, Git review and terminal reconnection
+        shell: bash
+        env:
+          SKIP_BUILD: '1'
+        run: |
+          node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --project=electron-headless --workers=1 tests/e2e/golden-journeys/golden-project-task-chat.spec.ts tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts

@@ -133,7 +133,7 @@ function createRawDatabaseBackend(db: Database): BotGroupStoreBackend {
     bindBotGroupWorker: (dispatchId, operationId) =>
       bindBotGroupWorker.call(conn, dispatchId, operationId),
     getBotGroupWorkerOperation: (dispatchId) => getBotGroupWorkerOperation.call(conn, dispatchId),
-    listPendingBotGroupTurns: () => listPendingBotGroupTurns.call(conn),
+    listPendingBotGroupTurns: (projectOnly) => listPendingBotGroupTurns.call(conn, projectOnly),
     getBotGroupPendingContext: (operationId) => getBotGroupPendingContext.call(conn, operationId),
     markBotGroupOperationsDelivered: (operationIds) =>
       markBotGroupOperationsDelivered.call(conn, operationIds),
@@ -322,8 +322,8 @@ export class BotGroupStore {
   }
 
   /** Every turn, in any group, whose native admission is still owed. */
-  pending(): PendingGroupTurn[] {
-    return this.backend.listPendingBotGroupTurns()
+  pending(projectOnly = false): PendingGroupTurn[] {
+    return this.backend.listPendingBotGroupTurns(projectOnly)
   }
 
   pendingContext(operationId: string): string | null {

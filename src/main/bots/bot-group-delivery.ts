@@ -1,3 +1,4 @@
+import { getSystemPowerState } from '../power/system-power-lifecycle'
 import { createHash } from 'node:crypto'
 import {
   assertTurnActive,
@@ -178,7 +179,11 @@ export async function deliverTurn(
   run?: BotRunFields
 ): Promise<string | undefined> {
   const context = groups.store.pendingContext(turn.operationId)
-  if (context === null || groups.deliveries.has(turn.operationId)) {
+  if (
+    context === null ||
+    groups.deliveries.has(turn.operationId) ||
+    (turn.memberSessionId && getSystemPowerState() === 'suspended')
+  ) {
     return undefined
   }
   const ledger = turn.memberSessionId ? groups.runtime.getOrchestrationDb() : undefined
@@ -300,11 +305,11 @@ export function resumeNextProjectTaskRun(groups: BotGroupRuntime, groupId: strin
 
 /** At startup: a crash between reservation and native admission replays the same operation,
  *  never a fresh turn. */
-export function resumePendingGroupDeliveries(groups: BotGroupRuntime): void {
+export function resumePendingGroupDeliveries(groups: BotGroupRuntime, projectOnly = false): void {
   if (!groups.runtime.bots.enabled()) {
     return
   }
-  for (const { message, turn } of groups.store.pending()) {
+  for (const { message, turn } of groups.store.pending(projectOnly)) {
     void deliverTurn(groups, message, turn)
   }
 }

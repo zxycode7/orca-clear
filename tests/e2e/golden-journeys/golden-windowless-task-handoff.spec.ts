@@ -111,21 +111,35 @@ test('@golden finishes the next project assignment with no window or phone conne
         replyMode: { kind: 'bot', botId: ids[0] }
       })
     )
+    const dbFile = path.join(
+      await app.evaluate(({ app }) => app.getPath('userData')),
+      'orchestration.db'
+    )
+    await app.evaluate(({ powerMonitor }) => {
+      powerMonitor.emit('suspend')
+    })
     await rpc(page, 'bots.groups.send', {
       groupId: group.id,
       revision: group.revision,
       messageId: randomUUID(),
       text: 'Prepare the windowless fixture plan.'
     })
+    const held = new DatabaseSync(dbFile, { readOnly: true })
+    try {
+      expect(
+        held.prepare('SELECT state FROM project_task_runs WHERE group_id=?').all(group.id)
+      ).toEqual([{ state: 'pending' }])
+    } finally {
+      held.close()
+    }
+    await app.evaluate(({ powerMonitor }) => {
+      powerMonitor.emit('resume')
+    })
     await expect
       .poll(() => readFile(path.join(scratch, 'steps'), 'utf8').catch(() => ''), {
         timeout: 30_000
       })
       .toContain('planner-started')
-    const dbFile = path.join(
-      await app.evaluate(({ app }) => app.getPath('userData')),
-      'orchestration.db'
-    )
     await app.evaluate(({ BrowserWindow }) => {
       const windows = BrowserWindow.getAllWindows()
       if (windows.some((window) => window.isVisible() || window.isFocused())) {

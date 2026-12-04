@@ -257,7 +257,7 @@ export class BotGroupRuntime {
   ) => readBotGroup(this, groupId, beforeSequence, threadId, replyRefresh)
   stop = (groupId: string, botId?: string, threadId?: string) =>
     stopBotGroup(this, groupId, botId, threadId)
-  resumePending = () => resumePendingGroupDeliveries(this)
+  resumePending = (projectOnly = false) => resumePendingGroupDeliveries(this, projectOnly)
   assertQueuedMessageAllowed = (sessionId: string, operationId: string) =>
     assertGroupQueuedMessageAllowed(this, sessionId, operationId)
   peerScope = (sessionId: string, targetBotId: string, rootItemId: string | null) =>

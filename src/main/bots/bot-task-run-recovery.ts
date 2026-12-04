@@ -14,11 +14,23 @@ import { resumeNextProjectTaskRun } from './bot-group-delivery'
 import { recordTurnError } from './bot-group-turn-admission'
 import { isHostShuttingDown } from '../startup/quit/host-shutdown-state'
 
-/** A lost completion notification is recovered from its journal; a missing process alone proves no outcome. */
-export async function reconcileProjectTaskRuns(
+const recoveries = new WeakMap<BotGroupRuntime, Promise<void>>()
+
+export function reconcileProjectTaskRuns(
   groups: BotGroupRuntime,
   isCurrent: () => boolean
 ): Promise<void> {
+  const active = recoveries.get(groups)
+  if (active) {
+    return active
+  }
+  const next = reconcileRuns(groups, isCurrent).finally(() => recoveries.delete(groups))
+  recoveries.set(groups, next)
+  return next
+}
+
+/** A lost completion notification is recovered from its journal; a missing process alone proves no outcome. */
+async function reconcileRuns(groups: BotGroupRuntime, isCurrent: () => boolean): Promise<void> {
   const db = groups.runtime.getOrchestrationDb()
   if (isCurrent() && !isHostShuttingDown()) {
     // Reconciliation itself may admit new work; only inspect runs that predate this recovery.

@@ -1,6 +1,7 @@
 import { announceAgentCliUpdatesFinished } from '../agent-cli-update/agent-cli-update-events'
 import type { AgentMessageSource } from '../../shared/agent-session/journal/agent-session-message-source'
 import { chatMailPlace } from '../external-conversations/external-conversation-links'
+import { watchProjectTaskWake } from '../bots/bot-task-power-resume'
 import * as botGroups from '../bots/bot-group-runtime'
 import * as botGroupRemote from '../bots/bot-group-remote-answers'
 import { chatReplyFollowUp } from './rpc/methods/orchestration/messaging/reply-follow-up'
@@ -295,6 +296,7 @@ class OrcaRuntimeService extends OrcaRuntimeWithRelayHostNotices {
     const isCurrent = () => this._orchestrationDb === db
     startRestoredWorkerMailLazy(this, db, isCurrent)
     botGroups.startBotGroupsSoon(this, isCurrent)
+    watchProjectTaskWake(this, db, isCurrent)
     this.startQuestionReconciler(db, (taker, ids, chat) =>
       notifyAgentQuestionLazy(this, taker, ids, chat)
     )

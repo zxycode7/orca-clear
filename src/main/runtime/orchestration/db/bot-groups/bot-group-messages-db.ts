@@ -223,10 +223,14 @@ export function getBotGroupWorkerOperation(
   return row ? String(row.operation_id) : null
 }
 
-export function listPendingBotGroupTurns(this: OrchestrationDbConnection): PendingGroupTurn[] {
+export function listPendingBotGroupTurns(
+  this: OrchestrationDbConnection,
+  projectOnly = false
+): PendingGroupTurn[] {
+  const projects = 'SELECT operation_id FROM project_chat_pending'
   return this.db
     .prepare(
-      'SELECT operation_id FROM bot_group_pending UNION ALL SELECT operation_id FROM project_chat_pending'
+      projectOnly ? projects : `SELECT operation_id FROM bot_group_pending UNION ALL ${projects}`
     )
     .all()
     .flatMap((row) => {
