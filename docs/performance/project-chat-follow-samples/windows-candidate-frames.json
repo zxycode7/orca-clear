@@ -1,0 +1,279 @@
+{
+  "revision": "2f9ab556ae1fbca24670eae01abf128c0a76d1aa",
+  "harnessSha256": "a8dcaac8762cfed50251f34262dc0ed32ca8c4cf55943568258c06e55dcc8c67",
+  "mode": "project",
+  "os": "win32",
+  "release": "10.0.20348",
+  "cpu": "AMD EPYC 7763 64-Core Processor                ",
+  "memoryBytes": 17174360064,
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "foregroundFrameSwitches": true,
+  "workload": {
+    "basePosts": 24,
+    "samplesPerPhase": 40,
+    "charactersPerSample": 1,
+    "intervalMs": 100,
+    "linesPerTerminal": 40,
+    "payloadAsciiBytesPerLine": 984,
+    "parallelModels": 0,
+    "visibleTerminalPanels": 0
+  },
+  "measurement": "Hidden Electron. Input dispatch to the next two renderer animation frames is a software proxy. Display presentation, physical IME, and model tokens are unmeasured.",
+  "runs": [
+    {
+      "postProfile": {
+        "times": {
+          "event": 6.5,
+          "microtask": 12,
+          "textInDom": 12,
+          "visible": 13.899999999906868,
+          "messageChannel": 14.299999999813735,
+          "timer": 14.299999999813735
+        },
+        "topSelfMs": [
+          ["(program)  0:0", 1034.743],
+          ["(idle)  0:0", 5.5249999999999995],
+          ["zw NativeChatStructuredQuestionCard-C2y1XGdv.js 20:9089", 3.4699999999999998],
+          ["elementText  5306:21", 2.722],
+          ["n client-BvyHaeVe.js 2:11647", 2.306],
+          ["get nodeName  0:0", 2.299],
+          ["Wz repo-removal-BsKlzR7O.js 38:5794", 2.075],
+          ["Fd client-BvyHaeVe.js 12:7811", 2.034],
+          ["r CommentMarkdown-C6mgOPoS.js 35:4206", 2.022],
+          ["p use-translate-C6mfXbGG.js 1:728", 2.021],
+          ["t CommentMarkdown-C6mgOPoS.js 5:72855", 2.021],
+          ["Rn CommentMarkdown-C6mgOPoS.js 5:30761", 2.009],
+          ["tn use-reduce-visual-effects-CLXdRNg3.js 1:37964", 2.006],
+          ["useState client-BvyHaeVe.js 11:61738", 1.999],
+          ["(anonymous) portal-container-context-CBC6XRQ0.js 1:2603", 1.996],
+          ["r use-translate-C6mfXbGG.js 1:248", 1.991],
+          ["(anonymous) core.esm-C5RkheSC.js 5:25983", 1.99],
+          ["aa client-BvyHaeVe.js 11:33912", 1.983],
+          ["r CommentMarkdown-C6mgOPoS.js 17:2045", 1.948],
+          ["t CommentMarkdown-C6mgOPoS.js 5:69844", 1.648]
+        ],
+        "sampledScrollSites": []
+      },
+      "appliedFrameSwitches": [
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--disable-background-timer-throttling"
+      ],
+      "members": 3,
+      "terminalsPerMember": 3,
+      "recoveredOutputs": [true, true, true, true, true, true, true, true, true],
+      "windows": [
+        {
+          "visible": false,
+          "focused": false,
+          "backgroundThrottling": false
+        }
+      ],
+      "finalWindows": [
+        {
+          "visible": false,
+          "focused": false
+        }
+      ],
+      "samples": [
+        {
+          "phase": "idle",
+          "reading": {
+            "wheelToScrollMs": 1,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "tailFollow": {
+            "beforeGapPx": 0,
+            "afterGapPx": 0,
+            "growthPx": 112
+          },
+          "composition": null,
+          "heldPtys": 9,
+          "rendererThrottling": [false],
+          "inputToTwoRafP95Ms": 1937.5,
+          "progressToDomMs": [
+            51.29699999999866, 101.30589999999938, 40.497299999999086, 41.4307000000008
+          ],
+          "observedProgressToDomMs": [8.900000000139698, 10.699999999953434, 9, 7.600000000093132],
+          "progressStages": [
+            {
+              "sendAt": 1.4000000001396984,
+              "ackAt": 9.600000000093132,
+              "notifiedAt": null,
+              "postedAt": 3.1000000000931323
+            },
+            {
+              "sendAt": 1.3000000000465661,
+              "ackAt": 11.800000000046566,
+              "notifiedAt": null,
+              "postedAt": 2.699999999953434
+            },
+            {
+              "sendAt": 1.8000000000465661,
+              "ackAt": 9.5,
+              "notifiedAt": null,
+              "postedAt": 3.800000000046566
+            },
+            {
+              "sendAt": 1.4000000001396984,
+              "ackAt": 8.300000000046566,
+              "notifiedAt": null,
+              "postedAt": 2.699999999953434
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2204.0708000000013,
+              "clickToDomMs": 80.39999999990687,
+              "folderCatalogReads": 1
+            },
+            {
+              "elapsedMs": 1952.814099999996,
+              "clickToDomMs": 41.60000000009313,
+              "folderCatalogReads": 0
+            },
+            {
+              "elapsedMs": 1955.7603999999992,
+              "clickToDomMs": 40.300000000046566,
+              "folderCatalogReads": 0
+            },
+            {
+              "elapsedMs": 1973.5569000000032,
+              "clickToDomMs": 40.89999999990687,
+              "folderCatalogReads": 0
+            },
+            {
+              "elapsedMs": 1901.1744000000035,
+              "clickToDomMs": 43.60000000009313,
+              "folderCatalogReads": 0
+            }
+          ],
+          "switchToRoomDomP95Ms": 2204.0708000000013,
+          "inputToTwoRafMs": [
+            1959.8999999999069, 1886.8999999999069, 1779.3999999999069, 1671.2999999998137,
+            1568.1000000000931, 1463.1000000000931, 1358.6000000000931, 1254.5, 1149.6000000000931,
+            1045.2000000001863, 1937.5, 1891.2999999998137, 1785.6999999999534, 1680.6999999999534,
+            1576.0999999998603, 1470.0999999998603, 1352.8999999999069, 1239.7999999998137,
+            1135.1999999999534, 1030.7999999998137, 1925.4000000001397, 1891, 1789.3000000000466,
+            1685.4000000001397, 1581.2000000001863, 1476.6000000000931, 1372.6000000000931,
+            1268.1000000000931, 1163.8000000000466, 1058.8000000000466, 1952.5, 1878,
+            1773.1000000000931, 1668.6000000000931, 1564.4000000001397, 1459.5, 1349.3000000000466,
+            1228.1999999999534, 1123.6000000000931, 1020
+          ],
+          "frameIntervalsMs": [
+            999.8999999999996, 1000, 1000.0999999999985, 999.9000000000015, 1000, 1000,
+            1000.0999999999985, 1000, 999.9000000000015, 1000.0999999999985, 1000, 1000, 1000, 1000,
+            1000, 1000, 999.9000000000015, 1000.0999999999985, 1000, 999.9000000000015
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1342312448,
+          "managedTotalBytes": 2679496704,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 2
+        },
+        {
+          "phase": "burst",
+          "reading": {
+            "wheelToScrollMs": 0.5,
+            "scrolledPx": 360,
+            "shiftAfterPostPx": 0
+          },
+          "tailFollow": {
+            "beforeGapPx": 0,
+            "afterGapPx": 0,
+            "growthPx": 112
+          },
+          "composition": {
+            "draftPreserved": true,
+            "noPost": true
+          },
+          "heldPtys": 9,
+          "rendererThrottling": [false],
+          "inputToTwoRafP95Ms": 1929.5,
+          "progressToDomMs": [
+            44.95239999999467, 44.55030000000261, 37.92519999999786, 48.084699999992154
+          ],
+          "observedProgressToDomMs": [8.699999999953434, 8.699999999953434, 7.899999999906868, 10],
+          "progressStages": [
+            {
+              "sendAt": 1.2999999998137355,
+              "ackAt": 9.199999999953434,
+              "notifiedAt": null,
+              "postedAt": 2.5
+            },
+            {
+              "sendAt": 1.3000000000465661,
+              "ackAt": 9.399999999906868,
+              "notifiedAt": null,
+              "postedAt": 2.6000000000931323
+            },
+            {
+              "sendAt": 1.1999999999534339,
+              "ackAt": 8.300000000046566,
+              "notifiedAt": null,
+              "postedAt": 2.5999999998603016
+            },
+            {
+              "sendAt": 1.5,
+              "ackAt": 10.800000000046566,
+              "notifiedAt": null,
+              "postedAt": 3.7000000001862645
+            }
+          ],
+          "switches": [
+            {
+              "elapsedMs": 2092.0973999999987,
+              "clickToDomMs": 42.60000000009313,
+              "folderCatalogReads": 0
+            },
+            {
+              "elapsedMs": 1899.213899999988,
+              "clickToDomMs": 41.199999999953434,
+              "folderCatalogReads": 0
+            },
+            {
+              "elapsedMs": 1952.1836999999941,
+              "clickToDomMs": 39.10000000009313,
+              "folderCatalogReads": 0
+            },
+            {
+              "elapsedMs": 1965.7163,
+              "clickToDomMs": 41,
+              "folderCatalogReads": 0
+            },
+            {
+              "elapsedMs": 1975.3644000000058,
+              "clickToDomMs": 36.9000000001397,
+              "folderCatalogReads": 0
+            }
+          ],
+          "switchToRoomDomP95Ms": 2092.0973999999987,
+          "inputToTwoRafMs": [
+            1817, 1891.8000000000466, 1789.5999999998603, 1685.5999999998603, 1556.7999999998137,
+            1452.1999999999534, 1348, 1243.5999999998603, 1140.1999999999534, 1036.5999999998603,
+            1929.5, 1891.4000000001397, 1787.9000000001397, 1684.4000000001397, 1580.6000000000931,
+            1475.5, 1371, 1267, 1162.6000000000931, 1058.5, 1951.8000000000466, 1890.4000000001397,
+            1784, 1678.8000000000466, 1574.6999999999534, 1471.5, 1369.2999999998137,
+            1264.6999999999534, 1160.2999999998137, 1056.0999999998603, 1950.3000000000466,
+            1891.1999999999534, 1787.8000000000466, 1684.1999999999534, 1580, 1476.3000000000466,
+            1372.6000000000931, 1268.6000000000931, 1164.6999999999534, 1061.6000000000931
+          ],
+          "frameIntervalsMs": [
+            1000, 1000, 999.8999999999942, 1000, 1000.1000000000058, 1000, 1000, 999.8999999999942,
+            1000, 1000.1000000000058, 1000, 999.8999999999942, 1000.1000000000058, 1000,
+            999.8999999999942, 1000, 1000.1000000000058, 999.8999999999942, 1000.1000000000058, 1000
+          ],
+          "longAnimationFramesMs": [],
+          "electronAppBytes": 1070276608,
+          "managedTotalBytes": 2378911744,
+          "processMemoryMetric": "working-set",
+          "memorySampleAgeMs": 1
+        }
+      ]
+    }
+  ]
+}

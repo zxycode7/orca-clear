@@ -57,7 +57,11 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 
 - [独立服务进程接手](../../../tests/e2e/golden-journeys/golden-standalone-project-host.spec.ts)在独立配置目录用 `ORCA_SERVE_RUNTIME=electron` 运行正式 `orca serve`，通过配对协议接单。客户端断开全部请求连接后，服务进程使用自己持有的 Provider 配置、项目工作树和 SQLite 完成三次交接。客户端重新连接后查到同一个 Git 交付回执。此场景在同一台机器的隔离进程和回环网络上执行。
 
-- [最终软件回放](../../../docs/performance/project-chat-release.md)保存原版与候选在 Windows Server 2022、macOS 15 虚拟机及本机 M3 Pro 上的六档原始数据。归属到应用的进程内存、输入至两帧、点击切群、长帧、滚动位置、中文组词和终端结束标记均有逐档记录。macOS 的群进展达到预定软件预算；Windows 隐藏运行机未达到，仍作为发布缺口。
+- [最终软件回放](../../../docs/performance/project-chat-release.md)保存原版与候选在 Windows Server 2022、macOS 15 虚拟机及本机 M3 Pro 上的六档原始数据。归属到应用的进程内存、输入至两帧、点击切群、长帧、滚动位置、中文组词和终端结束标记均有逐档记录。调整项目群滚动跟随后，三台执行机各自的六档群进展均达到预定软件预算。Windows 25 个终端突发时的切群尾延迟仍高于原版，逐项差值保留在报告中。
 - 移动端 Web 应用构建与校验通过，打包 20 条路由。手机端交流还通过所有者配对协议及移动端类型检查验证。物理手机操作与推送到实机未纳入这次测量。
 
 - 从成员详情接回真实 PTY 后，所有者停止整个任务，主机返回该 dispatch 的停止回执。即使发起它的 Bot 已经结束，终端仍在停止范围内。[SQLite 停止边界](../../../src/main/runtime/orchestration/db/bot-groups/project-task-worker-stops.test.ts)验证群、话题、成员和新的根消息互不误停，重开数据库后保留原请求 ID。
+
+## 尚待真实设备验收
+
+OpenSpec 保留 1.4、5.7 和 8.3。双端已有原版与候选的软件基线；可见显示器上的实际按键至上屏、原生输入法候选窗和多次采样仍待实机确认。本机唤醒恢复与常开服务进程已分别验证，真实合盖的客户端与物理独立执行主机仍需组合验证。正式发布和默认入口切换继续使用这些验收条件。
