@@ -118,10 +118,11 @@ test('@golden finishes the next project assignment with no window or phone conne
     await app.evaluate(({ powerMonitor }) => {
       powerMonitor.emit('suspend')
     })
+    const originalId = randomUUID()
     await rpc(page, 'bots.groups.send', {
       groupId: group.id,
       revision: group.revision,
-      messageId: randomUUID(),
+      messageId: originalId,
       text: 'Prepare the windowless fixture plan.'
     })
     const held = new DatabaseSync(dbFile, { readOnly: true })
@@ -183,7 +184,7 @@ test('@golden finishes the next project assignment with no window or phone conne
       )
       .toEqual([
         '@Builder Execute the windowless fixture plan.',
-        'Windowless delivery finished.',
+        `Windowless delivery finished. [Original request](#orca-message-${originalId})`,
         'Final handoff confirmed.'
       ])
     expect(await readFile(path.join(scratch, 'steps'), 'utf8')).toContain('builder-read-original')
@@ -220,6 +221,14 @@ test('@golden finishes the next project assignment with no window or phone conne
     const chats = restored.page.getByRole('region', { name: 'Project chats' })
     await chats.getByText('Windowless handoff', { exact: true }).first().click()
     const room = restored.page.locator('[data-bot-group]:visible')
+    await room.getByRole('link', { name: 'Original request' }).click()
+    await expect(
+      restored.page
+        .getByRole('dialog')
+        .getByRole('article')
+        .filter({ hasText: 'Prepare the windowless fixture plan.' })
+    ).toBeVisible()
+    await restored.page.keyboard.press('Escape')
     await room.getByRole('button', { name: `Review commit ${commit.slice(0, 12)}` }).click()
     await expect(
       restored.page

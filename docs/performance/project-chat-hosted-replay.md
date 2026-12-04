@@ -1,6 +1,6 @@
 # Windows 与 macOS 同机回放
 
-同一个驱动在每台执行机先运行原 Orca `6ad02585`，再运行项目群版本 `d482c31c`。Windows Server 2022 使用 AMD EPYC 7763 和 16 GiB 内存；macOS 15.6 使用 Apple M1 虚拟机和 8 GiB 内存。两端均为 1280 × 900 隐藏窗口。每个条件采集 40 次中文字符输入、4 次进展和 5 次切群。前台绘制终端数及真实模型并发数均为零。[工作流与验收日志](https://github.com/zxycode7/orca-clear/actions/runs/47234293640)
+同一个驱动在每台执行机先运行原 Orca `6ad02585`，再运行项目群版本 `d482c31c`。Windows Server 2022 使用 AMD EPYC 7763 和 16 GiB 内存；macOS 15（Darwin 24.6.0）使用 Apple M1 虚拟机和 8 GiB 内存。两端均为 1280 × 900 隐藏窗口。每个条件采集 40 次中文字符输入、4 次进展和 5 次切群。前台绘制终端数及真实模型并发数均为零。[工作流与验收日志](https://github.com/zxycode7/orca-clear/actions/runs/47234293640)
 
 表中数值按原版 → 项目群排列。进展从触发主机请求前计至消息进入可见 DOM，切群从实际点击事件计至目标群进入可见 DOM。5 次切群的经验 P95 即最大值。长帧取 Chromium Long Animation Frames API 的超 50 ms 样本。RSS 为 Electron 自报的应用进程采样。
 

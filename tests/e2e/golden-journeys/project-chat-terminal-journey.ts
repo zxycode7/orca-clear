@@ -11,8 +11,29 @@ export async function verifyProjectChatTerminal(page: Page, groupId: string, scr
   await reopen()
   const room = page.locator('[data-bot-group]:visible')
   const composer = room.locator('[contenteditable=true]:visible').last()
+  await composer.fill('@Builder Report a blocked format check.')
+  await composer.press('Enter')
+  await expect(room.getByRole('button', { name: /Builder, Failed/ })).toBeVisible()
+  await room
+    .locator('details')
+    .filter({ hasText: 'The order file is missing.' })
+    .locator('summary')
+    .click()
+  await expect(
+    room.locator('details[open] pre').filter({ hasText: 'The order file is missing.' })
+  ).toBeVisible()
+  await room
+    .locator('details[open]')
+    .filter({ hasText: 'The order file is missing.' })
+    .locator('summary')
+    .click()
   await composer.fill('@Builder Open a terminal for format checks.')
   await composer.press('Enter')
+  await expect(
+    room.getByText('Which output format should I check?', { exact: true }).last()
+  ).toBeVisible()
+  await room.getByText('CSV', { exact: true }).last().click()
+  await room.getByRole('button', { name: 'Allow', exact: true }).last().click()
   await expect(
     room.getByText('The format-check terminal has been created.', { exact: true }).last()
   ).toBeVisible({ timeout: 45_000 })

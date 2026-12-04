@@ -29641,6 +29641,7 @@
       "repliesValue": "返信: {{value0}}",
       "repliesPrefix": "返信:",
       "whoAnswers": "メッセージに応答するボット",
+      "peerAssigned": "{{from}} が {{to}} にタスクを依頼しました",
       "peerAsked": "{{from}} が {{to}} に質問しました",
       "peerTold": "{{from}} が {{to}} に伝えました",
       "peerFollowedUp": "{{bot}} がフォローアップしました",
@@ -30766,6 +30767,7 @@
     "toDo": "要対応"
   },
   "projectChats": {
+    "hostOffline": "{{host}} はオフラインです。再接続すると送信できます。",
     "reviewCommit": "コミット {{sha}} を確認",
     "applyChange": "プロジェクトに適用",
     "archiveChanges": "変更ファイル数：{{value}}",

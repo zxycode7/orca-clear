@@ -128,6 +128,7 @@ export function BotGroupPanelHeader({
         <span className="hidden @max-[284px]:inline">{idle.short}</span>
       </>
     )
+  const showItemStatus = !group.projectId || !!next || needsYou > 0 || working > 0
   const fullLine =
     needsYou > 0 && working > 0
       ? `${needs} · ${workingText}`
@@ -180,10 +181,16 @@ export function BotGroupPanelHeader({
       </DropdownMenu>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold leading-5">{group.name}</div>
-        <BotPanelHostLine hostId={group.hostId} offline={offline} title={fullLine}>
+        <BotPanelHostLine
+          hostId={group.hostId}
+          offline={offline}
+          title={showItemStatus ? fullLine : undefined}
+        >
           {(compact) =>
             members.length > 0
-              ? line(compact)
+              ? showItemStatus
+                ? line(compact)
+                : null
               : t('bots.groups.panel.noMembers', 'No bots in this group')
           }
         </BotPanelHostLine>

@@ -18,6 +18,8 @@ import { useThemedStyles } from '../theme/themed-styles'
 // No default: a new peer-line kind must fail the typecheck instead of rendering the wrong text.
 function peerLineText(t: Translate, line: BotGroupPeerLine): string {
   switch (line.kind) {
+    case 'assigned':
+      return t('bots.groups.peerAssigned', '{{from}} assigned this to {{to}}', line)
     case 'asked':
       return t('bots.groups.peerAsked', '{{from}} asked {{to}}', line)
     case 'told':
@@ -44,6 +46,7 @@ const MARK = '\u0001'
 function marked(line: BotGroupPeerLine): BotGroupPeerLine {
   const mark = (name: string) => `${MARK}${name}${MARK}`
   switch (line.kind) {
+    case 'assigned':
     case 'asked':
     case 'told':
       return { ...line, from: mark(line.from), to: mark(line.to) }

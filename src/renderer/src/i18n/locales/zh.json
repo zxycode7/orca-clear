@@ -29596,6 +29596,7 @@
       "repliesValue": "回复：{{value0}}",
       "repliesPrefix": "回复：",
       "whoAnswers": "谁来回复你的消息",
+      "peerAssigned": "{{from}} 已将任务委派给 {{to}}",
       "peerAsked": "{{from}} 向 {{to}} 提问",
       "peerTold": "{{from}} 通知了 {{to}}",
       "peerFollowedUp": "{{bot}} 跟进了",
@@ -31230,6 +31231,7 @@
     "toDo": "待办"
   },
   "projectChats": {
+    "hostOffline": "{{host}}已离线，重连后可发送。",
     "reviewCommit": "审查提交 {{sha}}",
     "applyChange": "应用到项目",
     "archiveChanges": "更改的文件数：{{value}}",

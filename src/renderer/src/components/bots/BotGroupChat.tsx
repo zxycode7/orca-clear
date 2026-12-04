@@ -1,3 +1,4 @@
+import { useBotHostOffline } from '@/lib/bot-host-views'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
 import { BotGroupTranscriptOwner, useBotGroupFileContexts } from './BotGroupTranscriptOwner'
@@ -31,6 +32,7 @@ import { NativeChatTranscriptViewport } from '../native-chat/NativeChatTranscrip
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../native-chat/NativeChatSurface'
 import {
+  botGroupTurnFileOwner,
   useProjectChatCitationLink,
   useBotGroupLinkContextFor,
   type BotGroupRoomLinks
@@ -111,6 +113,7 @@ export function BotGroupChat({
     setError
   )
   const group = data?.group ?? found
+  const offline = useBotHostOffline(group?.hostId ?? 'local')
   useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
   const loaded = data?.messages ?? EMPTY_MESSAGES
   const timeline = useMemo(
@@ -248,13 +251,7 @@ export function BotGroupChat({
       turn={turn}
       tabId={tabId}
       isVisible={isVisible}
-      files={
-        turn.workspace
-          ? (fileContexts.get(turn.workspace.workspaceId) ?? null)
-          : turn.memberSessionId
-            ? roomContext
-            : (fileContexts.get(turn.botId) ?? null)
-      }
+      files={fileContexts.get(botGroupTurnFileOwner(turn, group?.id)) ?? null}
       roomLinks={roomLinks}
       roomRows={rows}
       session={sessions.get(turn.sessionId)}
@@ -283,6 +280,7 @@ export function BotGroupChat({
           <ProjectChatHeader
             key={group.id}
             group={group}
+            offline={offline}
             onChange={(next) => apply({ kind: 'group', group: next })}
           />
         )}
@@ -395,7 +393,7 @@ export function BotGroupChat({
             structuredTransport={transport}
             room={room}
             isWorking={working}
-            canSend={Boolean(group)}
+            canSend={Boolean(group) && !offline}
             onStop={() => stop()}
             notices={error ? [{ key: 'bot-group-error', kind: 'error', text: error }] : []}
           />

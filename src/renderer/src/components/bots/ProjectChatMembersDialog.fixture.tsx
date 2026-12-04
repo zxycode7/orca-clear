@@ -33,3 +33,17 @@ export const projectTask = defineFixture({
     </div>
   )
 })
+
+export const createTask = defineFixture({
+  width: 680,
+  setup: () => stubBots(bots),
+  render: () => (
+    <div className="min-h-[600px]">
+      <ProjectChatMembersDialog
+        project={{ id: 'orders', hostId: 'local', name: 'Orders' }}
+        kind="task"
+        onClose={() => {}}
+      />
+    </div>
+  )
+})

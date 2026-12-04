@@ -20,21 +20,23 @@ export function BotGroupPeerRequestLine({
   const line = botGroupPeerLine(message)
   return (
     <p data-group-peer-request className="text-center text-xs text-chat-foreground-faint">
-      {line.kind === 'asked'
-        ? t('bots.groups.peerAsked', '{{from}} asked {{to}}', line)
-        : line.kind === 'told'
-          ? t('bots.groups.peerTold', '{{from}} told {{to}}', line)
-          : line.kind === 'read'
-            ? t('bots.groups.peerReplyRead', "{{reader}} read {{peer}}'s reply", line)
-            : line.kind === 'items'
-              ? t('bots.groups.peerReadItems', '{{bot}} read an update to its items', line)
-              : line.kind === 'paused'
-                ? t(
-                    'bots.groups.handoffsPaused',
-                    'Paused after {{count}} hand-offs. Reply to continue.',
-                    line
-                  )
-                : t('bots.groups.peerFollowedUp', '{{bot}} followed up', line)}
+      {line.kind === 'assigned'
+        ? t('bots.groups.peerAssigned', '{{from}} assigned this to {{to}}', line)
+        : line.kind === 'asked'
+          ? t('bots.groups.peerAsked', '{{from}} asked {{to}}', line)
+          : line.kind === 'told'
+            ? t('bots.groups.peerTold', '{{from}} told {{to}}', line)
+            : line.kind === 'read'
+              ? t('bots.groups.peerReplyRead', "{{reader}} read {{peer}}'s reply", line)
+              : line.kind === 'items'
+                ? t('bots.groups.peerReadItems', '{{bot}} read an update to its items', line)
+                : line.kind === 'paused'
+                  ? t(
+                      'bots.groups.handoffsPaused',
+                      'Paused after {{count}} hand-offs. Reply to continue.',
+                      line
+                    )
+                  : t('bots.groups.peerFollowedUp', '{{bot}} followed up', line)}
     </p>
   )
 }

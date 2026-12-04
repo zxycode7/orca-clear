@@ -29944,6 +29944,7 @@
       "repliesValue": "Ответы: {{value0}}",
       "repliesPrefix": "Ответы:",
       "whoAnswers": "Кто отвечает на ваши сообщения",
+      "peerAssigned": "{{from}} поручил задачу {{to}}",
       "peerAsked": "{{from}} спросил(а) {{to}}",
       "peerTold": "{{from}} сообщил(а) {{to}}",
       "peerFollowedUp": "{{bot}} уточнил(а)",
@@ -32186,6 +32187,7 @@
     "toDo": "К действию"
   },
   "projectChats": {
+    "hostOffline": "{{host}} не в сети. Подключитесь снова, чтобы отправить сообщение.",
     "reviewCommit": "Проверить коммит {{sha}}",
     "applyChange": "Применить к проекту",
     "archiveChanges": "Изменённых файлов: {{value}}",

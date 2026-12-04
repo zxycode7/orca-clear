@@ -30321,6 +30321,7 @@
       "repliesValue": "답장: {{value0}}",
       "repliesPrefix": "답장:",
       "whoAnswers": "내 메시지에 답장할 봇",
+      "peerAssigned": "{{from}}이(가) {{to}}에게 작업을 맡겼습니다",
       "peerAsked": "{{from}}이(가) {{to}}에게 요청함",
       "peerTold": "{{from}}이(가) {{to}}에게 알림",
       "peerFollowedUp": "{{bot}}이(가) 후속 메시지를 보냄",
@@ -31534,6 +31535,7 @@
     "toDo": "할 일"
   },
   "projectChats": {
+    "hostOffline": "{{host}}이(가) 오프라인입니다. 다시 연결하면 보낼 수 있습니다.",
     "reviewCommit": "커밋 {{sha}} 검토",
     "applyChange": "프로젝트에 적용",
     "archiveChanges": "변경된 파일: {{value}}",

@@ -6370,6 +6370,7 @@
       "composerPlaceholder": "グループにメッセージを送信、@ でボットをメンション",
       "repliesValue": "返信: {{value0}}",
       "whoAnswers": "メッセージに応答するボット",
+      "peerAssigned": "{{from}} が {{to}} にタスクを依頼しました",
       "peerAsked": "{{from}} が {{to}} に質問しました",
       "peerTold": "{{from}} が {{to}} に伝えました",
       "peerFollowedUp": "{{bot}} がフォローアップしました",

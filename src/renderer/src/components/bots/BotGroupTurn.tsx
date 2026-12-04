@@ -38,7 +38,7 @@ import { NativeChatLinkProviders } from '../native-chat/links/actions/NativeChat
 import { NativeChatBotAnswerContext } from '../native-chat/messages/rows/native-chat-bot-answer-context'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import { routeNativeChatHref } from '../../../../shared/native-chat/file-access/native-chat-href-routing'
-import type { BotGroupRoomLinks } from './use-bot-group-room-links'
+import { botGroupTurnFileOwner, type BotGroupRoomLinks } from './use-bot-group-room-links'
 import { type BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import { botCodedText } from '../../../../shared/bots/bot-failure-copy'
 import {
@@ -276,7 +276,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
         <section
           data-group-turn={turn.operationId}
           data-group-bot={turn.botId}
-          data-group-files={turn.workspace?.workspaceId ?? (turn.memberSessionId ? '' : turn.botId)}
+          data-group-files={botGroupTurnFileOwner(turn)}
           className="space-y-4"
           onKeyDown={(event) => closeNativeChatSubagentOnEscape(event, subagentKey)}
         >

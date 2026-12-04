@@ -12,6 +12,7 @@ import { activateAndRevealWorkspaceWithOutcome } from '@/lib/workspace/activatio
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { BotTaskFolderChange } from '../../../../shared/bots/bot-task-workspace'
+import { useBotAccessPlace } from './use-bot-access-place'
 import { ProjectChatHistory } from './ProjectChatHistory'
 import { ProjectChatMembersDialog } from './ProjectChatMembersDialog'
 import { botErrorText } from './bot-presentation'
@@ -19,9 +20,11 @@ import { refreshBotHostGroups } from '@/lib/bot-group-list'
 
 export function ProjectChatHeader({
   group,
+  offline,
   onChange
 }: {
   group: BotGroup
+  offline: boolean
   onChange: (group: BotGroup) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -29,6 +32,7 @@ export function ProjectChatHeader({
   const [folderChanges, setFolderChanges] = useState<BotTaskFolderChange[]>([])
   const [nextCursor, setNextCursor] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const place = useBotAccessPlace(group.hostId)
   const ws = group.taskWorkspace
   const operate = async (work: () => Promise<void>) => {
     setBusy(true)
@@ -73,7 +77,13 @@ export function ProjectChatHeader({
   const action = (label: string, icon: React.ReactNode, run: () => void) => (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-xs" aria-label={label} onClick={run} disabled={busy}>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={label}
+          onClick={run}
+          disabled={busy || offline}
+        >
           {icon}
         </Button>
       </TooltipTrigger>
@@ -84,6 +94,13 @@ export function ProjectChatHeader({
     <header className="flex min-w-0 items-center gap-1 border-b px-3 py-1.5">
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{group.name}</div>
+        {offline && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {t('projectChats.hostOffline', '{{host}} is offline. Reconnect to send.', {
+              host: place.computer
+            })}
+          </p>
+        )}
         {ws && (
           <div className="truncate font-mono text-xs text-muted-foreground">
             {ws.kind === 'git' ? ws.branch : ws.path}

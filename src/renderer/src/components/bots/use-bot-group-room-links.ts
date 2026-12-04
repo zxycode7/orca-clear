@@ -1,3 +1,4 @@
+import type { BotGroupTurn } from '../../../../shared/bots/bot-group-schema'
 import {
   PROJECT_CHAT_CITATION_PREFIX,
   projectChatCitationId
@@ -15,6 +16,10 @@ export type BotGroupRoomLinks = {
   onLinkClick: CommentMarkdownLinkClickHandler | undefined
   request: (request: LinkActionRequest) => void
   rootRef: RefObject<HTMLElement | null>
+}
+
+export function botGroupTurnFileOwner(turn: BotGroupTurn, roomId = ''): string {
+  return turn.workspace?.workspaceId ?? (turn.memberSessionId ? roomId : turn.botId)
 }
 
 /** File links resolve against the workspace recorded on their turn. */

@@ -6550,6 +6550,7 @@
       "composerPlaceholder": "Écrivez au groupe, @ pour mentionner un bot",
       "repliesValue": "Réponses : {{value0}}",
       "whoAnswers": "Qui répond à vos messages",
+      "peerAssigned": "{{from}} a confié la tâche à {{to}}",
       "peerAsked": "{{from}} a sollicité {{to}}",
       "peerTold": "{{from}} a informé {{to}}",
       "peerFollowedUp": "{{bot}} a relancé",

@@ -6388,6 +6388,7 @@
       "composerPlaceholder": "Nachricht an die Gruppe, mit @ einen Bot erwähnen",
       "repliesValue": "Antworten: {{value0}}",
       "whoAnswers": "Wer auf deine Nachrichten antwortet",
+      "peerAssigned": "{{from}} hat die Aufgabe an {{to}} delegiert",
       "peerAsked": "{{from}} hat {{to}} gefragt",
       "peerTold": "{{from}} hat {{to}} Bescheid gegeben",
       "peerFollowedUp": "{{bot}} hat nachgehakt",

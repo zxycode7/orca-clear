@@ -29693,6 +29693,7 @@
       "repliesValue": "Replies: {{value0}}",
       "repliesPrefix": "Replies:",
       "whoAnswers": "Who answers your messages",
+      "peerAssigned": "{{from}} assigned this to {{to}}",
       "peerAsked": "{{from}} asked {{to}}",
       "peerTold": "{{from}} told {{to}}",
       "peerFollowedUp": "{{bot}} followed up",
@@ -32379,6 +32380,7 @@
     }
   },
   "projectChats": {
+    "hostOffline": "{{host}} is offline. Reconnect to send.",
     "reviewCommit": "Review commit {{sha}}",
     "applyChange": "Apply to project",
     "archiveChanges": "Changed files: {{value}}",

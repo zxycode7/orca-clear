@@ -6348,6 +6348,7 @@
       "composerPlaceholder": "给群组发消息，@ 提及 bot",
       "repliesValue": "回复：{{value0}}",
       "whoAnswers": "谁来回复你的消息",
+      "peerAssigned": "{{from}} 已将任务委派给 {{to}}",
       "peerAsked": "{{from}} 向 {{to}} 提问",
       "peerTold": "{{from}} 通知了 {{to}}",
       "peerFollowedUp": "{{bot}} 跟进了",

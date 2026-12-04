@@ -6374,6 +6374,7 @@
       "composerPlaceholder": "傳訊息給群組，輸入 @ 可提及機器人",
       "repliesValue": "回覆：{{value0}}",
       "whoAnswers": "誰來回應你的訊息",
+      "peerAssigned": "{{from}} 已將任務指派給 {{to}}",
       "peerAsked": "{{from}} 向 {{to}} 提問",
       "group": "群組",
       "groupActions": "群組操作",

@@ -29336,6 +29336,7 @@
       "repliesValue": "Yanıtlar: {{value0}}",
       "repliesPrefix": "Yanıtlar:",
       "whoAnswers": "Mesajlarınızı kim yanıtlar?",
+      "peerAssigned": "{{from}} görevi {{to}} adlı üyeye atadı",
       "peerAsked": "{{from}}, {{to}} botuna sordu",
       "peerTold": "{{from}}, {{to}} botuna bildirdi",
       "peerFollowedUp": "{{bot}} takip mesajı gönderdi",
@@ -31596,6 +31597,7 @@
     "toDo": "Yapılacak"
   },
   "projectChats": {
+    "hostOffline": "{{host}} çevrimdışı. Göndermek için yeniden bağlanın.",
     "reviewCommit": "{{sha}} kaydını incele",
     "applyChange": "Projeye uygula",
     "archiveChanges": "Değişen dosyalar: {{value}}",

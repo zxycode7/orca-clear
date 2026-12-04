@@ -6635,6 +6635,7 @@
       "composerPlaceholder": "Напишите группе, @ — упомянуть бота",
       "repliesValue": "Ответы: {{value0}}",
       "whoAnswers": "Кто отвечает на ваши сообщения",
+      "peerAssigned": "{{from}} поручил задачу {{to}}",
       "peerAsked": "{{from}} спросил(а) {{to}}",
       "peerFollowedUp": "{{bot}} уточнил(а)",
       "deleteTitle": "Удалить {{name}}?",

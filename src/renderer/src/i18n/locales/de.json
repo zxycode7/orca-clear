@@ -29757,6 +29757,7 @@
       "repliesValue": "Antworten: {{value0}}",
       "repliesPrefix": "Antworten:",
       "whoAnswers": "Wer auf deine Nachrichten antwortet",
+      "peerAssigned": "{{from}} hat die Aufgabe an {{to}} delegiert",
       "peerAsked": "{{from}} hat {{to}} gefragt",
       "peerTold": "{{from}} hat {{to}} Bescheid gegeben",
       "peerFollowedUp": "{{bot}} hat nachgehakt",
@@ -31174,6 +31175,7 @@
     "toDo": "Offen"
   },
   "projectChats": {
+    "hostOffline": "{{host}} ist offline. Stelle die Verbindung wieder her, um zu senden.",
     "reviewCommit": "Commit {{sha}} prüfen",
     "applyChange": "Auf Projekt anwenden",
     "archiveChanges": "Geänderte Dateien: {{value}}",

@@ -12,6 +12,13 @@ if (!process.argv.includes('app-server')) {
 
 const threads = new Map()
 const commandEnv = new Map()
+const pendingAnswers = new Map()
+function ask(method, params) {
+  const id = randomUUID()
+  const answer = new Promise((resolve) => pendingAnswers.set(id, resolve))
+  send({ id, method, params })
+  return answer
+}
 const send = (frame) => process.stdout.write(`${JSON.stringify(frame)}\n`)
 const notice = (method, params) => send({ method, params })
 const mark = (name) => fs.appendFileSync(path.join(__dirname, 'steps'), `${name}\n`)
@@ -43,7 +50,12 @@ function waitForFixture(name) {
   })
 }
 
-async function handle({ id, method, params = {} }) {
+async function handle({ id, method, params = {}, result }) {
+  if (!method) {
+    pendingAnswers.get(id)?.(result)
+    pendingAnswers.delete(id)
+    return
+  }
   if (id === undefined) {
     return
   }
@@ -106,6 +118,7 @@ async function handle({ id, method, params = {} }) {
     mark('planner-started')
     await waitForFixture('continue')
   }
+  let originalId
   if (delegated && !first) {
     const cli = fs.readFileSync(path.join(__dirname, 'cli-path'), 'utf8')
     const { runProcess } = createRequire(cli)('@orca/process-host')
@@ -119,12 +132,10 @@ async function handle({ id, method, params = {} }) {
     if (code !== 0) {
       throw new Error('The scoped history command failed.')
     }
-    if (
-      !JSON.parse(stdout).result.entries.some(
-        (entry) =>
-          entry.authorId === 'owner' && entry.text === 'Prepare the windowless fixture plan.'
-      )
-    ) {
+    originalId = JSON.parse(stdout).result.entries.find(
+      (entry) => entry.authorId === 'owner' && entry.text === 'Prepare the windowless fixture plan.'
+    )?.id
+    if (!originalId) {
       throw new Error('The assigned member did not retrieve the original room message.')
     }
     mark('builder-read-original')
@@ -167,7 +178,52 @@ async function handle({ id, method, params = {} }) {
     await git('commit', '-qm', 'Integrate target change', '-m', `Orca-Task-Delivery: ${delivery}`)
   }
   const terminalRequested = input.includes('Open a terminal for format checks.')
+  if (input.includes('Report a blocked format check.')) {
+    notify('turn/completed', {
+      turn: {
+        ...turn,
+        status: 'failed',
+        items: [user],
+        error: { message: 'The order file is missing.' }
+      }
+    })
+    return
+  }
   if (terminalRequested) {
+    const question = await ask('item/tool/requestUserInput', {
+      threadId: params.threadId,
+      turnId,
+      itemId: randomUUID(),
+      isBlocking: true,
+      questions: [
+        {
+          id: 'format',
+          header: 'Output format',
+          question: 'Which output format should I check?',
+          isOther: false,
+          isSecret: false,
+          options: [
+            { label: 'CSV', description: 'Comma-separated columns' },
+            { label: 'JSON', description: 'Structured objects' }
+          ]
+        }
+      ]
+    })
+    if (!question?.answers?.format?.answers?.includes('CSV')) {
+      throw new Error('Missing the owner’s format selection')
+    }
+    const approval = await ask('item/commandExecution/requestApproval', {
+      threadId: params.threadId,
+      turnId,
+      itemId: randomUUID(),
+      command: 'node check.cjs',
+      reason: 'Validate the export format.',
+      availableDecisions: ['accept', 'decline', 'cancel']
+    })
+    if (approval?.decision !== 'accept') {
+      throw new Error('Missing the owner’s check approval')
+    }
+
     const cli = fs.readFileSync(path.join(__dirname, 'cli-path'), 'utf8')
     const { runProcess } = createRequire(cli)('@orca/process-host')
     const worker = await runProcess({
@@ -207,7 +263,7 @@ async function handle({ id, method, params = {} }) {
     : first
       ? '@Builder Execute the windowless fixture plan.'
       : delegated
-        ? 'Windowless delivery finished.'
+        ? `Windowless delivery finished. [Original request](#orca-message-${encodeURIComponent(originalId)})`
         : 'Final handoff confirmed.'
   const reply = { type: 'agentMessage', id: randomUUID(), phase: 'final_answer', text }
   notify('item/started', { item: { ...reply, text: '' } })
