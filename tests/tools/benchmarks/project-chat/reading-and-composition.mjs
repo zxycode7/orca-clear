@@ -71,3 +71,20 @@ export async function readDuringProgress({ page, cdp, groupId, send, text }) {
   })
   return { wheelToScrollMs, scrolledPx: probe.at - at, shiftAfterPostPx: after - at }
 }
+
+export async function observeTailFollow(page, groupId, send, text) {
+  const scroller = page.locator(`[data-bot-group="${groupId}"] [data-native-chat-scroll]`).last()
+  const geometry = () =>
+    scroller.evaluate((node) => ({
+      height: node.scrollHeight,
+      gap: node.scrollHeight - node.clientHeight - node.scrollTop
+    }))
+  const before = await geometry()
+  await send(text)
+  await scroller.getByText(text, { exact: true }).last().waitFor({ state: 'attached' })
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  )
+  const after = await geometry()
+  return { beforeGapPx: before.gap, afterGapPx: after.gap, growthPx: after.height - before.height }
+}

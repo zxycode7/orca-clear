@@ -6,6 +6,8 @@ export type NativeChatTranscriptScrollOptions = {
   scrollRef: RefObject<HTMLDivElement | null>
   contentRef: RefObject<HTMLDivElement | null>
   itemCount: number
+  /** The observed content element owns passive follow after a layout change. */
+  followContentResizeOnly?: boolean
   isWorking: boolean
   /** Whether the list draws a row after the transcript (live activity or a wait). */
   showsTailRow: boolean

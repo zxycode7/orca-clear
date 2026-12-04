@@ -7,6 +7,7 @@ on:
       - 'tests/tools/benchmarks/project-chat/*.mjs'
       - 'tests/tools/benchmarks/project-chat/*.cjs'
       - 'src/renderer/src/components/bots/use-bot-group-transcript.ts'
+      - 'src/renderer/src/components/native-chat/viewport/scroll/use-native-chat-transcript-scroll.ts'
       - '.github/workflows/project-chat-replay.yml'
 
 permissions:

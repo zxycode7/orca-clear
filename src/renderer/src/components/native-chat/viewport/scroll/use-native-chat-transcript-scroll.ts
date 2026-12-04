@@ -25,6 +25,7 @@ export function useNativeChatTranscriptScroll({
   scrollRef,
   contentRef,
   itemCount,
+  followContentResizeOnly = false,
   isWorking,
   showsTailRow,
   isVisible,
@@ -186,7 +187,10 @@ export function useNativeChatTranscriptScroll({
     isVisibleRef.current = isVisible
     previousIsVisibleRef.current = isVisible
     observeVisibility(isVisible, revealed)
-    if (!isVisible) {
+    if (
+      !isVisible ||
+      (!revealed && followContentResizeOnly && typeof ResizeObserver !== 'undefined')
+    ) {
       return
     }
     if (!followingRef.current) {
@@ -203,6 +207,7 @@ export function useNativeChatTranscriptScroll({
     scrollToEndWhenMeasurable()
   }, [
     clearForwardedScroll,
+    followContentResizeOnly,
     isVisible,
     itemCount,
     isWorking,

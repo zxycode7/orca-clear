@@ -25,6 +25,7 @@ export function useBotTranscriptFollow({
   ...input
 }: {
   itemCount: number
+  followContentResizeOnly?: boolean
   isWorking: boolean
   isVisible: boolean
   preserveReaderOnViewportResize?: boolean

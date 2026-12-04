@@ -8,7 +8,11 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { profilePost } from './profile-post.mjs'
-import { confirmCompositionDuringBurst, readDuringProgress } from './reading-and-composition.mjs'
+import {
+  confirmCompositionDuringBurst,
+  readDuringProgress,
+  observeTailFollow
+} from './reading-and-composition.mjs'
 import { createRestartSession } from '../../../e2e/desktop/electron-fixtures/orca-restart.ts'
 
 const { values } = parseArgs({
@@ -417,6 +421,12 @@ async function launchWorkload(size) {
           memorySampleAgeMs: snap?.collectedAt ? Date.now() - snap.collectedAt : null
         }
       })
+      const tailFollow = await observeTailFollow(
+        page,
+        room.id,
+        (text) => send(page, room, text),
+        `跟随最新消息 ${phase}`
+      )
       const reading = await readDuringProgress({
         page,
         cdp,
@@ -444,6 +454,7 @@ async function launchWorkload(size) {
       samples.push({
         phase,
         reading,
+        tailFollow,
         composition,
         heldPtys: handles.length,
         rendererThrottling: await app.evaluate(({ BrowserWindow }) =>

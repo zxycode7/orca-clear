@@ -149,6 +149,7 @@ export function BotGroupChat({
   const ownerRowList = useMemo(() => [...ownerRows.values()], [ownerRows])
   useBotGroupTranscriptRows(rows, 'room', ownerRowList)
   const follow = useBotTranscriptFollow({
+    followContentResizeOnly: Boolean(group?.projectId),
     messageCopyText: rows.messageCopyText,
     itemCount: timeline.reduce(
       (count, row) =>
