@@ -17,9 +17,12 @@ export async function displayedChatProjectPath(page: Page, directory: string): P
 
 export async function selectChatProject(page: Page, projectPath: string): Promise<void> {
   const messenger = page.locator('[data-messenger]')
+  const openMessages = page.getByRole('button', { name: 'Messages', exact: true }).first()
+  await messenger.or(openMessages).filter({ visible: true }).first().waitFor()
   if (!(await messenger.isVisible())) {
-    await page.getByRole('button', { name: 'Messages', exact: true }).first().click()
+    await openMessages.click()
   }
+  await messenger.waitFor()
   const displayPath = await displayedChatProjectPath(page, projectPath)
   const entry = page.locator('[data-project-entry]')
   if (await entry.isVisible()) {
