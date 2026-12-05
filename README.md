@@ -13,7 +13,7 @@
 
 ![项目内的群聊示例](docs/assets/project-messenger/conversation.png)
 
-[项目设计与使用说明](docs/README.md) · [性能测量及待验证项目](docs/performance/project-chat-release.md) · [上游 Orca 文档](docs/upstream/README.md)
+[项目设计与使用说明](docs/README.md) · [本版验收与性能实测](openspec/changes/project-first-messenger/verification.md) · [上游 Orca 文档](docs/upstream/README.md)
 
 <details>
 <summary>上游 Orca 项目介绍</summary>

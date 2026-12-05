@@ -22,7 +22,7 @@
 
 ### 桌面示例
 
-以下截图来自隔离的示例项目，联系人使用可重复的测试回复。
+以下截图来自隔离的示例项目，联系人使用可重复的测试回复。两端的安装、键盘操作和并发回放见[本版验收记录](../openspec/changes/project-first-messenger/verification.md)。
 
 ![项目选择页显示主机和两个工作目录](assets/project-messenger/project-picker.png)
 
