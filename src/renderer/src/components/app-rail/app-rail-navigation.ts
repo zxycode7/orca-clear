@@ -24,7 +24,10 @@ export type RailNavigationStore = {
   setState: (partial: Pick<AppState, 'worktreeNavHistoryIndex'>) => void
 }
 
-const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal'>, keyof PageCloseActions> = {
+const CLOSE_PAGE: Record<
+  Exclude<UISlice['activeView'], 'terminal' | 'messages'>,
+  keyof PageCloseActions
+> = {
   tasks: 'closeTaskPage',
   automations: 'closeAutomationsPage',
   artifacts: 'closeArtifactsPage',
@@ -58,7 +61,7 @@ export function returnToTerminalView(store: RailNavigationStore): void {
   if (view === 'terminal') {
     return
   }
-  while (view !== 'terminal' && !closed.has(view)) {
+  while (view !== 'terminal' && view !== 'messages' && !closed.has(view)) {
     closed.add(view)
     getState()[CLOSE_PAGE[view]]()
     view = getState().activeView

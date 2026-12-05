@@ -8405,5 +8405,12 @@
     "hostUnavailable": "そのコンピューターに接続できません",
     "cloneAccessFailed": "このリポジトリが見つからないか、非公開です。{{host}} で {{service}} にサインインしてから再試行してください。",
     "cloneFailedLine": "{{name}} をクローンできませんでした。"
+  },
+  "messenger": {
+    "bindChat": "プロジェクトを選んで会話を続ける",
+    "chooseProject": "プロジェクトを選択",
+    "retryProjects": "プロジェクトを再読み込み",
+    "loadingProjects": "プロジェクトを読み込み中…",
+    "mobileEmpty": "まずホストでプロジェクトフォルダを開いてください。"
   }
 }

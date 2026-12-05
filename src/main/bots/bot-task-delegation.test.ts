@@ -25,6 +25,7 @@ it('hands off twice and resumes each direct parent without a client or a second 
   try {
     const bots = ['PM', 'Architect', 'Engineer'].map((name) => makeTestBot({ id: name, name }))
     const runtime = {
+      showRepo: async () => ({ id: 'project', executionHostId: 'local', path: directory }),
       getOrchestrationDb: () => db,
       bots: { assertEnabled: () => {}, list: () => bots, enabled: () => true },
       notifyBotGroupsChanged: () => {}

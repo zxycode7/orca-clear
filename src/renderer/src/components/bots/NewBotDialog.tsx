@@ -26,7 +26,7 @@ import { botCreateErrorMessage } from './bot-presentation'
 import { BotRunsOnPicker } from './BotRunsOnPicker'
 import { NewBotDialogFooter } from './NewBotDialogFooter'
 import { BotImportNudge } from './BotImportNudge'
-import { openCreatedBot } from './bot-create-open'
+import { finishCreatedContact } from './bot-create-open'
 import { NewBotPictureButton } from './NewBotPictureButton'
 import { useNewBotHostLooks, useNewBotPicture } from './use-new-bot-picture'
 import { followedByPicture, useNewBotDialogPicture } from './use-new-bot-generate-face'
@@ -75,6 +75,7 @@ export function NewBotDialog({
   open,
   onOpenChange,
   onCreated,
+  openHomeAfterCreate = true,
   initialName,
   initialPurpose,
   initialAgent,
@@ -93,6 +94,7 @@ export function NewBotDialog({
   /** Closed with `made` once that bot is created, else dismissed. */
   onOpenChange: (open: boolean, made?: Bot) => void
   onCreated?: (bot: Bot) => void
+  openHomeAfterCreate?: boolean
   /** A suggested name; mount the dialog when it opens so the suggestion is fresh. */
   initialName?: string
   /** A suggested purpose, seeded into SOUL.md like a typed one. */
@@ -262,11 +264,7 @@ export function NewBotDialog({
     // its agent starting.
     createdBot.current = true
     close(bot)
-    void openCreatedBot(bot).then((opened) => {
-      if (opened || takingOver) {
-        onCreated?.(bot)
-      }
-    })
+    void finishCreatedContact(bot, { openHome: openHomeAfterCreate, takingOver, onCreated })
   }
 
   const shownOrigin = useShareOrigin(fromShare) ?? origin

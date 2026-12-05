@@ -15,7 +15,7 @@ export function BotHomeChat({ workspaceId }: { workspaceId: string }): null {
   const hostId = bot?.hostId ?? null
   const agent = bot?.agent ?? null
   const local = hostId === 'local'
-  const sessionId = local ? (bot?.chatSessionId ?? null) : null
+  const sessionId = bot?.chatSessionId ?? null
   const ready = useAppStore((state) => !local || state.workspaceSessionReady)
   const shown = useAppStore((state) => {
     if (!local) {
@@ -30,7 +30,7 @@ export function BotHomeChat({ workspaceId }: { workspaceId: string }): null {
     )
   })
   useEffect(() => {
-    if (botId && hostId && ready && !shown) {
+    if (botId && hostId && sessionId && ready && !shown) {
       openBotChat({ hostId, id: botId }).catch((error: unknown) => {
         console.error('Failed to open the bot chat:', error)
         // A refused Home says why once per bot; a dropped call still retries quietly on the next change.

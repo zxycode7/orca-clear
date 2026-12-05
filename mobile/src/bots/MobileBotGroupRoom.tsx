@@ -1,3 +1,4 @@
+import { MobileUnassignedChatNotice } from './MobileChatProjectPicker'
 import { useMobileProjectChatHistory } from './mobile-project-chat-history'
 import { MarkdownCitationHandlerContext } from '../components/markdown/links/markdown-link-handler'
 import { sendMobileBotGroupPost } from './send-mobile-bot-group-post'
@@ -5,11 +6,11 @@ import { botGroupRoom } from '../../../src/shared/bots/bot-group'
 import type { BotGroupRoomPlace } from './bot-group-room-host'
 import { hostBotsKey } from './host-bots-read'
 import { botFailureMessage } from './bot-failure-message'
-import { MobileBotGroupTranscript } from './MobileBotGroupTranscript'
+import { EarlierGroupMessages, MobileBotGroupTranscript } from './MobileBotGroupTranscript'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileBotGroupReader, useMobileBotGroupSessions } from './MobileBotGroupTurns'
 import { useMemo, useState } from 'react'
-import { Keyboard, Pressable, Text, View } from 'react-native'
+import { Keyboard, View } from 'react-native'
 import { ChevronLeft, Ellipsis, ListChecks } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileSessionKeyboardLift } from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
@@ -236,13 +237,9 @@ export function MobileBotGroupRoom({
       <MobileNativeChatComposerMenuHost style={styles.grow}>
         <MarkdownCitationHandlerContext.Provider value={history.cite}>
           <MobileBotGroupTranscript client={client} roomId={roomId} data={data} members={faces}>
-            {data?.hasEarlier ? (
-              <Pressable accessibilityRole="button" onPress={() => void transcript.loadEarlier()}>
-                <Text style={styles.notice}>
-                  {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
-                </Text>
-              </Pressable>
-            ) : null}
+            {data?.hasEarlier && (
+              <EarlierGroupMessages onLoad={() => void transcript.loadEarlier()} />
+            )}
             {timeline.map((row) => (
               <MobileBotGroupPost
                 key={
@@ -271,6 +268,7 @@ export function MobileBotGroupRoom({
         />
         <MobileNativeChatSendErrorBanner message={error} onDismiss={() => setError(null)} />
         <MobileBotGroupDictationScope dictation={dictation} client={client}>
+          <MobileUnassignedChatNotice group={group} onSelect={() => setMenu('members')} />
           <MobileNativeChatComposer
             {...dictation.mic}
             value={draft}
@@ -287,7 +285,7 @@ export function MobileBotGroupRoom({
               'bots.groups.composerPlaceholder',
               'Message the group, @ to mention a bot'
             )}
-            disabled={!connected || group?.archived === true}
+            disabled={!connected || !group?.projectId || group.archived === true}
             onAttachImage={attachPhotos}
             attachments={[...photos.images]}
             onRemoveAttachment={photos.remove}

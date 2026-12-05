@@ -1,3 +1,4 @@
+import { ConversationAuthor } from '@/components/messenger/ConversationAuthor'
 import { ProjectChatTurnWorkers } from './ProjectChatTurnWorkers'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -48,6 +49,7 @@ import {
 const noItems: never[] = []
 export const BotGroupTurn = memo(function BotGroupTurn({
   hostId,
+  conversation = false,
   turn,
   session,
   onStop,
@@ -61,6 +63,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
 }: {
   /** The group's host, which runs its members. */
   hostId: ExecutionHostId
+  conversation?: boolean
   turn: Turn
   files: ReturnType<typeof useBotGroupFileContexts> extends Map<string, infer Context>
     ? Context | null
@@ -277,43 +280,67 @@ export const BotGroupTurn = memo(function BotGroupTurn({
           data-group-turn={turn.operationId}
           data-group-bot={turn.botId}
           data-group-files={botGroupTurnFileOwner(turn)}
-          className="space-y-4"
+          data-messenger-turn={conversation || undefined}
+          className={conversation ? 'group/message space-y-1.5' : 'space-y-4'}
           onKeyDown={(event) => closeNativeChatSubagentOnEscape(event, subagentKey)}
         >
-          <NativeChatWorkingStatus
-            bot={{ name: turn.botName, src, outfit, fallback: botFallback(bot), showName: true }}
-            {...status}
-            pendingLabel={pendingLabel}
-            workedSeconds={membershipEnded || waiting || rejection ? 0 : status.workedSeconds}
-            expanded={expanded}
-            onToggleExpanded={lifecycle ? () => setExpanded(!expanded) : undefined}
-            actions={
-              <>
-                {!turn.revoked && (unverified || (!rejection && (working || waiting))) ? (
+          {conversation && (!status.verdict || status.verdict === 'success') ? (
+            <ConversationAuthor
+              bot={bot}
+              at={turn.replyAt ?? lifecycle?.startedAt}
+              working={working}
+              expanded={expanded}
+              status={
+                working
+                  ? t('messenger.typing', 'Typing…')
+                  : turn.reply || turn.answer
+                    ? undefined
+                    : pendingLabel
+              }
+              onDetails={lifecycle ? () => setExpanded(!expanded) : undefined}
+              onReply={() => onReply(turn.botId)}
+              onStop={
+                !turn.revoked && (unverified || (!rejection && (working || waiting)))
+                  ? () => onStop(turn.botId)
+                  : undefined
+              }
+            />
+          ) : (
+            <NativeChatWorkingStatus
+              bot={{ name: turn.botName, src, outfit, fallback: botFallback(bot), showName: true }}
+              {...status}
+              pendingLabel={pendingLabel}
+              workedSeconds={membershipEnded || waiting || rejection ? 0 : status.workedSeconds}
+              expanded={expanded}
+              onToggleExpanded={lifecycle ? () => setExpanded(!expanded) : undefined}
+              actions={
+                <>
+                  {!turn.revoked && (unverified || (!rejection && (working || waiting))) ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t('bots.groups.stopValue', 'Stop {{value0}}', {
+                        value0: turn.botName
+                      })}
+                      onClick={() => onStop(turn.botId)}
+                    >
+                      <Square className="size-3" />
+                    </Button>
+                  ) : null}
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={t('bots.groups.stopValue', 'Stop {{value0}}', {
+                    aria-label={t('bots.groups.replyToValue', 'Reply to {{value0}}', {
                       value0: turn.botName
                     })}
-                    onClick={() => onStop(turn.botId)}
+                    onClick={() => onReply(turn.botId)}
                   >
-                    <Square className="size-3" />
+                    <Reply className="size-3.5" />
                   </Button>
-                ) : null}
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t('bots.groups.replyToValue', 'Reply to {{value0}}', {
-                    value0: turn.botName
-                  })}
-                  onClick={() => onReply(turn.botId)}
-                >
-                  <Reply className="size-3.5" />
-                </Button>
-              </>
-            }
-          />
+                </>
+              }
+            />
+          )}
           {rejection ? (
             <p role="alert" className="text-sm text-chat-warning [overflow-wrap:anywhere]">
               {rejection}
@@ -324,9 +351,17 @@ export const BotGroupTurn = memo(function BotGroupTurn({
           ) : null}
           {scope.bar}
           {scope.lead}
-          <NativeChatBotAnswerContext value>
-            <NativeChatTranscriptRowStack slots={rows} context={context} />
-          </NativeChatBotAnswerContext>
+          <div
+            className={
+              conversation && rows.some((row) => row.kind === 'message' && row.drawsMessage)
+                ? 'ml-10 w-fit max-w-[calc(100%-2.5rem)] rounded-2xl rounded-tl-sm bg-muted/70 px-4 py-2 text-chat-foreground'
+                : undefined
+            }
+          >
+            <NativeChatBotAnswerContext value>
+              <NativeChatTranscriptRowStack slots={rows} context={context} />
+            </NativeChatBotAnswerContext>
+          </div>
         </section>
       </NativeChatLinkProviders>
     </BotGroupTranscriptOwner>

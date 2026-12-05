@@ -8962,5 +8962,12 @@
     "hostUnavailable": "That computer isn’t reachable",
     "cloneAccessFailed": "Couldn’t find this repository, or it’s private. Sign in to {{service}} on {{host}} and retry.",
     "cloneFailedLine": "Couldn’t clone {{name}}."
+  },
+  "messenger": {
+    "bindChat": "Choose a project to continue this chat",
+    "chooseProject": "Choose a project",
+    "retryProjects": "Reload projects",
+    "loadingProjects": "Loading projects…",
+    "mobileEmpty": "Open a project folder on the host first."
   }
 }

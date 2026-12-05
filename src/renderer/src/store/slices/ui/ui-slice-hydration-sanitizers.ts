@@ -135,14 +135,18 @@ export function sanitizeWorkspaceCleanupDismissals(
 
 export function sanitizeHydratedActiveView(
   value: PersistedUIState['activeView'],
-  webClient = isWebClientLocation()
+  webClient = isWebClientLocation(),
+  firstProjectHome = false
 ): TopLevelView {
   // Why: older data (pre-activeView) or a view a different build doesn't have falls back to terminal rather than rendering nothing.
+  if (!webClient && (value === undefined || (value === 'terminal' && firstProjectHome))) {
+    return 'messages'
+  }
   if (!isTopLevelView(value)) {
     return 'terminal'
   }
   // Why: a paired web client reads the desktop's last view, but plugins run only in the desktop app.
-  if (value === 'plugins' && webClient) {
+  if ((value === 'plugins' || value === 'messages') && webClient) {
     return 'terminal'
   }
   return value

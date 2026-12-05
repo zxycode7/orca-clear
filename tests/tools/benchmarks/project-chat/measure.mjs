@@ -263,6 +263,18 @@ async function launchWorkload(size) {
       await window.__store.getState().fetchRepos({ runtimeEnvironmentId: null })
       return added.repo.id
     }, repoDir)
+    if (values.mode === 'project') {
+      if (!(await page.locator('[data-messenger]').isVisible())) {
+        await page.getByRole('button', { name: 'Messages', exact: true }).first().click()
+      }
+      const entry = page.locator('[data-project-entry]')
+      if (await entry.isVisible()) {
+        await entry.getByRole('button').filter({ hasText: repoDir }).click()
+      } else {
+        await page.getByRole('combobox', { name: 'Select chat project' }).click()
+        await page.getByRole('option').filter({ hasText: repoDir }).click()
+      }
+    }
     const bots = []
     for (let i = 0; i < size; i++) {
       bots.push(

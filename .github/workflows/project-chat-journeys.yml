@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'tests/e2e/fixtures/project-chat-provider/**'
+      - 'tests/e2e/golden-journeys/golden-project-messenger.spec.ts'
       - 'tests/e2e/golden-journeys/golden-project-task-chat.spec.ts'
       - 'tests/e2e/golden-journeys/golden-standalone-project-host.spec.ts'
       - 'tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts'
@@ -43,7 +44,7 @@ jobs:
         env:
           SKIP_BUILD: '1'
         run: |
-          node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --project=electron-headless --workers=1 tests/e2e/golden-journeys/golden-project-task-chat.spec.ts tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts tests/e2e/golden-journeys/golden-standalone-project-host.spec.ts
+          node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --project=electron-headless --workers=1 tests/e2e/golden-journeys/golden-project-messenger.spec.ts tests/e2e/golden-journeys/golden-project-task-chat.spec.ts tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts tests/e2e/golden-journeys/golden-standalone-project-host.spec.ts
 
       - uses: actions/upload-artifact@v7
         if: failure()

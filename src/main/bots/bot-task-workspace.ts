@@ -1,11 +1,9 @@
+import { taskProjectSelector, readChatProject } from './bot-chat-project'
 import type { BotGroupTurn } from '../../shared/bots/bot-group-schema'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import {
-  getRepoExecutionHostId,
-  normalizeExecutionHostId
-} from '../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId } from '../../shared/execution-host/execution-host'
 import { BotTaskWorkspaceSchema, type BotTaskWorkspace } from '../../shared/bots/bot-task-workspace'
 import { hashCanonical } from '../runtime/rpc/orchestration/mutations/orchestration-mutation-receipt'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
@@ -17,7 +15,6 @@ import { getRepoMainWorktreeId } from '../../shared/worktree/id'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { hostQualifiedRepoSelector } from '../runtime/workspaces/catalog/runtime-repo-selector'
 import { requireRepoLocalGitRoute } from '../workspaces/execution-host/repo-execution-host'
 import { compareTaskFolder, copyTaskFolder } from './bot-task-folder-copy'
 import { applyTaskFolderChange } from './bot-task-folder-apply'
@@ -30,14 +27,6 @@ function taskCopyParent(groupId: string): string {
     'task-workspaces',
     createHash('sha256').update(groupId).digest('hex')
   )
-}
-
-function taskProjectSelector(projectId: string, projectHostId?: string) {
-  const host = projectHostId === undefined ? undefined : normalizeExecutionHostId(projectHostId)
-  if (host === null) {
-    throw new Error('Invalid task project host.')
-  }
-  return hostQualifiedRepoSelector(`id:${projectId}`, host)
 }
 
 export async function provisionProjectTaskWorkspace(
@@ -78,16 +67,6 @@ export async function provisionProjectTaskWorkspace(
   return binding
 }
 
-export async function resolveTaskProjectHost(
-  runtime: OrcaRuntimeService,
-  projectId: string,
-  projectHostId?: string
-) {
-  return getRepoExecutionHostId(
-    await runtime.showRepo(taskProjectSelector(projectId, projectHostId))
-  )
-}
-
 export function ensureTaskRunWorkspace(
   groups: BotGroupRuntime,
   groupId: string,
@@ -95,25 +74,20 @@ export function ensureTaskRunWorkspace(
 ): Promise<Pick<BotTaskWorkspace, 'workspaceId' | 'path'>> {
   return runKeyedSerializedOperation(groups.queues, groupId, async () => {
     const group = groups.store.get(groupId)
+    const repo = await readChatProject(groups.runtime, group)
     if (group.taskWorkspace) {
       const { workspaceId, path } = group.taskWorkspace
       return { workspaceId, path }
     }
-    if (!group.projectId) {
-      throw new Error('The task project is unavailable.')
-    }
     if (readOnly) {
-      const repo = await groups.runtime.showRepo(
-        taskProjectSelector(group.projectId, group.projectHostId)
-      )
       return { workspaceId: getRepoMainWorktreeId(repo), path: repo.path }
     }
     const taskWorkspace = await provisionProjectTaskWorkspace(
       groups.runtime,
-      group.projectId,
+      repo.id,
       group.id,
       group.name,
-      group.projectHostId
+      getRepoExecutionHostId(repo)
     )
     groups.store.put({ ...group, taskWorkspace, revision: group.revision + 1 })
     groups.changed(groupId)

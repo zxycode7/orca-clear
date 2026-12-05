@@ -32,7 +32,9 @@ export function selectFrontTab(state: {
   unifiedTabsByWorktree: Record<string, Tab[]>
 }): Tab | null {
   const workspaceId = state.activeWorkspaceKey ?? state.activeWorktreeId
-  return workspaceId && state.activeView === 'terminal'
-    ? selectActiveTabForWorktree(state, workspaceId)
-    : null
+  if (!workspaceId || (state.activeView !== 'terminal' && state.activeView !== 'messages')) {
+    return null
+  }
+  const tab = selectActiveTabForWorktree(state, workspaceId)
+  return state.activeView === 'messages' && tab?.contentType !== 'room' ? null : tab
 }

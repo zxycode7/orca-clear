@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Platform, ScrollView, View, type ScrollViewInstance } from 'react-native'
+import { Pressable, Text, Platform, ScrollView, View, type ScrollViewInstance } from 'react-native'
 import { folderWorkspaceKey } from '../../../src/shared/workspace/identity/workspace-scope'
 import {
   distanceFromTail,
@@ -139,5 +139,17 @@ export function MobileBotGroupTranscript({
         />
       </View>
     </MobileNativeChatRowOverlaysHost>
+  )
+}
+
+export function EarlierGroupMessages({ onLoad }: { onLoad: () => void }) {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(groupStylesSheet)
+  return (
+    <Pressable accessibilityRole="button" onPress={onLoad}>
+      <Text style={styles.notice}>
+        {t('bots.groups.loadEarlierMessages', 'Load earlier messages')}
+      </Text>
+    </Pressable>
   )
 }

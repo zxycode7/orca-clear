@@ -8442,5 +8442,12 @@
     "hostUnavailable": "Dieser Computer ist nicht erreichbar",
     "cloneAccessFailed": "Repository nicht gefunden oder privat. Melde dich auf {{host}} bei {{service}} an und versuche es erneut.",
     "cloneFailedLine": "{{name}} konnte nicht geklont werden."
+  },
+  "messenger": {
+    "bindChat": "Projekt auswählen und Chat fortsetzen",
+    "chooseProject": "Projekt auswählen",
+    "retryProjects": "Projekte neu laden",
+    "loadingProjects": "Projekte werden geladen…",
+    "mobileEmpty": "Öffne zuerst einen Projektordner auf dem Host."
   }
 }

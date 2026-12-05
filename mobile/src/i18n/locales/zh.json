@@ -8854,5 +8854,12 @@
     "hostUnavailable": "无法连接到那台电脑",
     "cloneAccessFailed": "找不到此仓库，或它是私有的。请在 {{host}} 上登录 {{service}} 后重试。",
     "cloneFailedLine": "无法克隆 {{name}}。"
+  },
+  "messenger": {
+    "bindChat": "选择项目后继续聊天",
+    "chooseProject": "选择工作项目",
+    "retryProjects": "重新加载项目",
+    "loadingProjects": "正在加载项目…",
+    "mobileEmpty": "请先在主机上打开一个项目文件夹。"
   }
 }

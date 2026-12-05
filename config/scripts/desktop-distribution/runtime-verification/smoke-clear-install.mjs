@@ -48,7 +48,7 @@ async function openInstalledApp() {
         },
         { method, params }
       )
-    return { instance, call }
+    return { instance, page, call }
   } catch (error) {
     await closeElectronAppForE2E(instance, { cleanupDaemonsForUserDataDir: userDataDir })
     throw error
@@ -66,6 +66,7 @@ try {
   await mkdir(project)
   active = await openInstalledApp()
   console.log('Installed renderer ready')
+  await expect(active.page.locator('[data-project-entry]')).toBeVisible()
   const { call } = active
   const { repo } = await call('repo.add', { path: project, kind: 'folder' })
   const { bot } = await call('bots.create', {
@@ -110,6 +111,15 @@ try {
   await closeElectronAppForE2E(active.instance, { cleanupDaemonsForUserDataDir: userDataDir })
   active = undefined
   active = await openInstalledApp()
+  await active.page
+    .locator('[data-project-entry]')
+    .getByRole('button')
+    .filter({ hasText: project })
+    .click()
+  await expect(active.page.locator('[data-bot-group]:visible')).toHaveAttribute(
+    'data-bot-group',
+    group.id
+  )
   const history = await active.call('bots.groups.history', { groupId: group.id, query: text })
   assert.equal(history.entries.filter((entry) => entry.text === text).length, 1)
   console.log(

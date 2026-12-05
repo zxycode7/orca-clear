@@ -1,3 +1,8 @@
+import {
+  getRepoExecutionHostId,
+  type ExecutionHostId
+} from '../../../shared/execution-host/execution-host'
+import { getRepoMainWorktreeId } from '../../../shared/worktree/id'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { botTarget } from './bot-hosts'
@@ -48,5 +53,30 @@ export async function revealProjectChatPanel(
     const state = useAppStore.getState()
     state.setRightSidebarTab(tabKey)
     state.setRightSidebarOpen(true)
+  }
+}
+
+export async function openChatProjectWorkbench(
+  project: { id: string; hostId: ExecutionHostId },
+  room?: BotGroup
+): Promise<void> {
+  if (room?.projectId === project.id && room.hostId === project.hostId && room.taskWorkspace) {
+    await revealProjectChatWorkspace(room)
+    return
+  }
+  const state = useAppStore.getState()
+  const repo = state.repos.find(
+    (entry) => entry.id === project.id && getRepoExecutionHostId(entry) === project.hostId
+  )
+  if (!repo) {
+    throw new Error(translate('projectChats.missingWorkspace', 'This workspace is unavailable.'))
+  }
+  await state.fetchWorktrees(repo.id, { executionHostId: project.hostId })
+  const result = activateAndRevealWorkspaceWithOutcome(getRepoMainWorktreeId(repo), {
+    executionHostId: project.hostId,
+    navigationIntent: 'user-open'
+  })
+  if ('refused' in result && !result.refused.failureNotified) {
+    throw new Error(translate('projectChats.missingWorkspace', 'This workspace is unavailable.'))
   }
 }

@@ -60,9 +60,10 @@ export function useBotGroupComposerRoom(
   const room = useMemo<NativeChatComposerRoom | undefined>(
     () =>
       group && {
-        replies: (draft) => (
-          <BotGroupReplyPicker group={group} draft={draft} onChange={changeGroup} />
-        ),
+        conversation: Boolean(group.projectId),
+        replies: group.projectId
+          ? undefined
+          : (draft) => <BotGroupReplyPicker group={group} draft={draft} onChange={changeGroup} />,
         ...(group.projectId && {
           token: (value: string) => {
             const selected = memberBots.find((bot) => bot.id === value)
@@ -88,8 +89,10 @@ export function useBotGroupComposerRoom(
         ],
         placeholder:
           group.conversationKind === 'direct'
-            ? t('projectChats.directHint', 'Send a message to get started.')
-            : t('bots.groups.composerPlaceholder', 'Message the group, @ to mention a bot')
+            ? t('messenger.messageTo', 'Message {{name}}', { name: group.name })
+            : group.projectId
+              ? t('messenger.groupPlaceholder', 'Write a message, @ to mention someone')
+              : t('bots.groups.composerPlaceholder', 'Message the group, @ to mention a bot')
       },
     [changeGroup, group, memberBots, t]
   )

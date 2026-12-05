@@ -42,12 +42,13 @@ it('replays exactly one persisted send across restart and rejects replaced attac
       hostId: 'local',
       repoId: 'project',
       path: 'copy',
-      sourcePath: 'src'
+      sourcePath: dir
     }
   }
   let db = new OrchestrationDb(path)
   const open = () => {
     const runtime = {
+      showRepo: async () => ({ id: 'project', executionHostId: 'local', path: dir }),
       getOrchestrationDb: () => db,
       bots: { list: () => [bot], assertEnabled: () => {} },
       notifyBotGroupsChanged: () => {},

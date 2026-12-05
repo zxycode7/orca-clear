@@ -1,7 +1,16 @@
 import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import { memo, useContext } from 'react'
-import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Save, Square } from 'lucide-react'
+import {
+  ArrowUp,
+  AtSign,
+  SendHorizontal,
+  CircleStop,
+  CornerDownRight,
+  ListEnd,
+  Save,
+  Square
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -47,6 +56,7 @@ export type NativeChatComposerActionsProps = {
   isStopping?: boolean
   isDictating: boolean
   isDictationHoldMode: boolean
+  onMention?: () => void
   onAttach: () => void
   onDictationToggle: () => void
   onDictationHoldStart: () => void
@@ -88,6 +98,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   isDictating,
   isDictationHoldMode,
   onAttach,
+  onMention,
   onDictationToggle,
   onDictationHoldStart,
   onDictationHoldEnd,
@@ -108,7 +119,8 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
 }: NativeChatComposerActionsProps): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
-  const roomReplies = useContext(NativeChatRoomContext)?.replies
+  const room = useContext(NativeChatRoomContext)
+  const roomReplies = room?.replies
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
@@ -189,7 +201,13 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       onClick={handleCriticalAction}
       variant={stops ? 'secondary' : 'default'}
     >
-      {stops ? <Square className="size-3.5 fill-current" /> : <ArrowUp className="size-4" />}
+      {stops ? (
+        <Square className="size-3.5 fill-current" />
+      ) : room?.conversation ? (
+        <SendHorizontal className="size-4" />
+      ) : (
+        <ArrowUp className="size-4" />
+      )}
     </NativeChatComposerPrimaryButton>
   )
 
@@ -300,7 +318,32 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   ]
   return (
     <NativeChatComposerToolbar
-      left={left}
+      left={
+        room?.conversation
+          ? [
+              { id: 'attach', priority: 6, content: attach },
+              {
+                id: 'mention',
+                priority: 6,
+                content: (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={onMention}
+                        aria-label={t('messenger.mention', 'Mention a member')}
+                      >
+                        <AtSign className="size-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t('messenger.mention', 'Mention a member')}</TooltipContent>
+                  </Tooltip>
+                )
+              }
+            ]
+          : left
+      }
       focusComposer={focusComposer}
       right={right}
       primary={

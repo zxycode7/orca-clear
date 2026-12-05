@@ -1,10 +1,9 @@
 import { retireMembers, startMembers, closeSessions } from './bot-group-member-sessions'
 import { assertTaskRoster, taskMemberProfiles } from './bot-task-members'
-import { resolveTaskProjectHost } from './bot-task-workspace'
+import { resolveTaskProjectHost, readChatProject } from './bot-chat-project'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { createIdempotentGroup } from './bot-group-create-receipt'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
-import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import {
   botGroupRoomMembers,
@@ -41,54 +40,50 @@ export async function createBotGroup(
   groups: BotGroupRuntime,
   input: z.infer<typeof BotGroupCreate>
 ): Promise<BotGroup> {
-  return createIdempotentGroup(groups, input, (id) => createGroupWithId(groups, input, id))
+  const projectId = input.projectId
+  if (!projectId) {
+    throw new Error('Select a project folder before starting a chat.')
+  }
+  return createIdempotentGroup(groups, input, (id) =>
+    createGroupWithId(groups, { ...input, projectId }, id)
+  )
 }
 
 async function createGroupWithId(
   groups: BotGroupRuntime,
-  input: z.infer<typeof BotGroupCreate>,
+  input: z.infer<typeof BotGroupCreate> & { projectId: string },
   id: string
 ): Promise<BotGroup> {
+  const projectHostId = await resolveTaskProjectHost(
+    groups.runtime,
+    input.projectId,
+    input.projectHostId ?? 'local'
+  )
   const bots = requireGroupBots(groups, input.botIds)
-  const kind = input.projectId ? (input.conversationKind ?? 'task') : undefined
-  if (!kind && (input.conversationKind || input.projectHostId || input.memberProfiles)) {
-    throw new Error('Select a project for this chat.')
-  }
-  if (kind) {
-    assertTaskRoster(kind, input.botIds, input.remoteBots?.length ?? 0)
-  }
+  const kind = input.conversationKind ?? 'task'
+  assertTaskRoster(kind, input.botIds, input.remoteBots?.length ?? 0)
   const replyMode = input.replyMode ?? { kind: 'bot' as const, botId: bots[0].id }
   if (replyMode.kind === 'bot' && !input.botIds.includes(replyMode.botId)) {
     throw new BotFailureError('groupReplierGone')
   }
-  if (kind && replyMode.kind === 'all') {
+  if (replyMode.kind === 'all') {
     throw new Error('Select a main agent or mentions-only replies for a project chat.')
   }
   if (kind === 'direct' && replyMode.kind !== 'bot') {
     throw new Error('A direct chat replies through its single member.')
   }
-  const profiles = kind ? await taskMemberProfiles(groups, bots, input.memberProfiles) : undefined
+  const profiles = await taskMemberProfiles(groups, bots, input.memberProfiles)
   const remoteMembers = await remote.resolveNewGroupRemoteMembers(groups, bots, input)
   let members: BotGroupMember[] = []
   let home: Awaited<ReturnType<typeof groups.runtime.bots.createGroupHome>> | null = null
   try {
-    const projectHostId = input.projectId
-      ? await resolveTaskProjectHost(groups.runtime, input.projectId, input.projectHostId)
-      : undefined
     home = await groups.runtime.bots.createGroupHome(input.name, bots[0].agent)
-    members = await startMembers(
-      groups,
-      bots,
-      profiles,
-      kind ? folderWorkspaceKey(home.folderWorkspaceId) : undefined
-    )
+    members = await startMembers(groups, bots, profiles, folderWorkspaceKey(home.folderWorkspaceId))
     const group: BotGroup = {
       id,
-      ...(kind && {
-        projectId: input.projectId,
-        projectHostId,
-        conversationKind: kind
-      }),
+      projectId: input.projectId,
+      projectHostId,
+      conversationKind: kind,
       name: input.name,
       hostId: 'local',
       revision: 1,
@@ -228,40 +223,13 @@ export async function removeBotFromGroups(groups: BotGroupRuntime, botId: string
   }
 }
 
-/** Another room in the group: every current member on a fresh session, as a new chat starts. */
-export function createBotGroupThread(
+export async function createBotGroupThread(
   groups: BotGroupRuntime,
   groupId: string
 ): Promise<{ group: BotGroup; threadId: string }> {
-  return runKeyedSerializedOperation(groups.queues, groupId, async () => {
-    const previous = groups.store.get(groupId)
-    if (previous.projectId) {
-      throw new Error('Start a new project chat for a separate problem.')
-    }
-    if (previous.members.length === 0) {
-      throw new BotFailureError('groupEmptyBeforeThread')
-    }
-    const members = await startMembers(
-      groups,
-      requireGroupBots(
-        groups,
-        previous.members.map((member) => member.botId)
-      )
-    )
-    const threadId = `bot-group-thread-${randomUUID()}`
-    const group: BotGroup = {
-      ...previous,
-      threads: [...(previous.threads ?? []), { id: threadId, createdAt: Date.now(), members }]
-    }
-    try {
-      groups.store.put(group)
-    } catch (error) {
-      await closeSessions(groups, members)
-      throw error
-    }
-    groups.changed()
-    return { group, threadId }
-  })
+  const group = groups.store.get(groupId)
+  await readChatProject(groups.runtime, group)
+  throw new Error('Start a new project chat for a separate problem.')
 }
 
 /** Removes the room's rows first, so no queued turn is admitted while its sessions close. */

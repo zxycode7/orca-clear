@@ -45,9 +45,13 @@ export type {
 /** The group and thread behind a room tab, whose entity is the group's id or a thread's. */
 export function findBotGroupRoom(
   groups: readonly BotGroup[],
-  roomId: string
+  roomId: string,
+  hostId?: string
 ): { group: BotGroup; threadId: string | undefined } | null {
   for (const group of groups) {
+    if (hostId && group.hostId !== hostId) {
+      continue
+    }
     if (group.id === roomId) {
       return { group, threadId: undefined }
     }

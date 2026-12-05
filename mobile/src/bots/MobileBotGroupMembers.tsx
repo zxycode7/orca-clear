@@ -1,7 +1,9 @@
+import { MobileChatProjectPicker } from './MobileChatProjectPicker'
+import { createNonSecureContextUuid } from '../../../src/shared/identifiers/non-secure-context-uuid'
 import { botFailureMessage, botFailureOutdatedPeer } from './bot-failure-message'
 import { HostUpdateNotice } from '../host-update-notice/HostUpdateNotice'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Check, Users } from 'lucide-react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -15,7 +17,7 @@ import { mobileBotAvatarSource } from './host-bot-row-facts'
 import type { PhoneBot } from './host-bots-operations'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import type { BotGroup } from '../../../src/shared/bots/bot-group'
-import { groupCreate, groupUpdate } from './bot-group-operations'
+import { groupAdoptProject, groupCreate, groupUpdate } from './bot-group-operations'
 import { useBotPurposes } from './use-bot-purposes'
 import { groupStylesSheet } from './mobile-bot-group-styles'
 import {
@@ -53,6 +55,9 @@ export function MobileBotGroupMembers({
     () => group?.members.map((member) => member.botId) ?? []
   )
   const [name, setName] = useState(group?.name ?? '')
+  const [target, setTarget] = useState<{ client: RpcClient; projectId: string } | null>(null)
+  const projectId = target?.client === client ? target.projectId : undefined
+  const creation = useRef<{ key: string; id: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [outdatedPeer, setOutdatedPeer] = useState<string | null>(null)
@@ -82,6 +87,7 @@ export function MobileBotGroupMembers({
             ? t('bots.groups.nameIt', 'Name the group')
             : null
   const unchanged =
+    Boolean(!group || group.projectId) &&
     group !== undefined &&
     botGroupUnchanged(
       { name: group.name, botIds: savedIds },
@@ -95,28 +101,62 @@ export function MobileBotGroupMembers({
     )
   }
   const save = async () => {
-    if (busy || missing || unchanged) {
+    if (busy || missing || unchanged || (!group?.projectId && !projectId)) {
       return
     }
     setBusy(true)
     const botIds = picked.map((bot) => bot.id)
     try {
-      const result = group
+      const key = JSON.stringify([projectId, name.trim(), botIds])
+      if (!group && creation.current?.key !== key) {
+        creation.current = { key, id: createNonSecureContextUuid() }
+      }
+      const savedGroup =
+        group && !group.projectId && projectId
+          ? groupAdoptProject.interpret(
+              await groupAdoptProject.request(client, {
+                groupId: group.id,
+                revision: group.revision,
+                projectId,
+                projectHostId: 'local'
+              })
+            ).group
+          : group
+      const result = savedGroup
         ? groupUpdate.interpret(
             await groupUpdate.request(client, {
-              groupId: group.id,
-              revision: group.revision,
+              groupId: savedGroup.id,
+              revision: savedGroup.revision,
               name: name.trim(),
               botIds
             })
           )
-        : groupCreate.interpret(await groupCreate.request(client, { name: name.trim(), botIds }))
+        : groupCreate.interpret(
+            await groupCreate.request(client, {
+              name: name.trim(),
+              botIds,
+              projectId,
+              projectHostId: 'local',
+              conversationKind: 'task',
+              clientMutationId: creation.current?.id
+            })
+          )
       onSaved(result.group)
     } catch (error) {
       setError(botFailureMessage(error) ?? String(error))
       setOutdatedPeer(botFailureOutdatedPeer(error))
       setBusy(false)
     }
+  }
+  if (!group?.projectId && !projectId) {
+    return (
+      <MobileChatProjectPicker
+        client={client}
+        hostName={hostName}
+        onChoose={(id) => setTarget({ client, projectId: id })}
+        onClose={onClose}
+      />
+    )
   }
   return (
     <BottomDrawer

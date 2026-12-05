@@ -4,7 +4,7 @@ import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { requireGroupBots } from './bot-group-membership'
 import { assertLegacyGroupReadyForAdoption } from '../runtime/orchestration/db/bot-groups/project-chat-writer-fence'
 import { assertTaskRoster, taskMemberProfiles } from './bot-task-members'
-import { resolveTaskProjectHost } from './bot-task-workspace'
+import { resolveTaskProjectHost } from './bot-chat-project'
 import type { BotGroupRuntime } from './bot-group-runtime'
 
 export async function adoptGroupProject(

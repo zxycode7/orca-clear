@@ -54,22 +54,22 @@ export function ProjectChatDeliveryCommit({
         if (compare.summary.status !== 'ready' || compare.summary.commitOid !== commit) {
           throw new Error(compare.summary.errorMessage ?? commitDiffErrorMessage())
         }
-        useAppStore
-          .getState()
-          .openCommitAllDiffs(
-            workspace.workspaceId,
-            workspace.path,
-            compare.summary,
-            compare.entries,
-            undefined,
-            undefined,
-            {
-              taskChatReview: { hostId: group.hostId, groupId: group.id, roomId, deliveryId },
-              placementWorkspaceId: folderWorkspaceKey(group.folderWorkspaceId),
-              executionHostId: group.hostId,
-              runtimeEnvironmentId: runtimeTargetEnvironmentId(target)
-            }
-          )
+        const state = useAppStore.getState()
+        state.setActiveView('terminal')
+        state.openCommitAllDiffs(
+          workspace.workspaceId,
+          workspace.path,
+          compare.summary,
+          compare.entries,
+          undefined,
+          undefined,
+          {
+            taskChatReview: { hostId: group.hostId, groupId: group.id, roomId, deliveryId },
+            placementWorkspaceId: folderWorkspaceKey(group.folderWorkspaceId),
+            executionHostId: group.hostId,
+            runtimeEnvironmentId: runtimeTargetEnvironmentId(target)
+          }
+        )
       },
       (error) => toast.error(commitDiffErrorMessage(error))
     )

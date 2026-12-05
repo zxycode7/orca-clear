@@ -100,6 +100,7 @@ export const FeatureInteractionIdParam = lazyZodSchema(() =>
 export const TopLevelViewSchema = lazyZodSchema(() =>
   z
     .enum([
+      'messages',
       'terminal',
       'settings',
       'tasks',

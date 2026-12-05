@@ -1,15 +1,17 @@
 # Orca Clear
 
-在项目文件夹里与 Agent 协作。一个任务群处理一个问题，主 Agent 按人格分工和 @ 提及委派给群成员。聊天、终端、编辑器、插件与 Git 审查共用同一窗口。
+先选择工作项目，再在它的通讯录里找人、发起单聊或组建群聊。会话绑定到所选文件夹和主机。群内通过 @ 委派任务，需要查看文件、终端或 Git 交付时可以进入同一窗口的工作台。
 
 ## 下载桌面预发布版
 
 | 平台    | 安装包                                                                                                    |
 | ------- | --------------------------------------------------------------------------------------------------------- |
-| macOS   | [Mac 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.1-macos)       |
-| Windows | [Windows 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.1-windows) |
+| macOS   | [Mac 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.2-macos)       |
+| Windows | [Windows 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.2-windows) |
 
-安装后添加一个本地 Git 仓库或普通文件夹，在侧栏「项目会话」里新建单聊或任务群。选择群成员和主 Agent，再按需要调整每位成员的人格、模型与思考强度。外部 Agent 使用你在本机配置的凭据。
+安装后在「选择工作项目」中打开 Git 仓库或普通文件夹，进入项目后在「消息」里新建会话。选择群成员和主 Agent，再按需要调整每位成员的人格、模型与思考强度。外部 Agent 使用你在本机配置的凭据。
+
+![项目内的群聊示例](docs/assets/project-messenger/conversation.png)
 
 [项目设计与使用说明](docs/README.md) · [性能测量及待验证项目](docs/performance/project-chat-release.md) · [上游 Orca 文档](docs/upstream/README.md)
 

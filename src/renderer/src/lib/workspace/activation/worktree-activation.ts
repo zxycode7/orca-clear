@@ -89,8 +89,9 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
     return { refused: { reason: 'path-blocked', failureNotified: true } }
   }
 
-  if (state.activeView !== 'terminal') {
-    state.setActiveView('terminal')
+  const view = opts?.view ?? 'terminal'
+  if (state.activeView !== view) {
+    state.setActiveView(view)
   }
 
   const previousActive = readPreviousActive(state)

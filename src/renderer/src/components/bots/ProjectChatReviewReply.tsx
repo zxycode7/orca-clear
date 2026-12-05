@@ -1,3 +1,4 @@
+import { chatRoomDraftKey } from '@/lib/project-chat-selection'
 import { useState } from 'react'
 import { MessageSquareQuote } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -50,7 +51,7 @@ export function ProjectChatReviewReply({
     if (!(await openBotGroupRoom(group, origin.roomId, label))) {
       return
     }
-    const scope = `bot-group:${origin.roomId}`
+    const scope = chatRoomDraftKey(origin.roomId, origin.hostId)
     const source = projectChatCitation(commit, origin.deliveryId)
     const lines = formatDiffComments(notes)
       .split('\n')

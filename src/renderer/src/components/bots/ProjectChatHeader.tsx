@@ -1,5 +1,14 @@
+import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { useBots } from '@/lib/bot-catalog'
+import { ConversationAvatar } from '@/components/messenger/ConversationAvatar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { useState } from 'react'
-import { Archive, FolderOpen, Search, Settings, ListTree } from 'lucide-react'
+import { Archive, FolderOpen, Search, Users, MoreHorizontal, ListTree } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -32,6 +41,17 @@ export function ProjectChatHeader({
   const [nextCursor, setNextCursor] = useState<string>()
   const [busy, setBusy] = useState(false)
   const place = useBotAccessPlace(group.hostId)
+  const project = useAppStore((state) =>
+    state.repos.find(
+      (entry) => entry.id === group.projectId && getRepoExecutionHostId(entry) === group.hostId
+    )
+  )
+  const catalog = useBots()
+  const members = catalog.filter(
+    (bot) => bot.hostId === group.hostId && group.members.some((member) => member.botId === bot.id)
+  )
+  const leadId = group.replyMode.kind === 'bot' ? group.replyMode.botId : null
+  const lead = members.find((bot) => bot.id === leadId)
   const ws = group.taskWorkspace
   const operate = async (work: () => Promise<void>) => {
     setBusy(true)
@@ -64,7 +84,7 @@ export function ProjectChatHeader({
       <TooltipTrigger asChild>
         <Button
           variant="ghost"
-          size="icon-xs"
+          size="icon-sm"
           aria-label={label}
           onClick={run}
           disabled={busy || offline}
@@ -75,73 +95,97 @@ export function ProjectChatHeader({
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   )
+  const archiveRoom = () =>
+    void operate(async () => {
+      const { group: saved } = await callBotGroupRpc<{ group: BotGroup }>(
+        group,
+        'bots.groups.update',
+        { groupId: group.id, revision: group.revision, archived: !group.archived }
+      )
+      onChange(saved)
+      if (saved.archived && ws) {
+        const status = await callBotRpc<{
+          workingChanges: number | null
+          unmergedCommits: number | null
+        }>(group, 'bots.groups.workspaceStatus', { groupId: group.id }).catch(() => null)
+        const unknown = t('projectChats.unknownCount', 'Unknown')
+        const files = t('projectChats.archiveChanges', 'Changed files: {{value}}', {
+          value: status?.workingChanges ?? unknown
+        })
+        const ahead = t('projectChats.archiveAhead', 'Commits ahead of base: {{value}}', {
+          value: status?.unmergedCommits ?? unknown
+        })
+        toast(files, { description: ws.kind === 'git' ? ahead : undefined })
+      }
+      await refreshBotHostGroups(group.hostId)
+    })
   return (
-    <header className="flex min-w-0 items-center gap-1 border-b px-3 py-1.5">
+    <header className="flex min-w-0 shrink-0 items-center gap-2 border-b bg-background px-5 py-3">
+      <ConversationAvatar group={group} members={members} className="mr-1 size-10" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{group.name}</div>
-        {offline && (
-          <p role="status" className="text-xs text-muted-foreground">
-            {t('projectChats.hostOffline', '{{host}} is offline. Reconnect to send.', {
+        <h2 className="truncate text-base font-semibold text-foreground">{group.name}</h2>
+        <p className="truncate text-xs text-muted-foreground" role={offline ? 'status' : undefined}>
+          {offline ? (
+            t('projectChats.hostOffline', '{{host}} is offline. Reconnect to send.', {
               host: place.computer
-            })}
-          </p>
-        )}
-        {ws && (
-          <div className="truncate font-mono text-xs text-muted-foreground">
-            {ws.kind === 'git' ? ws.branch : ws.path}
-          </div>
-        )}
+            })
+          ) : group.conversationKind === 'direct' ? (
+            t('projectChats.direct', 'Direct chat')
+          ) : (
+            <>
+              {t('messenger.memberCount', 'Members · {{count}}', {
+                count: group.members.length + (group.remoteMembers?.length ?? 0)
+              })}
+              {lead && <> · {t('messenger.lead', 'Led by {{name}}', { name: lead.name })}</>}
+            </>
+          )}
+        </p>
       </div>
       {action(t('projectChats.history', 'Chat history'), <Search />, () => setPanel('history'))}
-      {ws &&
-        action(
-          t('projectChats.openWorkspace', 'Open task workspace'),
-          <FolderOpen />,
-          () => void operate(openWorkspace)
-        )}
-      {ws?.kind === 'folder' &&
-        action(
-          t('projectChats.folderChanges', 'Folder changes'),
-          <ListTree />,
-          () => void operate(() => loadChanges())
-        )}
       {!group.archived &&
-        action(t('bots.groups.panel.settings', 'Group settings…'), <Settings />, () =>
+        action(t('bots.groups.panel.settings', 'Group settings…'), <Users />, () =>
           setPanel('members')
         )}
-      {action(
-        group.archived
-          ? t('projectChats.restore', 'Restore {{name}}', { name: group.name })
-          : t('projectChats.archive', 'Archive chat'),
-        <Archive />,
-        () =>
-          void operate(async () => {
-            const { group: saved } = await callBotGroupRpc<{ group: BotGroup }>(
-              group,
-              'bots.groups.update',
-              { groupId: group.id, revision: group.revision, archived: !group.archived }
-            )
-            onChange(saved)
-            if (saved.archived && ws) {
-              const status = await callBotRpc<{
-                workingChanges: number | null
-                unmergedCommits: number | null
-              }>(group, 'bots.groups.workspaceStatus', { groupId: group.id }).catch(() => null)
-              const unknown = t('projectChats.unknownCount', 'Unknown')
-              const files = t('projectChats.archiveChanges', 'Changed files: {{value}}', {
-                value: status?.workingChanges ?? unknown
-              })
-              const ahead = t('projectChats.archiveAhead', 'Commits ahead of base: {{value}}', {
-                value: status?.unmergedCommits ?? unknown
-              })
-              toast(files, { description: ws.kind === 'git' ? ahead : undefined })
-            }
-            await refreshBotHostGroups(group.hostId)
-          })
-      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={t('messenger.more', 'More options')}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {ws && (
+            <DropdownMenuItem
+              disabled={busy || offline}
+              onSelect={() => void operate(openWorkspace)}
+            >
+              <FolderOpen />
+              {t('projectChats.openWorkspace', 'Open task workspace')}
+            </DropdownMenuItem>
+          )}
+          {ws?.kind === 'folder' && (
+            <DropdownMenuItem
+              disabled={busy || offline}
+              onSelect={() => void operate(() => loadChanges())}
+            >
+              <ListTree />
+              {t('projectChats.folderChanges', 'Folder changes')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem disabled={busy || offline} onSelect={archiveRoom}>
+            <Archive />
+            {group.archived
+              ? t('projectChats.restore', 'Restore {{name}}', { name: group.name })
+              : t('projectChats.archive', 'Archive chat')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {panel === 'members' && group.projectId && (
         <ProjectChatMembersDialog
-          project={{ id: group.projectId, name: ws?.path ?? group.name, hostId: group.hostId }}
+          project={{
+            id: group.projectId,
+            name: project?.displayName ?? group.name,
+            hostId: group.hostId
+          }}
           kind={group.conversationKind ?? 'task'}
           group={group}
           onUpdated={onChange}

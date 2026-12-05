@@ -26,6 +26,7 @@ import type { FloatingWorkspacePanelState } from '../components/floating-termina
 // Skips the shell render each workspace switch causes; its props only change on toggle.
 const MemoFloatingTerminalToggleButton = memo(FloatingTerminalToggleButton)
 
+const Messages = lazy(() => import('../components/messenger/MessagesDesktop'))
 const Landing = lazy(() => import('../components/onboarding/landing/Landing'))
 const WorktreeCreationPanel = lazy(
   () => import('../components/worktree-creation/WorktreeCreationPanel')
@@ -142,6 +143,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
   const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
   return (
     <>
+      {activeView === 'messages' ? <Messages /> : null}
       {activeView === 'settings' ? <Settings /> : null}
       {activeView === 'skills' ? <SkillsPage /> : null}
       {activeView === 'artifacts' ? <ArtifactsPage /> : null}
@@ -211,7 +213,7 @@ export function AppWorkspaceShell(props: {
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
-          {!layout.leftTitlebarChromeLayout.shouldMount ? (
+          {layout.activeView !== 'messages' && !layout.leftTitlebarChromeLayout.shouldMount ? (
             <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
@@ -233,17 +235,19 @@ export function AppWorkspaceShell(props: {
             </div>
           ) : null}
           <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
-            <AppShellLeftColumn
-              layout={layout}
-              titlebarLeftControls={titlebarLeftControls}
-              rail={
-                <AppRail
-                  listVisible={layout.showSidebar && layout.sidebarOpen}
-                  style={layout.leftSidebarStyle}
-                />
-              }
-              list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
-            />
+            {layout.activeView !== 'messages' && (
+              <AppShellLeftColumn
+                layout={layout}
+                titlebarLeftControls={titlebarLeftControls}
+                rail={
+                  <AppRail
+                    listVisible={layout.showSidebar && layout.sidebarOpen}
+                    style={layout.leftSidebarStyle}
+                  />
+                }
+                list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
+              />
+            )}
             <div
               className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
               data-workspace-shell-content=""
@@ -254,7 +258,7 @@ export function AppWorkspaceShell(props: {
               ) : null}
               <div className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
-                {showsFloatingRightSidebarToggle(layout) && (
+                {layout.activeView !== 'messages' && showsFloatingRightSidebarToggle(layout) && (
                   <div
                     className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
                     style={
@@ -306,7 +310,9 @@ export function AppWorkspaceShell(props: {
                     </RecoverableRenderErrorBoundary>
                   </Suspense>
                 </div>
-                {floatingWorkspace.showToggleButton && !capturingPluginShot ? (
+                {layout.activeView !== 'messages' &&
+                floatingWorkspace.showToggleButton &&
+                !capturingPluginShot ? (
                   <MemoFloatingTerminalToggleButton
                     open={floatingWorkspace.open}
                     onToggle={toggleFloatingWorkspace}

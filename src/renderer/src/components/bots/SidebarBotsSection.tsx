@@ -1,3 +1,4 @@
+import { requestProjectChat } from '@/lib/project-chat-intent'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { useFloatingProjectGroupHeaderDrag } from '@/components/sidebar/worktree-list/drag/use-floating-project-group-header-drag'
@@ -84,7 +85,7 @@ export function SidebarBotsSection({
     setNewBotOpen(true)
   }
   const [importOpen, setImportOpen] = useState(false)
-  const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
+  const [editingGroup, setEditingGroup] = useState<BotGroup | null>(null)
   const [pendingRenameKey, setPendingRenameKey] = useState<string | null>(null)
   // Bots and groups share one list and one order; the folded header shows bots only.
   const savedEntries = useMemo(
@@ -280,7 +281,7 @@ export function SidebarBotsSection({
                 canCreateGroup={bots.length >= 2}
                 onNewBot={openNewBot}
                 onImport={() => setImportOpen(true)}
-                onNewGroup={() => setEditingGroup('new')}
+                onNewGroup={() => requestProjectChat('task')}
               />
             </>
           )
@@ -383,10 +384,7 @@ export function SidebarBotsSection({
         <LazyImportBotDialog open={importOpen} onOpenChange={setImportOpen} onCreated={onOpenBot} />
       ) : null}
       {editingGroup ? (
-        <LazyBotGroupMembersDialog
-          group={editingGroup === 'new' ? undefined : editingGroup}
-          onClose={() => setEditingGroup(null)}
-        />
+        <LazyBotGroupMembersDialog group={editingGroup} onClose={() => setEditingGroup(null)} />
       ) : null}
     </div>
   )

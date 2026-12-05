@@ -1,3 +1,5 @@
+import { chatRoomDraftKey } from '@/lib/project-chat-selection'
+import { ProjectChatAccessNotice } from './ProjectChatAccessNotice'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
@@ -26,7 +28,7 @@ import { useBotGroupComposerTransport } from './use-bot-group-composer-transport
 import { useBotTranscriptFollow } from './use-bot-transcript-follow'
 import { NativeChatMentionNamesContext } from '../native-chat/native-chat-markdown-mentions'
 import { botGroupRoomTimeline } from '../../../../shared/bots/bot-group-room-order'
-import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
+import { BotGroupPost, startsChatDay } from './BotGroupPost'
 import { NativeChatTranscriptColumn } from '../native-chat/NativeChatTranscriptColumn'
 import { NativeChatTranscriptViewport } from '../native-chat/NativeChatTranscriptViewport'
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
@@ -37,10 +39,8 @@ import {
   useBotGroupLinkContextFor,
   type BotGroupRoomLinks
 } from './use-bot-group-room-links'
-import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, type BotGroupSession } from './BotGroupSessionReader'
 import { BotGroupTurn } from './BotGroupTurn'
-import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
 import {
   botGroupOwnerRows,
   BotGroupTranscriptRows,
@@ -60,19 +60,22 @@ const EMPTY_MESSAGES: BotGroupMessage[] = []
 
 export function BotGroupChat({
   roomId,
+  hostId,
   tabId,
   isVisible,
   isFocusedGroup
 }: {
   /** The room tab's entity: the group's id, or one of its threads'. */
   roomId: string
+  hostId?: string
   tabId: string
   isVisible: boolean
   isFocusedGroup: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const groups = useBotGroups()
-  const place = findBotGroupRoom(groups, roomId)
+  const place = findBotGroupRoom(groups, roomId, hostId)
+  const draftKey = chatRoomDraftKey(roomId, hostId ?? place?.group.hostId)
   const placeGroup = place?.group
   const threadId = place?.threadId
   // Thread rooms derive a `{ ...group, members }` view; memoize so `readers` stays stable while transcript data is loading.
@@ -133,7 +136,7 @@ export function BotGroupChat({
     [group, bots, timeline, data?.activeSessions]
   )
   const { room, mentionNames, recipientId } = useBotGroupComposerRoom(
-    `bot-group:${roomId}`,
+    draftKey,
     group,
     bots,
     (group) => apply({ kind: 'group', group: botGroupRoom(group, threadId) })
@@ -219,14 +222,14 @@ export function BotGroupChat({
       if (!group) {
         return
       }
-      const scope = `bot-group:${roomId}`
+      const scope = draftKey
       writeNativeChatDraftCache(
         scope,
         botGroupReplyDraft(botId, readNativeChatDraftCache(scope), group, bots)
       )
       composerRef.current?.focus()
     },
-    [roomId, group, bots]
+    [draftKey, group, bots]
   )
 
   const { jumpToLatest } = follow
@@ -249,6 +252,7 @@ export function BotGroupChat({
     <BotGroupTurn
       key={turn.operationId}
       hostId={data!.group.hostId}
+      conversation={Boolean(group?.projectId)}
       turn={turn}
       tabId={tabId}
       isVisible={isVisible}
@@ -314,7 +318,9 @@ export function BotGroupChat({
             >
               <NativeChatTranscriptColumn
                 ref={follow.contentRef}
-                className="space-y-6 overflow-x-clip py-6"
+                className={
+                  group?.projectId ? 'gap-4 overflow-x-clip py-4' : 'space-y-6 overflow-x-clip py-6'
+                }
               >
                 {data?.hasEarlier ? (
                   <Button variant="ghost" size="sm" onClick={loadEarlier}>
@@ -347,28 +353,19 @@ export function BotGroupChat({
                     const { message } = row
                     const next = timeline[index + 1]
                     return (
-                      <div
-                        key={`post:${message.id}`}
-                        className={
-                          next?.kind === 'turn' && next.atWake ? 'mb-0! space-y-5' : 'space-y-5'
+                      <BotGroupPost
+                        key={message.id}
+                        message={message}
+                        group={group}
+                        owner={ownerRows.get(message.id)}
+                        date={
+                          Boolean(group?.projectId) && startsChatDay(message, timeline[index - 1])
                         }
-                      >
-                        {ownerRows.has(message.id) ? (
-                          <MessageRow
-                            message={ownerRows.get(message.id)!}
-                            expandSignal={false}
-                            structuredAttachments
-                            runtimeContext={roomContext?.runtimeContext ?? null}
-                            onScrollMessageToTop={follow.scrollMessageToTop}
-                          />
-                        ) : (
-                          <BotGroupPeerRequestLine message={message} group={group} />
-                        )}
-                        {message.turns.map(renderTurn)}
-                        {message.remoteAsks?.map((ask) => (
-                          <BotGroupRemoteAsk key={ask.requestId} ask={ask} />
-                        ))}
-                      </div>
+                        atWake={next?.kind === 'turn' && next.atWake}
+                        renderTurn={renderTurn}
+                        runtimeContext={roomContext?.runtimeContext ?? null}
+                        onScrollMessageToTop={follow.scrollMessageToTop}
+                      />
                     )
                   })
                 )}
@@ -379,16 +376,14 @@ export function BotGroupChat({
         {group ? (
           <BotGroupApprovalDock group={group} readers={readers} sessions={sessions} />
         ) : null}
-        {group?.archived ? (
-          <p className="border-t p-3 text-center text-xs text-muted-foreground">
-            {t('projectChats.archivedChat', 'Archived chat')}
-          </p>
+        {group && (!group.projectId || group.archived) ? (
+          <ProjectChatAccessNotice group={group} />
         ) : (
           <NativeChatComposer
             ref={composerRef}
             terminalTabId={tabId}
             paneKey={`bot-group:${roomId}`}
-            draftScopeKey={`bot-group:${roomId}`}
+            draftScopeKey={draftKey}
             targetPtyId={null}
             agent={readers.find((reader) => reader.sessionId === chosenId)?.agent ?? 'claude'}
             structuredTransport={transport}

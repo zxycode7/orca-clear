@@ -1,3 +1,5 @@
+import { rememberProjectRoom } from './project-chat-selection'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import type { BotGroup } from '../../../shared/bots/bot-group'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import { botGroupRoomLabel } from './bot-group-room-label'
@@ -37,11 +39,28 @@ function showRoomTab(workspace: string, tabId: string): void {
   state.setActiveTabType('agent-session', workspace)
 }
 
+let pendingGroupOpen: AbortController | undefined
+export function cancelBotGroupOpen(): void {
+  pendingGroupOpen?.abort()
+  pendingGroupOpen = undefined
+}
+
 /** Opens the group's home and focuses its room tab there, adding the tab the first time. */
 export async function openBotGroup(group: BotGroup): Promise<void> {
   cancelPendingBotThreadOpen()
   cancelPendingChatOpen()
-  await openBotGroupRoom(group, group.id, group.name)
+  pendingGroupOpen?.abort()
+  const controller = new AbortController()
+  pendingGroupOpen = controller
+  try {
+    if (await openBotGroupRoom(group, group.id, group.name, undefined, controller.signal)) {
+      rememberProjectRoom(group)
+    }
+  } finally {
+    if (pendingGroupOpen === controller) {
+      pendingGroupOpen = undefined
+    }
+  }
 }
 
 /** A new thread in the group, opened in its own room tab beside the others. */
@@ -99,6 +118,8 @@ export async function openBotGroupRoom(
   // Group homes are not sidebar rows, so there is nothing to reveal.
   const outcome = activateAndRevealFolderWorkspaceWithOutcome(group.folderWorkspaceId, {
     executionHostId: group.hostId,
+    ...(group.projectId &&
+      !isWebClientLocation() && { view: 'messages' as const, providesInitialSurface: true }),
     revealInSidebar: false
   })
   if ('refused' in outcome) {

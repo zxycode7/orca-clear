@@ -1,3 +1,10 @@
+import { appendNativeChatDraftCache } from '../native-chat/drafts/native-chat-draft-views'
+import {
+  projectChatKey,
+  selectedChatProjectKey,
+  chatRoomDraftKey
+} from '@/lib/project-chat-selection'
+import { useAppStore } from '@/store'
 import { useId, useRef, useState } from 'react'
 import { Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -25,7 +32,7 @@ import { openBotGroup } from '@/lib/bot-group-catalog'
 import { refreshBotHostGroups } from '@/lib/bot-group-list'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { createProjectChat, type ProjectChatTarget } from '@/lib/project-chat-create'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { BOT_GROUP_NAME_MAX_LENGTH } from '../../../../shared/bots/bot-group-pick'
 import { botErrorText, botFailureOf } from './bot-presentation'
@@ -33,7 +40,7 @@ import { BotGroupMemberRow } from './BotGroupMemberRow'
 import { BotPickFilter, FILTER_FROM, filterByName } from './BotPickList'
 import { ProjectChatMemberProfile, type MemberProfileDraft } from './ProjectChatMemberProfile'
 
-export type ProjectChatTarget = { id: string; name: string; hostId: ExecutionHostId }
+export type { ProjectChatTarget } from '@/lib/project-chat-create'
 
 // Stopping a run or provisioning its worktree advances the room revision without editing this form.
 function memberSettings(group: BotGroup): string {
@@ -78,12 +85,16 @@ export function ProjectChatMembersDialog({
   group: openingGroup,
   onClose,
   onCreated,
+  onAddContact,
+  initialContact,
   onUpdated
 }: {
   project: ProjectChatTarget
   kind: 'task' | 'direct'
   group?: BotGroup
   onClose: () => void
+  initialContact?: { id: string; agent?: MemberProfileDraft['agent']; draft?: string }
+  onAddContact?: () => void
   onCreated?: (group: BotGroup) => void
   onUpdated?: (group: BotGroup) => void
 }): React.JSX.Element {
@@ -91,11 +102,15 @@ export function ProjectChatMembersDialog({
   const [group] = useState(openingGroup)
   const bots = useBots().filter((bot) => bot.hostId === project.hostId)
   const [name, setName] = useState(group?.name ?? '')
-  const [selected, setSelected] = useState<string[]>(() => group?.members.map((m) => m.botId) ?? [])
+  const [selected, setSelected] = useState<string[]>(
+    () => group?.members.map((m) => m.botId) ?? (initialContact ? [initialContact.id] : [])
+  )
   const [lead, setLead] = useState<string | null>(
     group?.replyMode.kind === 'bot' ? group.replyMode.botId : null
   )
-  const [profiles, setProfiles] = useState<Record<string, MemberProfileDraft>>({})
+  const [profiles, setProfiles] = useState<Record<string, MemberProfileDraft>>(() =>
+    initialContact?.agent ? { [initialContact.id]: { agent: initialContact.agent } } : {}
+  )
   const [editing, setEditing] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [saving, setSaving] = useState(false)
@@ -108,8 +123,9 @@ export function ProjectChatMembersDialog({
   const picked = bots.filter((bot) => selected.includes(bot.id))
   const title = direct
     ? t('projectChats.direct', 'Direct chat')
-    : t('projectChats.task', 'Task group')
-  const chatName = name.trim() || (direct ? picked[0]?.name : null)
+    : t('projectChats.task', 'Group chat')
+  const suggestedName = direct ? picked[0]?.name : picked.map((bot) => bot.name).join(' · ')
+  const chatName = name.trim() || suggestedName?.slice(0, BOT_GROUP_NAME_MAX_LENGTH)
   const choose = (id: string) => {
     if (direct && group) {
       return
@@ -120,6 +136,9 @@ export function ProjectChatMembersDialog({
         ? [id]
         : [...selected, id]
     setSelected(next)
+    if (!group && !direct && selected.length === 0 && next.length === 1) {
+      setLead(id)
+    }
     if (lead && !next.includes(lead)) {
       setLead(null)
     }
@@ -131,6 +150,7 @@ export function ProjectChatMembersDialog({
     if (submitting.current || !selected.length || picked.length !== selected.length || !chatName) {
       return
     }
+    const fromMessages = useAppStore.getState().activeView === 'messages'
     submitting.current = true
     setSaving(true)
     setError(null)
@@ -150,20 +170,25 @@ export function ProjectChatMembersDialog({
       }
       const { group: result } = group
         ? await updateMembers(project, group, changes)
-        : await callBotGroupRpc<{ group: BotGroup }>(project, 'bots.groups.create', {
-            ...changes,
-            clientMutationId: creation.current?.id,
-            projectId: project.id,
-            projectHostId: 'local',
-            conversationKind: kind
-          })
+        : await createProjectChat(project, kind, creation.current!.id, changes)
       if (group) {
         onUpdated?.(result)
       }
       onClose()
       // A created room survives failure to refresh its catalog or open its tab.
       void refreshBotHostGroups(project.hostId).catch((error) => toast.error(botErrorText(error)))
-      if (!group) {
+      if (
+        !group &&
+        (!fromMessages ||
+          (useAppStore.getState().activeView === 'messages' &&
+            selectedChatProjectKey() === projectChatKey(project.hostId, project.id)))
+      ) {
+        if (initialContact?.draft) {
+          appendNativeChatDraftCache(
+            chatRoomDraftKey(result.id, result.hostId),
+            initialContact.draft
+          )
+        }
         onCreated?.(result)
         void openBotGroup(result).catch((error) => toast.error(botErrorText(error)))
       }
@@ -190,7 +215,7 @@ export function ProjectChatMembersDialog({
         {(!direct || group) && (
           <div className="grid gap-2">
             <Label htmlFor={nameId}>
-              {direct ? t('bots.groups.name', 'Name') : t('projectChats.taskName', 'Task to solve')}
+              {direct ? t('bots.groups.name', 'Name') : t('projectChats.taskName', 'Group name')}
             </Label>
             <Input
               id={nameId}
@@ -205,9 +230,16 @@ export function ProjectChatMembersDialog({
         <div className="grid gap-1">
           {bots.length >= FILTER_FROM && <BotPickFilter value={query} onChange={setQuery} />}
           {bots.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t('projectChats.noBots', 'Add a bot on this computer to start a chat.')}
-            </p>
+            <div className="flex flex-col items-start gap-2 py-3">
+              <p className="text-sm text-muted-foreground">
+                {t('messenger.noContacts', 'No contacts yet')}
+              </p>
+              {onAddContact && (
+                <Button size="sm" variant="outline" onClick={onAddContact}>
+                  {t('messenger.newContact', 'Add contact')}
+                </Button>
+              )}
+            </div>
           )}
           <div className="scrollbar-sleek max-h-72 space-y-1 overflow-y-auto">
             {filterByName(bots, query, (bot) => bot.name).map((bot) => {
@@ -260,7 +292,7 @@ export function ProjectChatMembersDialog({
         </div>
         {!direct && picked.length > 0 && (
           <div className="grid gap-2">
-            <Label htmlFor={leadId}>{t('projectChats.lead', 'Lead agent')}</Label>
+            <Label htmlFor={leadId}>{t('projectChats.lead', 'Lead contact')}</Label>
             <Select
               value={lead ? `member:${lead}` : 'mentions'}
               onValueChange={(v) => setLead(v === 'mentions' ? null : v.slice(7))}

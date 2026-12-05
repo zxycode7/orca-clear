@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { adoptProjectChat } from '@/lib/project-chat-create'
+import { useRef, useState } from 'react'
 import {
   Archive,
   ArchiveRestore,
@@ -30,83 +31,35 @@ import { useAppStore } from '@/store'
 import { useBotGroups, refreshBotHostGroups } from '@/lib/bot-group-list'
 import { openBotGroup, selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
-import { useRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/use-runtime-environment-capability'
-import {
-  getRepoExecutionHostId,
-  parseRoutableExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
-import { BOTS_PROJECT_CHATS_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
+import { useProjectChatDirectory } from '@/lib/project-chat-directory'
+import { lastProjectRoom, selectChatProject } from '@/lib/project-chat-selection'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { botErrorText } from './bot-presentation'
 import { ProjectChatMembersDialog } from './ProjectChatMembersDialog'
 import { useBotHostLabels } from './use-bot-host-label'
 
-const PROJECT = 'orca.projectChats.selectedProject'
-const ROOM = 'orca.projectChats.lastChat:'
-function readChoice(key: string): string | null {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-function remember(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    /* Selection still works for this window. */
-  }
-}
-
 export function SidebarProjectChats(): React.JSX.Element | null {
   const t = useTranslate()
-  const repos = useAppStore((s) => s.repos)
-  const activeRepo = useAppStore((s) => s.activeRepoId)
   const activeRoom = useAppStore(selectActiveBotGroupRoomId)
   const groups = useBotGroups()
-  const [picked, setPicked] = useState(() => readChoice(PROJECT))
   const [creating, setCreating] = useState<'direct' | 'task' | null>(null)
   const adopting = useRef(false)
   const [archives, setArchives] = useState(false)
-  const projects = useMemo(
-    () =>
-      repos.map((repo) => {
-        const hostId = getRepoExecutionHostId(repo)
-        return {
-          id: repo.id,
-          hostId,
-          name: repo.displayName,
-          path: repo.path,
-          key: JSON.stringify([hostId, repo.id])
-        }
-      }),
-    [repos]
-  )
+  const { projects, project, supported, rooms } = useProjectChatDirectory(groups)
   const hosts = useBotHostLabels(projects.map((p) => p.hostId))
-  const project =
-    projects.find((p) => p.key === picked) ??
-    projects.find((p) => p.id === activeRepo) ??
-    projects[0]
-  const host = project && parseRoutableExecutionHostId(project.hostId)
-  const remoteSupport = useRuntimeEnvironmentCapability(
-    host?.kind === 'runtime' ? host.environmentId : null,
-    BOTS_PROJECT_CHATS_RUNTIME_CAPABILITY
-  )
-  const supported = host?.kind === 'local' || remoteSupport
-  const rooms = useMemo(
-    () =>
-      groups
-        .filter((g) => project && g.projectId === project.id && g.hostId === project.hostId)
-        .toSorted((a, b) => (b.latest?.at ?? b.createdAt) - (a.latest?.at ?? a.createdAt)),
-    [groups, project]
-  )
-  const open = (group: BotGroup, key: string) => {
-    void openBotGroup(group)
-      .then(() => remember(ROOM + key, group.id))
-      .catch((e) => toast.error(botErrorText(e)))
-  }
+  const open = (group: BotGroup) =>
+    void openBotGroup(group).catch((e) => toast.error(botErrorText(e)))
   if (!project) {
-    return null
+    return (
+      <Button
+        variant="ghost"
+        className="justify-start"
+        onClick={() => useAppStore.getState().setActiveView('messages')}
+      >
+        <MessageSquare />
+        {t('messenger.chooseProject', 'Choose a project')}
+      </Button>
+    )
   }
   const unassigned = groups.filter((g) => !g.projectId && g.hostId === project.hostId)
   const adopt = async (group: BotGroup) => {
@@ -115,18 +68,8 @@ export function SidebarProjectChats(): React.JSX.Element | null {
     }
     adopting.current = true
     try {
-      const { group: adopted } = await callBotGroupRpc<{ group: BotGroup }>(
-        group,
-        'bots.groups.adoptProject',
-        {
-          groupId: group.id,
-          revision: group.revision,
-          projectId: project.id,
-          projectHostId: 'local'
-        }
-      )
-      await refreshBotHostGroups(group.hostId)
-      open(adopted, project.key)
+      const adopted = await adoptProjectChat(project, group)
+      open(adopted)
     } catch (e) {
       toast.error(botErrorText(e))
     }
@@ -135,21 +78,20 @@ export function SidebarProjectChats(): React.JSX.Element | null {
   const archiveList = rooms.some((g) => g.archived)
   const visible = rooms.filter((g) => Boolean(g.archived) === (archives && archiveList))
   const startDirect = t('projectChats.newDirect', 'New direct chat')
-  const startTask = t('projectChats.newTask', 'New task group')
+  const startTask = t('projectChats.newTask', 'New group chat')
   const activateProject = (key: string) => {
-    setPicked(key)
-    remember(PROJECT, key)
+    selectChatProject(key)
     setArchives(false)
     setCreating(null)
     const target = projects.find((p) => p.key === key)
-    const previous = readChoice(ROOM + key)
+    const previous = lastProjectRoom(key)
     const room =
       target &&
       groups.find(
         (g) => g.id === previous && g.hostId === target.hostId && g.projectId === target.id
       )
     if (room && !room.archived) {
-      open(room, key)
+      open(room)
     }
   }
   return (
@@ -267,7 +209,7 @@ export function SidebarProjectChats(): React.JSX.Element | null {
               aria-current={g.id === activeRoom ? 'page' : undefined}
               data-current={g.id === activeRoom}
               className="h-auto min-w-0 flex-1 justify-start"
-              onClick={() => open(g, project.key)}
+              onClick={() => open(g)}
             >
               {g.conversationKind === 'direct' ? <MessageSquare /> : <Users />}
               <span className="min-w-0 flex-1 text-left">
@@ -307,7 +249,6 @@ export function SidebarProjectChats(): React.JSX.Element | null {
           project={project}
           kind={creating}
           onClose={() => setCreating(null)}
-          onCreated={(g) => remember(ROOM + project.key, g.id)}
         />
       )}
     </section>

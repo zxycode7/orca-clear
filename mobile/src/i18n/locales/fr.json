@@ -8628,5 +8628,12 @@
     "hostUnavailable": "Cet ordinateur est injoignable",
     "cloneAccessFailed": "Dépôt introuvable ou privé. Connectez-vous à {{service}} sur {{host}} puis réessayez.",
     "cloneFailedLine": "Impossible de cloner {{name}}."
+  },
+  "messenger": {
+    "bindChat": "Choisir un projet pour poursuivre la discussion",
+    "chooseProject": "Choisir un projet",
+    "retryProjects": "Recharger les projets",
+    "loadingProjects": "Chargement des projets…",
+    "mobileEmpty": "Ouvrez d’abord un dossier de projet sur l’hôte."
   }
 }

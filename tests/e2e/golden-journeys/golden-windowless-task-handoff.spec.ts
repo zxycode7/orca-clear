@@ -1,3 +1,4 @@
+import { selectChatProject } from './project-chat-project-journey'
 import { expect, test, type ElectronApplication, type Page } from '@stablyai/playwright-test'
 import { seedTaskProject, advanceTaskTarget } from '../fixtures/project-chat-provider/task-project'
 import { randomUUID } from 'node:crypto'
@@ -177,6 +178,7 @@ test('@golden finishes the next project assignment with no window or phone conne
     const restored = await session.launch()
     await restored.page.setViewportSize({ width: 1024, height: 768 })
     app = restored.app
+    await selectChatProject(restored.page, project)
     const chats = restored.page.getByRole('region', { name: 'Project chats' })
     await chats.getByText('Windowless handoff', { exact: true }).first().click()
     const room = restored.page.locator('[data-bot-group]:visible')

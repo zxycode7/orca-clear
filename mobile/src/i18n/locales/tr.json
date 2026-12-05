@@ -8865,5 +8865,12 @@
     "hostUnavailable": "Bu bilgisayara ulaşılamıyor",
     "cloneAccessFailed": "Bu depo bulunamadı ya da özel. {{host}} üzerinde {{service}} hesabına giriş yapıp yeniden deneyin.",
     "cloneFailedLine": "{{name}} klonlanamadı."
+  },
+  "messenger": {
+    "bindChat": "Sohbete devam etmek için bir proje seçin",
+    "chooseProject": "Proje seç",
+    "retryProjects": "Projeleri yeniden yükle",
+    "loadingProjects": "Projeler yükleniyor…",
+    "mobileEmpty": "Önce ana bilgisayarda bir proje klasörü açın."
   }
 }

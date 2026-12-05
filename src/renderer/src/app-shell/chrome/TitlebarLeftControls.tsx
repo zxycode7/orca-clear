@@ -1,5 +1,6 @@
+import { isWebClientLocation } from '../platform/web-client-location'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MoreHorizontal, MessageCircle } from 'lucide-react'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import logo from '../../../../../resources/logo.svg'
 import { useTranslate } from '@/i18n/use-translate'
@@ -188,6 +189,21 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
               </ContextMenuContent>
             ) : null}
           </ContextMenu>
+        )}
+        {!isWebClientLocation() && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                className="sidebar-toggle"
+                aria-label={t('messenger.messages', 'Messages')}
+                onClick={() => useAppStore.getState().setActiveView('messages')}
+              >
+                <MessageCircle className="size-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{t('messenger.messages', 'Messages')}</TooltipContent>
+          </Tooltip>
         )}
         {showSidebar && (
           <Tooltip>

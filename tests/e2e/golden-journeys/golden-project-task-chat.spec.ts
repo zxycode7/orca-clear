@@ -1,3 +1,4 @@
+import { selectChatProject } from './project-chat-project-journey'
 import { createDesktopMobilePairingOffer } from '../remote/paired-runtime/client-hosts/paired-electron-client'
 import { verifyProjectWorkbench } from './project-chat-workbench-journey'
 import { pairMobileClient } from '../remote/mobile-mirror/paired-mobile-client'
@@ -42,12 +43,15 @@ test('@golden creates, configures and recovers a project task chat', async ({
       }
     }
   }, testRepoPath)
+  await selectChatProject(page, testRepoPath)
   const chats = page.getByRole('region', { name: 'Project chats' })
-  await chats.getByRole('button', { name: 'New task group', exact: true }).first().click()
+  await chats.getByRole('button', { name: 'New group chat', exact: true }).first().click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Task to solve').fill('Export orders for finance')
+  await dialog.getByLabel('Group name').fill('Export orders for finance')
   await dialog.getByRole('checkbox', { name: 'Architect' }).click()
   await dialog.getByRole('checkbox', { name: 'Builder' }).click()
+  await dialog.getByRole('combobox', { name: 'Lead contact' }).click()
+  await page.getByRole('option', { name: 'Only when mentioned' }).click()
   await dialog.getByRole('button', { name: 'Create', exact: true }).click()
   const room = page.locator('[data-bot-group]:visible')
   await expect(room).toHaveCount(1)
@@ -162,7 +166,7 @@ test('@golden creates, configures and recovers a project task chat', async ({
   await room.getByRole('button', { name: 'Group settings…' }).click()
   await dialog.getByRole('button', { name: 'Configure Architect in this chat' }).click()
   await dialog.getByLabel('Architect’s role in this chat').fill('Design the export contract.')
-  await dialog.getByRole('combobox', { name: 'Lead agent' }).click()
+  await dialog.getByRole('combobox', { name: 'Lead contact' }).click()
   await page.getByRole('option', { name: 'Architect', exact: true }).click()
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await room.getByRole('button', { name: 'Group settings…' }).click()
@@ -170,7 +174,7 @@ test('@golden creates, configures and recovers a project task chat', async ({
   await expect(dialog.getByLabel('Architect’s role in this chat')).toHaveValue(
     'Design the export contract.'
   )
-  await expect(dialog.getByRole('combobox', { name: 'Lead agent' })).toContainText('Architect')
+  await expect(dialog.getByRole('combobox', { name: 'Lead contact' })).toContainText('Architect')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await room.getByRole('button', { name: 'Chat history' }).click()
   await dialog.getByRole('textbox', { name: 'Search messages' }).fill('CSV')
@@ -181,7 +185,8 @@ test('@golden creates, configures and recovers a project task chat', async ({
   ).toBeVisible()
   await page.keyboard.press('Escape')
 
-  await room.getByRole('button', { name: 'Archive chat' }).click()
+  await room.getByRole('button', { name: 'More options' }).click()
+  await page.getByRole('menuitem', { name: 'Archive chat' }).click()
   await expect(room.getByText('Archived chat', { exact: true })).toBeVisible()
   await chats.getByRole('button', { name: 'Archived chats', exact: true }).click()
   await chats.getByRole('button', { name: 'Restore Export orders for finance' }).click()
@@ -268,12 +273,8 @@ test('@golden applies a task folder change to its source and archives the chat',
     BotGroupSchema.parse(
       responseField(await callFixtureRpc(page, 'bots.groups.read', { groupId: group.id }), 'group')
     ).taskWorkspace
+  await selectChatProject(page, source)
   const chats = page.getByRole('region', { name: 'Project chats' })
-  await chats.getByRole('combobox', { name: 'Select chat project' }).click()
-  await page
-    .getByRole('option')
-    .filter({ has: page.getByText(path.basename(source), { exact: true }) })
-    .click()
   await chats.getByText('Folder export', { exact: true }).click()
   const room = page.locator('[data-bot-group]:visible')
   const composer = room.locator('[contenteditable=true]:visible').last()
@@ -288,7 +289,8 @@ test('@golden applies a task folder change to its source and archives the chat',
   const edited = `export ${randomUUID()}`
   writeFileSync(path.join(bound.path, 'order-format.txt'), edited)
   expect(readFileSync(path.join(source, 'order-format.txt'), 'utf8')).toBe('original')
-  await room.getByRole('button', { name: 'Folder changes' }).click()
+  await room.getByRole('button', { name: 'More options' }).click()
+  await page.getByRole('menuitem', { name: 'Folder changes' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('order-format.txt', { exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Apply to project' }).click()
@@ -296,6 +298,7 @@ test('@golden applies a task folder change to its source and archives the chat',
   expect(readFileSync(path.join(source, 'order-format.txt'), 'utf8')).toBe(edited)
   await page.keyboard.press('Escape')
   await verifyProjectWorkbench(page, bound.workspaceId, edited)
-  await room.getByRole('button', { name: 'Archive chat' }).click()
+  await room.getByRole('button', { name: 'More options' }).click()
+  await page.getByRole('menuitem', { name: 'Archive chat' }).click()
   await expect(room.getByText('Archived chat', { exact: true })).toBeVisible()
 })

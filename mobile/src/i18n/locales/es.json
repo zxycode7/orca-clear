@@ -8628,5 +8628,12 @@
     "hostUnavailable": "Ese equipo no está disponible",
     "cloneAccessFailed": "No se encontró este repositorio o es privado. Inicia sesión en {{service}} en {{host}} y vuelve a intentarlo.",
     "cloneFailedLine": "No se pudo clonar {{name}}."
+  },
+  "messenger": {
+    "bindChat": "Elige un proyecto para continuar el chat",
+    "chooseProject": "Seleccionar proyecto",
+    "retryProjects": "Volver a cargar proyectos",
+    "loadingProjects": "Cargando proyectos…",
+    "mobileEmpty": "Abre primero una carpeta de proyecto en el equipo anfitrión."
   }
 }

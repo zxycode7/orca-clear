@@ -111,7 +111,7 @@ export function useBotGroupComposerTransport({
     acceptsImages,
     worktreeId:
       group && (group.taskWorkspace?.workspaceId ?? folderWorkspaceKey(group.folderWorkspaceId)),
-    optionsSurface: chosen?.optionSurface ?? NO_OPTIONS,
+    optionsSurface: group?.projectId ? NO_OPTIONS : (chosen?.optionSurface ?? NO_OPTIONS),
     optionSnapshot: chosen?.optionSnapshot ?? [],
     sendOut: sending,
     send: async (text, attachments) => {

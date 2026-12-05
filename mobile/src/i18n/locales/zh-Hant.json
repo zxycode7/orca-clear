@@ -8405,5 +8405,12 @@
     "hostUnavailable": "無法連線到那台電腦",
     "cloneAccessFailed": "找不到此儲存庫，或它是私人的。請在 {{host}} 上登入 {{service}} 後重試。",
     "cloneFailedLine": "無法複製 {{name}}。"
+  },
+  "messenger": {
+    "bindChat": "選擇專案後繼續聊天",
+    "chooseProject": "選擇工作專案",
+    "retryProjects": "重新載入專案",
+    "loadingProjects": "正在載入專案…",
+    "mobileEmpty": "請先在主機上開啟專案資料夾。"
   }
 }

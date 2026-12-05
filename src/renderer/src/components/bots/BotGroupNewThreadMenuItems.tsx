@@ -1,13 +1,11 @@
+import { requestProjectChat } from '@/lib/project-chat-intent'
 import React from 'react'
-import { toast } from 'sonner'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
-import { startBotGroupThread } from '@/lib/bot-group-catalog'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { botGroupTabFaces } from '../../../../shared/bots/bot-group-face-layout'
 import { BotGroupFaces } from './BotGroupFaces'
-import { botErrorMessage } from './bot-presentation'
 
 /** The + menu's first item in a group's home, as New Home Chat leads a bot's: a new thread. */
 export function BotGroupNewThreadMenuItems({
@@ -24,14 +22,7 @@ export function BotGroupNewThreadMenuItems({
     (member) => bots.find((bot) => bot.id === member.botId && bot.hostId === group.hostId) ?? []
   )
   return (
-    <DropdownMenuItem
-      variant="create"
-      onSelect={() =>
-        void startBotGroupThread(group).catch((error: unknown) =>
-          toast.error(botErrorMessage(error))
-        )
-      }
-    >
+    <DropdownMenuItem variant="create" onSelect={() => requestProjectChat('task')}>
       <BotGroupFaces
         faces={botGroupTabFaces(members, (bot) => bot.id)}
         className={members.length > 1 ? 'h-3 w-5' : 'size-3'}

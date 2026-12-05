@@ -1,0 +1,22 @@
+[data-messenger] [data-bot-group] {
+  --chat-user-surface: color-mix(in srgb, var(--callout-note) 11%, var(--chat-pane));
+  --chat-user-border: color-mix(in srgb, var(--callout-note) 13%, var(--chat-pane));
+}
+@media (hover: hover) {
+  [data-messenger-turn] [data-response-actions] {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: calc(100% + var(--spacing));
+    z-index: 1;
+    margin: 0;
+    border-radius: var(--radius);
+    background: var(--chat-pane);
+    pointer-events: none;
+    opacity: 0;
+  }
+  [data-messenger-turn]:hover [data-response-actions],
+  [data-messenger-turn]:focus-within [data-response-actions] {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}

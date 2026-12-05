@@ -201,6 +201,15 @@ export function NativeChatComposerField({
   }, [draft, imeEnterGesture, textareaRef])
 
   // Stable so the memoized option pickers keep their identity.
+  const insertMention = useCallback(() => {
+    const input = textareaRef.current
+    if (!input || input.disabled) {
+      return
+    }
+    const preceding = input.value.slice(0, input.selectionStart)
+    input.focus()
+    input.insertText?.(preceding && !/\s$/u.test(preceding) ? ' @' : '@')
+  }, [textareaRef])
   const focusComposer = useCallback(() => textareaRef.current?.focus(), [textareaRef])
   // A launch prompt sits in a popover, so it takes the app's surface instead of the chat's.
   const launch = launchPrompt !== undefined
@@ -364,6 +373,7 @@ export function NativeChatComposerField({
                 isDictating={isDictating}
                 isDictationHoldMode={isDictationHoldMode}
                 onAttach={attach}
+                onMention={insertMention}
                 onDictationToggle={dictationToggle}
                 onDictationHoldStart={dictationHoldStart}
                 onDictationHoldEnd={dictationHoldEnd}

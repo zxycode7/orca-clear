@@ -116,8 +116,12 @@ const RoomOverlaySlot = memo(function RoomOverlaySlot({
   isFocusedGroup: boolean
   hasSplitGroups: boolean
   onFocusOwningGroup: (groupId: string) => void
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const backdropActive = useWindowBackdropActive()
+  const inMessages = useAppStore((state) => state.activeView === 'messages')
+  if (inMessages) {
+    return null
+  }
   return (
     <RetainedPaneHost
       groupId={tab.groupId}
@@ -129,6 +133,7 @@ const RoomOverlaySlot = memo(function RoomOverlaySlot({
       <Suspense fallback={null}>
         <BotGroupChat
           roomId={tab.entityId}
+          hostId={tab.executionHostId}
           tabId={tab.id}
           isVisible={isActive}
           isFocusedGroup={isFocusedGroup}

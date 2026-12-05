@@ -5,6 +5,7 @@ import {
   recordTurnError,
   settleFailedTaskAdmission
 } from './bot-group-turn-admission'
+import { readChatProject } from './bot-chat-project'
 import { bindTaskRunWorkspace } from './bot-task-workspace'
 import {
   claimProjectTaskRun,
@@ -77,6 +78,7 @@ export async function sendBotGroupMessage(
     if (group.revision !== input.revision) {
       throw new BotFailureError('groupChangedBeforeSend')
     }
+    await readChatProject(groups.runtime, group)
     if (group.members.length === 0) {
       throw new BotFailureError('groupEmptyBeforeSend')
     }

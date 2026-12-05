@@ -48,6 +48,15 @@ export const groupRead = bindDeferredRpcOperation(
     )
   })
 )
+export const groupAdoptProject = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'bot-groups.adopt-project',
+    method: 'bots.groups.adoptProject',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('group-adopted', z.object({ group: BotGroupSchema }))
+  })
+)
 export const groupCreate = bindDeferredRpcOperation(
   defineRpcOperation({
     name: 'bot-groups.create',

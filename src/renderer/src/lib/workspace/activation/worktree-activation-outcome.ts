@@ -36,6 +36,7 @@ export type FolderWorkspaceActivationOptions = Omit<
   backendStartupTerminalSpawned?: boolean
   startup?: WorktreeStartupPayload
   runtimeEnvironmentId?: string | null
+  view?: 'terminal' | 'messages'
 }
 
 export function workspaceActivationResult(

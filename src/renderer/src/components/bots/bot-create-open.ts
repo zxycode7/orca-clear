@@ -23,3 +23,12 @@ export async function openCreatedBot(bot: Bot): Promise<boolean> {
   }
   return opened
 }
+
+export async function finishCreatedContact(
+  bot: Bot,
+  options: { openHome: boolean; takingOver?: boolean; onCreated?: (bot: Bot) => void }
+): Promise<void> {
+  if (!options.openHome || (await openCreatedBot(bot)) || options.takingOver) {
+    options.onCreated?.(bot)
+  }
+}

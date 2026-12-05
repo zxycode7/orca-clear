@@ -8628,5 +8628,12 @@
     "hostUnavailable": "Esse computador não está acessível",
     "cloneAccessFailed": "Não foi possível encontrar este repositório, ou ele é privado. Entre no {{service}} em {{host}} e tente novamente.",
     "cloneFailedLine": "Não foi possível clonar {{name}}."
+  },
+  "messenger": {
+    "bindChat": "Escolha um projeto para continuar a conversa",
+    "chooseProject": "Escolher um projeto",
+    "retryProjects": "Recarregar projetos",
+    "loadingProjects": "Carregando projetos…",
+    "mobileEmpty": "Primeiro abra uma pasta de projeto no host."
   }
 }
