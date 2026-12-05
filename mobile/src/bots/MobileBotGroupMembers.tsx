@@ -1,3 +1,4 @@
+import { supportsProjectChats } from './project-chat-host-compatibility'
 import { MobileChatProjectPicker } from './MobileChatProjectPicker'
 import { createNonSecureContextUuid } from '../../../src/shared/identifiers/non-secure-context-uuid'
 import { botFailureMessage, botFailureOutdatedPeer } from './bot-failure-message'
@@ -107,6 +108,11 @@ export function MobileBotGroupMembers({
     setBusy(true)
     const botIds = picked.map((bot) => bot.id)
     try {
+      if (!group?.projectId && !(await supportsProjectChats(client))) {
+        throw new Error(
+          t('messenger.hostUpdate', 'Update this host to start project conversations.')
+        )
+      }
       const key = JSON.stringify([projectId, name.trim(), botIds])
       if (!group && creation.current?.key !== key) {
         creation.current = { key, id: createNonSecureContextUuid() }

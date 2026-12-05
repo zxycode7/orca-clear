@@ -1,12 +1,16 @@
+import { projectChatPreviewText } from '../../../../shared/bots/bot-group-mention-token'
+import { MessengerSearch, navigateMessengerResults } from './MessengerSearch'
+import { chatRoomDraftKey } from '@/lib/project-chat-selection'
+import { subscribeToNativeChatComposerDraft } from '@/components/native-chat/drafts/native-chat-composer-draft-store'
+import { readNativeChatDraftCache } from '@/components/native-chat/drafts/native-chat-draft-views'
 import { useNow } from '@/lib/window-activity/use-now'
 import { toast } from 'sonner'
 import { callBotGroupRpc } from '@/lib/bot-group-rpc'
 import { refreshBotHostGroups } from '@/lib/bot-group-list'
 import { botErrorText } from '@/components/bots/bot-presentation'
-import { Archive, ArchiveRestore, ChevronLeft, MessageSquare, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Archive, ArchiveRestore, ChevronLeft, MessageSquare } from 'lucide-react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
@@ -15,31 +19,6 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { ConversationAvatar } from './ConversationAvatar'
-
-export function MessengerSearch({
-  value,
-  onChange,
-  label
-}: {
-  value: string
-  onChange: (value: string) => void
-  label: string
-}): React.JSX.Element {
-  return (
-    <div className="mx-3 flex h-9 items-center gap-2 rounded-lg bg-muted px-3 focus-within:ring-2 focus-within:ring-ring">
-      <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      <Input
-        surface="embedded"
-        type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={label}
-        placeholder={label}
-        className="min-w-0 flex-1"
-      />
-    </div>
-  )
-}
 
 function ConversationRow({
   group,
@@ -58,6 +37,17 @@ function ConversationRow({
   const unread = useAppStore((s) =>
     isWorkspaceFlagSet(s, folderWorkspaceKey(group.folderWorkspaceId))
   )
+  const draftKey = chatRoomDraftKey(group.id, group.hostId)
+  const subscribeDraft = useCallback(
+    (listener: () => void) =>
+      active ? () => {} : subscribeToNativeChatComposerDraft(draftKey, listener),
+    [draftKey, active]
+  )
+  const readDraft = useCallback(
+    () => (active ? '' : readNativeChatDraftCache(draftKey)),
+    [draftKey, active]
+  )
+  const draft = useSyncExternalStore(subscribeDraft, readDraft, readDraft)
   const latest = group.latest
   return (
     <div className="flex items-center gap-1">
@@ -65,10 +55,10 @@ function ConversationRow({
         type="button"
         aria-current={active ? 'page' : undefined}
         data-current={active}
+        data-messenger-result={group.id}
         onClick={() => open(group)}
         className={cn(
-          'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-          active && 'bg-callout-note/10 hover:bg-callout-note/10'
+          'messenger-chat-row flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
         )}
       >
         <span className="relative shrink-0">
@@ -98,12 +88,23 @@ function ConversationRow({
             </time>
           </span>
           <span className="mt-1 block truncate text-xs text-muted-foreground">
-            {latest?.text
-              ? latest.authorName && group.conversationKind !== 'direct'
-                ? `${latest.authorName} · ${latest.text}`
-                : latest.text
-              : members.map((bot) => bot.name).join(' · ') ||
-                t('messenger.noMessages', 'No messages yet')}
+            {!active && draft.trim() ? (
+              <>
+                <span className="font-medium text-callout-note">
+                  {t('messenger.draft', 'Draft')} ·{' '}
+                </span>
+                {projectChatPreviewText(draft)}
+              </>
+            ) : latest?.text ? (
+              latest.authorName && group.conversationKind !== 'direct' ? (
+                `${latest.authorName} · ${projectChatPreviewText(latest.text)}`
+              ) : (
+                projectChatPreviewText(latest.text)
+              )
+            ) : (
+              members.map((bot) => bot.name).join(' · ') ||
+              t('messenger.noMessages', 'No messages yet')
+            )}
           </span>
         </span>
       </button>
@@ -133,16 +134,24 @@ export function ConversationList({
   rooms,
   bots,
   activeId,
-  onOpen
+  onOpen,
+  onReveal
 }: {
   rooms: readonly BotGroup[]
   bots: readonly Bot[]
   activeId?: string
   onOpen: (group: BotGroup) => void
+  onReveal?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
   const [archived, setArchived] = useState(false)
+  const [kind, setKind] = useState<'all' | 'task' | 'direct'>('all')
+  const filters = [
+    { id: 'all' as const, label: t('messenger.all', 'All') },
+    { id: 'task' as const, label: t('projectChats.task', 'Group chat') },
+    { id: 'direct' as const, label: t('projectChats.direct', 'Direct chat') }
+  ]
   const locale = useIntlLocale()
   const time = useMemo(
     () => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }),
@@ -158,7 +167,11 @@ export function ConversationList({
   const showArchived = archived && rooms.some((room) => room.archived)
   const today = new Date(now).toDateString()
   const rows = rooms
-    .filter((room) => Boolean(room.archived) === showArchived)
+    .filter(
+      (room) =>
+        Boolean(room.archived) === showArchived &&
+        (kind === 'all' || (room.conversationKind ?? 'task') === kind)
+    )
     .flatMap((room) => {
       const members = room.members.flatMap((member) => byId.get(member.botId) ?? [])
       if (
@@ -187,8 +200,28 @@ export function ConversationList({
         value={query}
         onChange={setQuery}
         label={t('messenger.findChat', 'Search conversations')}
+        onReveal={onReveal}
       />
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
+      <div
+        className="messenger-filters flex items-center gap-1 px-3"
+        role="group"
+        aria-label={t('messenger.filter', 'Conversation type')}
+      >
+        {filters.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            aria-pressed={kind === item.id}
+            onClick={() => setKind(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div
+        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+        onKeyDown={navigateMessengerResults}
+      >
         {showArchived && (
           <Button variant="ghost" size="sm" onClick={() => setArchived(false)}>
             <ChevronLeft />
@@ -199,9 +232,21 @@ export function ConversationList({
         {!rows.length && (
           <div className="flex flex-col items-center gap-2 px-4 py-8 text-sm text-muted-foreground">
             <MessageSquare className="size-5" />
-            {needle
+            {needle || kind !== 'all'
               ? t('messenger.noMatches', 'No matches')
               : t('messenger.noChats', 'No conversations yet')}
+            {(needle || kind !== 'all') && (
+              <Button
+                variant="ghost-muted"
+                size="sm"
+                onClick={() => {
+                  setQuery('')
+                  setKind('all')
+                }}
+              >
+                {t('messenger.resetFilters', 'Clear filters')}
+              </Button>
+            )}
           </div>
         )}
       </div>

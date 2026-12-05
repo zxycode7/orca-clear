@@ -30,7 +30,7 @@ export function BotGroupPost({
   return (
     <div className={atWake ? 'mb-0! space-y-3' : 'space-y-3'}>
       {date && (
-        <p className="pb-2 text-center text-xs text-chat-foreground-faint">
+        <p className="messenger-conversation-day pb-2 text-center text-xs text-chat-foreground-faint">
           <time dateTime={sent.toISOString()}>
             {sent.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
           </time>

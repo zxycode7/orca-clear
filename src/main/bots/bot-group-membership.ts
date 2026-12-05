@@ -44,9 +44,43 @@ export async function createBotGroup(
   if (!projectId) {
     throw new Error('Select a project folder before starting a chat.')
   }
-  return createIdempotentGroup(groups, input, (id) =>
-    createGroupWithId(groups, { ...input, projectId }, id)
+  const create = () =>
+    createIdempotentGroup(groups, input, (id) =>
+      createGroupWithId(groups, { ...input, projectId }, id)
+    )
+  if (!input.reuseDirect) {
+    return create()
+  }
+  const [botId] = input.botIds
+  if (
+    input.conversationKind !== 'direct' ||
+    input.botIds.length !== 1 ||
+    input.memberProfiles?.length ||
+    input.remoteBots?.length
+  ) {
+    throw new Error('Opening a contact requires a single project member with its saved settings.')
+  }
+  const hostId = await resolveTaskProjectHost(
+    groups.runtime,
+    projectId,
+    input.projectHostId ?? 'local'
   )
+  const key = JSON.stringify(['direct-room', hostId, projectId, botId])
+  return runKeyedSerializedOperation(groups.queues, key, async () => {
+    const existing = groups.store
+      .listing()
+      .filter(
+        (g) =>
+          !g.archived &&
+          g.projectId === projectId &&
+          (g.projectHostId ?? 'local') === hostId &&
+          g.conversationKind === 'direct' &&
+          g.members.length === 1 &&
+          g.members[0].botId === botId
+      )
+      .toSorted((a, b) => (b.latest?.at ?? b.createdAt) - (a.latest?.at ?? a.createdAt))[0]
+    return existing ? groups.store.get(existing.id) : create()
+  })
 }
 
 async function createGroupWithId(

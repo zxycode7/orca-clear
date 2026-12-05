@@ -8,7 +8,6 @@ import {
   applyBotUpdates,
   type BotCreateParams,
   type BotDeleteParams,
-  type BotSessionStartParams,
   type BotTakeOverParams,
   type BotUpdateParams
 } from '../../../shared/rpc-contract/bots-params'
@@ -254,27 +253,6 @@ export async function openBotChat(bot: BotRef): Promise<string> {
     botId: bot.id
   })
   await refreshBotHost(bot.hostId)
-  return sessionId
-}
-
-/** A new Home Chat; the old one stops, leaves the tab bar and stays in history. */
-export async function newBotHomeChat(bot: BotRef): Promise<string> {
-  const { sessionId } = await callBotRpc<{ sessionId: string }>(bot, 'bots.chat.reset', {
-    botId: bot.id
-  })
-  await refreshBotHost(bot.hostId)
-  return sessionId
-}
-
-/** A new conversation with the bot beside its Chat, on its agent or `agent`, with its preamble. */
-export async function startBotSession(
-  bot: BotRef,
-  params: Omit<BotSessionStartParams, 'botId'>
-): Promise<string> {
-  const { sessionId } = await callBotRpc<{ sessionId: string }>(bot, 'bots.session.start', {
-    ...params,
-    botId: bot.id
-  })
   return sessionId
 }
 

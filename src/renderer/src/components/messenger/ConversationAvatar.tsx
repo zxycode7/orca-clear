@@ -20,17 +20,17 @@ export function ConversationAvatar({
     <span
       aria-hidden
       className={cn(
-        'grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-callout-note/10 text-callout-note',
+        'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-callout-note/10 text-callout-note',
         className
       )}
     >
       {members.length ? (
-        <span className="grid size-full grid-cols-2 content-center items-center justify-items-center gap-px p-1">
+        <span className="messenger-mosaic" data-faces={Math.min(members.length, 4)}>
           {members.slice(0, 4).map((bot) => (
             <BotAvatar
               key={bot.id}
               bot={bot}
-              className="size-full aspect-square rounded-sm text-xs"
+              className="messenger-mosaic-face size-full min-h-0 min-w-0 rounded-sm text-3xs"
             />
           ))}
         </span>

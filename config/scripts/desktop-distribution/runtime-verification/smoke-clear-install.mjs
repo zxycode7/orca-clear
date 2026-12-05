@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, expect } from '@playwright/test'
@@ -35,6 +35,7 @@ async function openInstalledApp() {
   try {
     assert.equal(await instance.evaluate(({ app }) => app.isPackaged && app.name), 'Orca Clear')
     const page = await instance.firstWindow({ timeout: 60_000 })
+    await page.setViewportSize({ width: 1100, height: 760 })
     await page.waitForFunction(() => !!window.api?.runtime && !!document.querySelector('#root > *'))
     assert.equal(await page.evaluate(() => Boolean(window.__store)), false)
     const call = (method, params) =>
@@ -66,14 +67,39 @@ try {
   await mkdir(project)
   active = await openInstalledApp()
   console.log('Installed renderer ready')
-  await expect(active.page.locator('[data-project-entry]')).toBeVisible()
   const { call } = active
-  const { repo } = await call('repo.add', { path: project, kind: 'folder' })
+  await active.instance.evaluate(({ dialog }, directory) => {
+    const original = dialog.showOpenDialog
+    dialog.showOpenDialog = async () => {
+      dialog.showOpenDialog = original
+      return { canceled: false, filePaths: [directory] }
+    }
+  }, project)
+  await active.page.locator('[data-project-entry] header button').click()
+  const selectedFolder = (page) =>
+    page.locator('[data-has-project] [role="combobox"]').getAttribute('title')
+  await expect.poll(() => selectedFolder(active.page)).toContain(project)
+  const { repos } = await call('repo.list', {})
+  const repo = repos.find((item) => item.displayName === 'project')
+  assert.ok(repo, 'Selecting the project must register its working directory')
+  assert.equal(await realpath(repo.path), await realpath(project))
   const { bot } = await call('bots.create', {
     name: 'Release worker',
     agent: 'codex',
     takingOver: true
   })
+  await assert.rejects(call('bots.session.start', { botId: bot.id }), /project/i)
+  const direct = () =>
+    call('bots.groups.create', {
+      name: bot.name,
+      projectId: repo.id,
+      conversationKind: 'direct',
+      botIds: [bot.id],
+      reuseDirect: true,
+      clientMutationId: randomUUID()
+    })
+  const [firstDirect, secondDirect] = await Promise.all([direct(), direct()])
+  assert.equal(firstDirect.group.id, secondDirect.group.id)
   const { group } = await call('bots.groups.create', {
     name: 'Release verification',
     projectId: repo.id,
@@ -111,10 +137,10 @@ try {
   await closeElectronAppForE2E(active.instance, { cleanupDaemonsForUserDataDir: userDataDir })
   active = undefined
   active = await openInstalledApp()
+  await expect.poll(() => selectedFolder(active.page)).toContain(project)
   await active.page
-    .locator('[data-project-entry]')
-    .getByRole('button')
-    .filter({ hasText: project })
+    .locator('[data-messenger-directory]')
+    .getByRole('button', { name: /Release verification/ })
     .click()
   await expect(active.page.locator('[data-bot-group]:visible')).toHaveAttribute(
     'data-bot-group',

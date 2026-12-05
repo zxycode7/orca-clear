@@ -1,4 +1,5 @@
-import { Pressable, Text } from 'react-native'
+import { supportsProjectChats } from './project-chat-host-compatibility'
+import { ActivityIndicator, Pressable, Text } from 'react-native'
 import { useEffect, useState } from 'react'
 import { Folder } from 'lucide-react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -12,11 +13,15 @@ import { listHostRepos, type ListedRepo } from '../worktree/repositories/server-
 export function MobileChatProjectPicker({
   client,
   hostName,
+  contactName,
   onChoose,
+  pendingProject,
   onClose
 }: {
   client: RpcClient
-  hostName: string
+  hostName?: string
+  contactName?: string
+  pendingProject?: string | null
   onChoose: (id: string) => void
   onClose: () => void
 }) {
@@ -24,12 +29,23 @@ export function MobileChatProjectPicker({
   const colors = useMobileColors()
   const [projects, setProjects] = useState<ListedRepo[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [unsupported, setUnsupported] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let current = true
     setProjects(null)
     setFailed(false)
-    void listHostRepos(client)
+    setUnsupported(false)
+    void supportsProjectChats(client)
+      .then((supported) => {
+        if (!supported) {
+          if (current) {
+            setUnsupported(true)
+          }
+          return []
+        }
+        return listHostRepos(client)
+      })
       .then((rows) => {
         if (!current) {
           return
@@ -57,20 +73,32 @@ export function MobileChatProjectPicker({
   return (
     <BottomDrawer visible onClose={onClose}>
       <SheetHeader
-        title={t('messenger.chooseProject', 'Choose a project')}
+        title={
+          contactName
+            ? t('messenger.chooseFor', 'Choose a project for {{name}}', { name: contactName })
+            : t('messenger.chooseProject', 'Choose a project')
+        }
         leading={{ label: t('bots.groups.cancel', 'Cancel'), onPress: onClose }}
       />
       <ListGroup>
         {projects?.map((project) => (
           <ListRow
             key={project.id}
+            disabled={Boolean(pendingProject)}
+            accessory={
+              pendingProject === project.id ? <ActivityIndicator size="small" /> : undefined
+            }
             title={project.displayName ?? project.path ?? project.id}
             subtitle={project.path ?? hostName}
             leading={<Folder size={20} color={colors.textSecondary} />}
             onPress={() => onChoose(project.id)}
           />
         ))}
-        {failed ? (
+        {unsupported ? (
+          <ListRow
+            title={t('messenger.hostUpdate', 'Update this host to start project conversations.')}
+          />
+        ) : failed ? (
           <ListRow
             title={t('messenger.retryProjects', 'Reload projects')}
             onPress={() => setAttempt((n) => n + 1)}

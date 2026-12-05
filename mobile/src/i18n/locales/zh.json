@@ -6234,12 +6234,6 @@
       "deleteDetailNoPath": "它的文件夹会保留在 {{host}} 上，连同其灵魂与记忆",
       "backToAgent": "返回智能体和模型"
     },
-    "newHomeChat": {
-      "action": "新的主聊天",
-      "hint": "重新开始",
-      "title": "开始新的主聊天？",
-      "description": "{{name}} 会保留其灵魂与记忆，但不会保留此对话"
-    },
     "sideChatsWith": "与 {{name}} 的支线聊天",
     "newAgentChat": "新的 {{agent}} 聊天",
     "upNext": {
@@ -8856,6 +8850,9 @@
     "cloneFailedLine": "无法克隆 {{name}}。"
   },
   "messenger": {
+    "chooseFor": "为{{name}}选择项目",
+    "hostUpdate": "请更新这台主机后再发起项目会话。",
+    "newDirect": "发起单聊",
     "bindChat": "选择项目后继续聊天",
     "chooseProject": "选择工作项目",
     "retryProjects": "重新加载项目",

@@ -20,6 +20,8 @@ export function useProjectChatDirectory(groups: readonly BotGroup[]) {
           id: repo.id,
           hostId,
           name: repo.displayName,
+          icon: repo.repoIcon,
+          color: repo.badgeColor,
           path: repo.path,
           key: projectChatKey(hostId, repo.id)
         }

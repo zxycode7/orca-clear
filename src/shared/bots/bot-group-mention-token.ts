@@ -16,7 +16,8 @@ const MENTION_START = /(^|[^\p{L}\p{N}_.@])@/gu
 const MENTION_END = /^(?:$|[\s,:;!?)\uff0c\u3002\uff1b\uff1a\uff01\uff1f\u3001\uff09]|\.(?:\s|$))/u
 const LEADING_GAP = /^[\s,:!?\uff0c\uff1a\uff01\uff1f\u3001]*$/u
 
-const MEMBER_TOKEN = /^@\[(?:\\.|[^\]\\\n])*\]\(bot-member:([\w.!~%'-]+)\)/u
+const MEMBER_TOKEN_PATTERN = /@\[((?:\\.|[^\]\\\n])*)\]\(bot-member:([\w.!~%'-]+)\)/gu
+const MEMBER_TOKEN = new RegExp(`^${MEMBER_TOKEN_PATTERN.source}`, 'u')
 
 const encodedId = (id: string) => encodeURIComponent(id).replace(/\(/g, '%28').replace(/\)/g, '%29')
 
@@ -46,7 +47,7 @@ export function botGroupMentions(
     const leading: boolean = leadingEnd !== null && LEADING_GAP.test(text.slice(leadingEnd, start))
     const selected = MEMBER_TOKEN.exec(rest)
     if (selected) {
-      const recipient = members.find((member) => encodedId(member.id) === selected[1])
+      const recipient = members.find((member) => encodedId(member.id) === selected[2])
       const end = start + selected[0].length
       mentions.push({
         start,
@@ -92,4 +93,14 @@ export function botGroupMentions(
     leadingEnd = leading ? mention.end : null
   }
   return mentions
+}
+
+export function projectChatPreviewText(text: string): string {
+  if (!text.includes('](bot-member:')) {
+    return text
+  }
+  return text.replace(
+    MEMBER_TOKEN_PATTERN,
+    (_token, label: string) => `@${label.replace(/\\([\\[\]])/gu, '$1')}`
+  )
 }

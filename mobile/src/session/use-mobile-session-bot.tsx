@@ -1,5 +1,5 @@
+import { requestProjectDirectChat } from '../bots/project-direct-request'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useHostUpdateToast } from '../host-update-notice/HostUpdateNotice'
 import {
   BOTS_ITEMS_RUNTIME_CAPABILITY,
   BOTS_MOBILE_RUNTIME_CAPABILITY
@@ -15,9 +15,6 @@ import {
   useBotItemsPagePublished
 } from '../bots/bot-items-page-host'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
-import { botHomeChatReset, botSessionStart } from '../bots/bot-sheet-operations'
-import { mobileAgentSessionRefusalText } from './native-chat/agent-session/mobile-agent-session-refusal-text'
-import { readAgentSessionErrorRefusal } from '../../../src/shared/agent-session/failures/agent-session-write-failure'
 import { readBotAgentChoices } from '../bots/new-bot-host-reads'
 import type { BotAgent } from '../../../src/shared/bot-types'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
@@ -27,15 +24,9 @@ import { botAgentLabel, botStatusFromDots } from '../bots/mobile-bot-sheet-copy'
 import { useRouteBot } from '../bots/use-route-bot'
 import { useNow } from '../hooks/use-now'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { triggerError } from '../platform/haptics/haptics'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import { useRouteCapability } from '../worktree/execution-hosts/use-workspace-client'
 import { agentDotState, type AgentDotState } from '../worktree/agent-lineage/agent-row-display'
-import {
-  launchedSelection,
-  withLaunchReply,
-  withoutUnansweredLaunch
-} from './tabs/pending-session-selection'
 import type { MobileSessionPanelRouteActionsModel } from './use-mobile-session-panel-route-actions'
 import type { MobileNewTabBotActions } from './tabs/MobileNewTabSheet'
 import type { MobileSessionItemLink } from './mobile-session-item-target'
@@ -57,9 +48,6 @@ export function useMobileSessionBot(
     worktreeId,
     isFolderWorkspaceRoute,
     visibleTabs,
-    pendingSelectionRef,
-    fetchSessionTabs,
-    showToast,
     showCreateTabDrawer,
     canDockPanel,
     activePanel,
@@ -81,7 +69,6 @@ export function useMobileSessionBot(
   const itemsOnPhone = useRouteCapability(BOTS_ITEMS_RUNTIME_CAPABILITY) && routeBot !== null
   const t = useMobileTranslation()
   // A bot chat refused by a computer too old for it names that computer.
-  const hostUpdateLine = useHostUpdateToast().message
   // Where the docked Items page shows; a pushed one carries its own. Closed, the next opens on the list.
   const [botPanel, setBotPanel] = useState<BotPanelOpen>(ITEMS_LIST)
   if (activePanel !== 'items' && botPanel !== ITEMS_LIST) {
@@ -222,52 +209,15 @@ export function useMobileSessionBot(
       live = false
     }
   }, [showCreateTabDrawer, client, routeBotId])
-  const [confirmingHomeChat, setConfirmingHomeChat] = useState(false)
-
-  // Opens the chat the host made, armed before asking so a tab picked meanwhile wins over it.
-  const openBotChat = async (ask: () => Promise<string>) => {
-    const lock = `bot-chat:${Date.now().toString(36)}`
-    pendingSelectionRef.current = launchedSelection(lock, {}, null)
-    try {
-      const sessionId = await ask()
-      pendingSelectionRef.current = withLaunchReply(pendingSelectionRef.current, lock, {
-        sessionId
-      })
-      void fetchSessionTabs()
-    } catch (error) {
-      pendingSelectionRef.current = withoutUnansweredLaunch(pendingSelectionRef.current, lock)
-      triggerError()
-      // A refused chat says why in chat's words; other host errors are codes, not sentences for the owner.
-      const refusal = readAgentSessionErrorRefusal(error)
-      if (refusal) {
-        showToast(mobileAgentSessionRefusalText(refusal, t, hostUpdateLine), 2400)
-      } else {
-        showToast(t('bots.chatStartFailed', 'Couldn’t start the chat'), 1800)
-      }
-    }
-  }
-
-  const startSideChat = (botId: string, agent: BotAgent | undefined) => {
-    if (client) {
-      void openBotChat(
-        async () =>
-          botSessionStart.interpret(
-            await botSessionStart.request(client, { botId, ...(agent ? { agent } : {}) })
-          ).sessionId
-      )
-    }
-  }
-
-  const startNewHomeChat = (botId: string) => {
-    setConfirmingHomeChat(false)
-    if (client) {
-      void openBotChat(async () => {
-        const { sessionId } = botHomeChatReset.interpret(
-          await botHomeChatReset.request(client, { botId })
-        )
-        // The bot's Home Chat is now this one.
-        routeBot?.refresh()
-        return sessionId
+  const openDirect = (agent?: BotAgent) => {
+    if (hostId && client && routeBot) {
+      requestProjectDirectChat({
+        pairedHostId: hostId,
+        executionHost: executionHost ?? 'local',
+        client,
+        bot: routeBot.bot,
+        agent,
+        resume: false
       })
     }
   }
@@ -275,10 +225,10 @@ export function useMobileSessionBot(
   const botNewTabActions: MobileNewTabBotActions | null = routeBot
     ? {
         homeChat: {
-          label: t('bots.newHomeChat.action', 'New Home Chat'),
-          status: t('bots.newHomeChat.hint', 'starts fresh'),
+          label: t('messenger.newDirect', 'New direct chat'),
+          status: t('messenger.chooseProject', 'Choose a project'),
           renderIcon: () => <MobileBotAvatar avatar={routeBot.avatar} size={16} />,
-          onPress: () => setConfirmingHomeChat(true)
+          onPress: () => openDirect()
         },
         sideChatsTitle: t('bots.sideChatsWith', 'Side chats with {{name}}', {
           name: routeBot.bot.name
@@ -293,7 +243,7 @@ export function useMobileSessionBot(
           id: agent,
           label: t('bots.newAgentChat', 'New {{agent}} Chat', { agent: botAgentLabel(agent) }),
           renderIcon: () => <MobileAgentIcon agentId={agent} size={16} />,
-          onPress: () => startSideChat(routeBot.bot.id, pick)
+          onPress: () => openDirect(pick)
         }))
       }
     : null
@@ -304,9 +254,6 @@ export function useMobileSessionBot(
     itemsOnPhone,
     botPanel,
     openBotPanel,
-    botNewTabActions,
-    confirmingHomeChat,
-    setConfirmingHomeChat,
-    startNewHomeChat
+    botNewTabActions
   }
 }

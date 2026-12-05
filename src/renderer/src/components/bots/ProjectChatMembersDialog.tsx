@@ -5,8 +5,9 @@ import {
   chatRoomDraftKey
 } from '@/lib/project-chat-selection'
 import { useAppStore } from '@/store'
-import { useId, useRef, useState } from 'react'
-import { Settings2 } from 'lucide-react'
+import { Suspense, useId, useRef, useState } from 'react'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { Settings2, UserRoundPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -39,6 +40,10 @@ import { botErrorText, botFailureOf } from './bot-presentation'
 import { BotGroupMemberRow } from './BotGroupMemberRow'
 import { BotPickFilter, FILTER_FROM, filterByName } from './BotPickList'
 import { ProjectChatMemberProfile, type MemberProfileDraft } from './ProjectChatMemberProfile'
+
+const AddContact = lazyWithRetry(() =>
+  import('./NewBotDialog').then((m) => ({ default: m.NewBotDialog }))
+)
 
 export type { ProjectChatTarget } from '@/lib/project-chat-create'
 
@@ -85,7 +90,6 @@ export function ProjectChatMembersDialog({
   group: openingGroup,
   onClose,
   onCreated,
-  onAddContact,
   initialContact,
   onUpdated
 }: {
@@ -94,7 +98,6 @@ export function ProjectChatMembersDialog({
   group?: BotGroup
   onClose: () => void
   initialContact?: { id: string; agent?: MemberProfileDraft['agent']; draft?: string }
-  onAddContact?: () => void
   onCreated?: (group: BotGroup) => void
   onUpdated?: (group: BotGroup) => void
 }): React.JSX.Element {
@@ -113,6 +116,7 @@ export function ProjectChatMembersDialog({
   )
   const [editing, setEditing] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [addingContact, setAddingContact] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submitting = useRef(false)
@@ -199,142 +203,171 @@ export function ProjectChatMembersDialog({
     }
   }
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !submitting.current) {
-          onClose()
-        }
-      }}
-    >
-      <DialogContent scrollable className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{group ? group.name : title}</DialogTitle>
-          <DialogDescription>{project.name}</DialogDescription>
-        </DialogHeader>
-        {(!direct || group) && (
-          <div className="grid gap-2">
-            <Label htmlFor={nameId}>
-              {direct ? t('bots.groups.name', 'Name') : t('projectChats.taskName', 'Group name')}
-            </Label>
-            <Input
-              id={nameId}
-              autoFocus
-              value={name}
-              maxLength={BOT_GROUP_NAME_MAX_LENGTH}
-              disabled={saving}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-        )}
-        <div className="grid gap-1">
-          {bots.length >= FILTER_FROM && <BotPickFilter value={query} onChange={setQuery} />}
-          {bots.length === 0 && (
-            <div className="flex flex-col items-start gap-2 py-3">
-              <p className="text-sm text-muted-foreground">
-                {t('messenger.noContacts', 'No contacts yet')}
-              </p>
-              {onAddContact && (
-                <Button size="sm" variant="outline" onClick={onAddContact}>
+    <>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open && !submitting.current) {
+            onClose()
+          }
+        }}
+      >
+        <DialogContent scrollable className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{group ? group.name : title}</DialogTitle>
+            <DialogDescription>{project.name}</DialogDescription>
+          </DialogHeader>
+          {(!direct || group) && (
+            <div className="grid gap-2">
+              <Label htmlFor={nameId}>
+                {direct ? t('bots.groups.name', 'Name') : t('projectChats.taskName', 'Group name')}
+              </Label>
+              <Input
+                id={nameId}
+                autoFocus
+                value={name}
+                maxLength={BOT_GROUP_NAME_MAX_LENGTH}
+                disabled={saving}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          )}
+          <div className="grid gap-1">
+            {bots.length >= FILTER_FROM && <BotPickFilter value={query} onChange={setQuery} />}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">
+                {t('bots.groups.panel.members', 'Members')}
+              </span>
+              {(!direct || !group) && (
+                <Button
+                  type="button"
+                  variant="ghost-muted"
+                  size="xs"
+                  disabled={saving}
+                  onClick={() => setAddingContact(true)}
+                >
+                  <UserRoundPlus />
                   {t('messenger.newContact', 'Add contact')}
                 </Button>
               )}
             </div>
-          )}
-          <div className="scrollbar-sleek max-h-72 space-y-1 overflow-y-auto">
-            {filterByName(bots, query, (bot) => bot.name).map((bot) => {
-              const chosen = selected.includes(bot.id)
-              return (
-                <div key={bot.id}>
-                  <div className="flex items-center gap-1">
-                    <div className="min-w-0 flex-1">
-                      <BotGroupMemberRow
-                        bot={bot}
-                        purpose={null}
-                        on={chosen}
-                        pop={false}
-                        compact
-                        showHost={false}
-                        disabled={saving || (direct && Boolean(group))}
-                        onToggle={() => choose(bot.id)}
-                      />
+            {bots.length === 0 && (
+              <p className="p-2 text-sm text-muted-foreground">
+                {t('messenger.noContacts', 'No contacts yet')}
+              </p>
+            )}
+            <div className="scrollbar-sleek max-h-72 space-y-1 overflow-y-auto">
+              {filterByName(bots, query, (bot) => bot.name).map((bot) => {
+                const chosen = selected.includes(bot.id)
+                return (
+                  <div key={bot.id}>
+                    <div className="flex items-center gap-1">
+                      <div className="min-w-0 flex-1">
+                        <BotGroupMemberRow
+                          bot={bot}
+                          purpose={null}
+                          on={chosen}
+                          pop={false}
+                          compact
+                          showHost={false}
+                          disabled={saving || (direct && Boolean(group))}
+                          onToggle={() => choose(bot.id)}
+                        />
+                      </div>
+                      {chosen && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={saving}
+                          aria-expanded={editing === bot.id}
+                          aria-label={t(
+                            'projectChats.configureMember',
+                            'Configure {{name}} in this chat',
+                            { name: bot.name }
+                          )}
+                          onClick={() => setEditing(editing === bot.id ? null : bot.id)}
+                        >
+                          <Settings2 />
+                        </Button>
+                      )}
                     </div>
-                    {chosen && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
+                    {chosen && editing === bot.id && (
+                      <ProjectChatMemberProfile
+                        bot={bot}
+                        saved={group?.members.find((m) => m.botId === bot.id)?.profile}
+                        draft={profiles[bot.id] ?? {}}
                         disabled={saving}
-                        aria-expanded={editing === bot.id}
-                        aria-label={t(
-                          'projectChats.configureMember',
-                          'Configure {{name}} in this chat',
-                          { name: bot.name }
-                        )}
-                        onClick={() => setEditing(editing === bot.id ? null : bot.id)}
-                      >
-                        <Settings2 />
-                      </Button>
+                        onChange={(next) => setProfiles((prev) => ({ ...prev, [bot.id]: next }))}
+                      />
                     )}
                   </div>
-                  {chosen && editing === bot.id && (
-                    <ProjectChatMemberProfile
-                      bot={bot}
-                      saved={group?.members.find((m) => m.botId === bot.id)?.profile}
-                      draft={profiles[bot.id] ?? {}}
-                      disabled={saving}
-                      onChange={(next) => setProfiles((prev) => ({ ...prev, [bot.id]: next }))}
-                    />
-                  )}
-                </div>
-              )
-            })}
+                )
+              })}
+            </div>
           </div>
-        </div>
-        {!direct && picked.length > 0 && (
-          <div className="grid gap-2">
-            <Label htmlFor={leadId}>{t('projectChats.lead', 'Lead contact')}</Label>
-            <Select
-              value={lead ? `member:${lead}` : 'mentions'}
-              onValueChange={(v) => setLead(v === 'mentions' ? null : v.slice(7))}
-              disabled={saving}
-            >
-              <SelectTrigger id={leadId} className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="mentions">
-                  {t('bots.groups.onlyWhenMentioned', 'Only when mentioned')}
-                </SelectItem>
-                {picked.map((bot) => (
-                  <SelectItem key={bot.id} value={`member:${bot.id}`}>
-                    {bot.name}
+          {!direct && picked.length > 0 && (
+            <div className="grid gap-2">
+              <Label htmlFor={leadId}>{t('projectChats.lead', 'Lead contact')}</Label>
+              <Select
+                value={lead ? `member:${lead}` : 'mentions'}
+                onValueChange={(v) => setLead(v === 'mentions' ? null : v.slice(7))}
+                disabled={saving}
+              >
+                <SelectTrigger id={leadId} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="mentions">
+                    {t('bots.groups.onlyWhenMentioned', 'Only when mentioned')}
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
-            {t('bots.groups.cancel', 'Cancel')}
-          </Button>
-          <Button
-            disabled={saving || !selected.length || picked.length !== selected.length || !chatName}
-            onClick={() => void save()}
-          >
-            {saving
-              ? t('bots.groups.saving', 'Saving…')
-              : group
-                ? t('bots.groups.save', 'Save')
-                : t('bots.groups.create', 'Create')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+                  {picked.map((bot) => (
+                    <SelectItem key={bot.id} value={`member:${bot.id}`}>
+                      {bot.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={onClose} disabled={saving}>
+              {t('bots.groups.cancel', 'Cancel')}
+            </Button>
+            <Button
+              disabled={
+                saving || !selected.length || picked.length !== selected.length || !chatName
+              }
+              onClick={() => void save()}
+            >
+              {saving
+                ? t('bots.groups.saving', 'Saving…')
+                : group
+                  ? t('bots.groups.save', 'Save')
+                  : t('bots.groups.create', 'Create')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {addingContact && (
+        <Suspense fallback={null}>
+          <AddContact
+            open
+            takingOver
+            openHomeAfterCreate={false}
+            hosts={[project.hostId]}
+            onOpenChange={(on) => setAddingContact(on)}
+            onCreated={(bot) => {
+              setQuery('')
+              choose(bot.id)
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   )
 }

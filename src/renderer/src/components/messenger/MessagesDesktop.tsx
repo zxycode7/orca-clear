@@ -1,9 +1,8 @@
-import { CLEAR_DESKTOP_NAME } from '../../../../shared/app-lifecycle/identity/clear-desktop-distribution'
+import { MessengerWindowBar } from './MessengerWindowBar'
 import { appendNativeChatDraftCache } from '@/components/native-chat/drafts/native-chat-draft-views'
 import { clearProjectChatIntent, useProjectChatIntent } from '@/lib/project-chat-intent'
 import { openChatProjectWorkbench } from '@/lib/project-chat-workspace'
 import { ProjectEntry } from './ProjectEntry'
-import './messenger.css'
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -209,12 +208,21 @@ export default function MessagesDesktop(): React.JSX.Element {
       className="@container/messenger flex min-h-0 flex-1 flex-col bg-background"
       data-messenger=""
     >
-      <div className="titlebar shrink-0 justify-center border-b bg-sidebar text-xs font-medium text-muted-foreground">
-        <span className="hidden @max-[660px]/messenger:inline" title={project?.path}>
-          {project ? `${project.name} · ` : ''}
-        </span>
-        {CLEAR_DESKTOP_NAME}
-      </div>
+      <MessengerWindowBar
+        project={choosingProject || intent?.kind === 'adopt' ? undefined : project}
+        projects={projects}
+        hosts={hosts}
+        adding={addProject.busy}
+        onChoose={chooseProject}
+        onAdd={() =>
+          void addProject.open().then((yes) => {
+            const key = selectedChatProjectKey()
+            if (yes && key) {
+              chooseProject(key)
+            }
+          })
+        }
+      />
       {!project || choosingProject || intent?.kind === 'adopt' ? (
         <ProjectEntry
           projects={
@@ -246,6 +254,7 @@ export default function MessagesDesktop(): React.JSX.Element {
         <div className="flex min-h-0 flex-1">
           <div className={cn('flex', detail && '@max-[660px]/messenger:hidden')}>
             <MessengerRail
+              project={project}
               section={section}
               onChange={chooseSection}
               onProjects={() => {
@@ -261,8 +270,6 @@ export default function MessagesDesktop(): React.JSX.Element {
           </div>
           <ProjectConversationList
             project={project}
-            projects={projects}
-            hosts={hosts}
             section={section}
             rooms={rooms}
             unassigned={groups.filter((g) => !g.projectId && g.hostId === project.hostId)}
@@ -270,22 +277,13 @@ export default function MessagesDesktop(): React.JSX.Element {
             activeRoom={room?.id}
             contact={contact}
             supported={supported}
-            adding={addProject.busy}
             detail={detail}
-            onChooseProject={chooseProject}
-            onAddProject={() =>
-              void addProject.open().then((ok) => {
-                const key = selectedChatProjectKey()
-                if (ok && key) {
-                  chooseProject(key)
-                }
-              })
-            }
             onCreate={(kind) => {
               setInvite(null)
               setCreating(kind)
             }}
             onOpen={open}
+            onReveal={() => setDetail(false)}
             onContact={(bot) => {
               setContactId(bot.id)
               setDetail(true)
@@ -299,7 +297,9 @@ export default function MessagesDesktop(): React.JSX.Element {
             contact={contact}
             supported={supported}
             sending={sending}
-            hasContacts={contacts.length > 0}
+            contacts={contacts}
+            rooms={rooms}
+            onRoom={open}
             onBack={() => setDetail(false)}
             onMessage={(bot) => void messageContact(bot)}
             onCreate={(kind) => {
@@ -314,7 +314,6 @@ export default function MessagesDesktop(): React.JSX.Element {
                 project={project}
                 kind={creating}
                 initialContact={invite ?? undefined}
-                onAddContact={() => setCreating('contact')}
                 onClose={() => setCreating(null)}
                 onCreated={() => {
                   setSection('messages')

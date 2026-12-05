@@ -46,3 +46,7 @@
 | 技能、工具与插件 | 从 Bot 的主目录取得已链接技能、工具和凭证。插件继续在现有宿主内按已授权版本运行。 | 检查技能发现、凭证归属和插件升级后的权限。用正式 CLI 新建组件面板，验证清单并运行生成的交互测试。[技能发现](../src/main/skills/discovery/bot-linked-skills-discovery.test.ts) · [插件授权](../src/shared/plugins/approval/plugin-consent-state.test.ts) |
 
 这批基座回归在 12 个测试文件中通过 111 项检查，生成的面板另外通过 1 项测试。外部账户登录、通知推送到真实手机和第三方服务的实际投递仍由原入口处理。本次未向真实外部服务发送任务。
+
+### 项目会话与技术入口
+
+在桌面或配对客户端发起的新单聊和群聊都要先明确所属项目。通过原生会话命令启动 Bot 时，使用 `orca bot new-chat --bot <name> --project <repo-id>` 指定已注册的目录。项目 ID 可从 `orca repo list` 查到。历史 Home Chat 保留读取入口，打开旧记录不会创建新的无项目会话。

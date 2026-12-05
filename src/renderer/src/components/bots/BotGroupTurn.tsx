@@ -281,7 +281,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
           data-group-bot={turn.botId}
           data-group-files={botGroupTurnFileOwner(turn)}
           data-messenger-turn={conversation || undefined}
-          className={conversation ? 'group/message space-y-1.5' : 'space-y-4'}
+          className={conversation ? 'group/message space-y-1' : 'space-y-4'}
           onKeyDown={(event) => closeNativeChatSubagentOnEscape(event, subagentKey)}
         >
           {conversation && (!status.verdict || status.verdict === 'success') ? (
@@ -354,7 +354,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
           <div
             className={
               conversation && rows.some((row) => row.kind === 'message' && row.drawsMessage)
-                ? 'ml-10 w-fit max-w-[calc(100%-2.5rem)] rounded-2xl rounded-tl-sm bg-muted/70 px-4 py-2 text-chat-foreground'
+                ? 'ml-11 w-fit max-w-[calc(100%-2.75rem)] rounded-2xl rounded-tl-sm bg-muted/70 px-4 py-2 text-chat-foreground'
                 : undefined
             }
           >

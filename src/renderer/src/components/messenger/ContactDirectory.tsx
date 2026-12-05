@@ -1,6 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useBotPurposes, useKnownBotPurposes } from '@/components/bots/use-bot-purposes'
+import { botRefKey } from '@/lib/bot-hosts'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import { useAppStore } from '@/store'
+import { botTarget } from '@/lib/bot-hosts'
+import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { ConversationAvatar } from './ConversationAvatar'
+import type { BotGroup } from '../../../../shared/bots/bot-group'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { MessageCircle, SlidersHorizontal, UserRound } from 'lucide-react'
+import { ChevronRight, MessageCircle, SlidersHorizontal, UserRound } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { BotAvatar } from '@/components/bots/BotAvatar'
@@ -9,24 +17,32 @@ import { useBotSoulDescription } from '@/components/bots/bot-soul-description'
 import { useBotHomeWorkspaces } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../shared/bot-types'
-import { MessengerSearch } from './ConversationList'
+import { MessengerSearch, navigateMessengerResults } from './MessengerSearch'
 
+const RoleEditor = lazyWithRetry(() => import('./ContactRoleEditor'))
 const noGroups = [] as const
 
 export function ContactDirectory({
   bots,
   selectedId,
-  onSelect
+  onSelect,
+  onReveal
 }: {
   bots: readonly Bot[]
   selectedId?: string
+  onReveal?: () => void
   onSelect: (bot: Bot) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
+  const purposes = useBotPurposes()
   const needle = query.trim().toLocaleLowerCase()
   const filtered = bots
-    .filter((bot) => bot.name.toLocaleLowerCase().includes(needle))
+    .filter((bot) =>
+      [bot.name, purposes.get(botRefKey(bot))].some((part) =>
+        part?.toLocaleLowerCase().includes(needle)
+      )
+    )
     .toSorted((a, b) => a.name.localeCompare(b.name))
   return (
     <>
@@ -34,11 +50,16 @@ export function ContactDirectory({
         value={query}
         onChange={setQuery}
         label={t('messenger.findContact', 'Search contacts')}
+        onReveal={onReveal}
       />
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2">
+      <div
+        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-2"
+        onKeyDown={navigateMessengerResults}
+      >
         {filtered.map((bot) => (
           <button
             key={bot.id}
+            data-messenger-result={bot.id}
             type="button"
             aria-current={bot.id === selectedId ? 'page' : undefined}
             onClick={() => onSelect(bot)}
@@ -48,7 +69,14 @@ export function ContactDirectory({
             )}
           >
             <BotAvatar bot={bot} className="size-10 rounded-xl" />
-            <span className="truncate text-sm font-medium">{bot.name}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{bot.name}</span>
+              {purposes.get(botRefKey(bot)) && (
+                <span className="mt-1 block truncate text-xs text-muted-foreground">
+                  {purposes.get(botRefKey(bot))}
+                </span>
+              )}
+            </span>
           </button>
         ))}
         {!filtered.length && (
@@ -67,12 +95,18 @@ export function ContactProfile({
   bot,
   busy,
   canMessage,
-  onMessage
+  onMessage,
+  rooms,
+  contacts,
+  onRoom
 }: {
   bot: Bot
   busy: boolean
   canMessage: boolean
   onMessage: () => void
+  rooms: readonly BotGroup[]
+  contacts: readonly Bot[]
+  onRoom: (room: BotGroup) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const homes = useBotHomeWorkspaces(
@@ -80,30 +114,87 @@ export function ContactProfile({
     noGroups
   )
   const home = homes.find(
-    (place) => place.id === bot.folderWorkspaceId && getRepoExecutionHostId(place) === bot.hostId
+    (p) => p.id === bot.folderWorkspaceId && getRepoExecutionHostId(p) === bot.hostId
   )
-  const description = useBotSoulDescription(home ? { bot, folderPath: home.folderPath } : null)
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    if (!home) {
+      void useAppStore
+        .getState()
+        .fetchFolderWorkspaces({ runtimeEnvironmentId: runtimeTargetEnvironmentId(botTarget(bot)) })
+        .catch(console.error)
+    }
+  }, [bot, home])
+  const knownPurposes = useKnownBotPurposes()
+  const liveDescription = useBotSoulDescription(home ? { bot, folderPath: home.folderPath } : null)
+  const description = liveDescription ?? knownPurposes.get(botRefKey(bot))
+  const shared = rooms.filter(
+    (g) =>
+      !g.archived && g.conversationKind !== 'direct' && g.members.some((m) => m.botId === bot.id)
+  )
   return (
-    <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8">
-      <div className="flex w-full max-w-sm flex-col items-center text-center">
-        <BotAvatar bot={bot} size="large" className="size-20 rounded-2xl text-xl" />
-        <h2 className="mt-4 break-words text-xl font-semibold">{bot.name}</h2>
-        {description && (
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        )}
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button disabled={busy || !canMessage} onClick={onMessage}>
-            <MessageCircle />
-            {t('messenger.sendMessage', 'Send message')}
-          </Button>
-          <Button variant="outline" onClick={() => openBotSettingsPage(bot.id, 'soul')}>
-            <SlidersHorizontal />
-            {t('messenger.profile', 'Profile')}
-          </Button>
+    <div className="messenger-contact-surface scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-8 sm:py-12">
+      <article className="mx-auto w-full max-w-md overflow-hidden rounded-xl border bg-background shadow-xs">
+        <div className="p-5 sm:p-6">
+          <div className="flex items-center gap-4">
+            <BotAvatar bot={bot} size="large" className="size-16 rounded-2xl text-xl" />
+            <div className="min-w-0">
+              <h2 className="break-words text-xl font-semibold tracking-tight">{bot.name}</h2>
+              {description && (
+                <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+                  {description}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button variant="messenger-primary" disabled={busy || !canMessage} onClick={onMessage}>
+              <MessageCircle />
+              {t('messenger.sendMessage', 'Send message')}
+            </Button>
+            <Button variant="outline" disabled={!home} onClick={() => setEditing(true)}>
+              <SlidersHorizontal />
+              {t('messenger.editProfile', 'Edit profile')}
+            </Button>
+          </div>
         </div>
-      </div>
+        {shared.length > 0 && (
+          <section className="border-t p-3">
+            <h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">
+              {t('messenger.projectGroups', 'Groups in this project')}
+            </h3>
+            {shared.map((g) => (
+              <button
+                type="button"
+                key={g.id}
+                onClick={() => onRoom(g)}
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <ConversationAvatar
+                  group={g}
+                  members={contacts.filter((c) => g.members.some((m) => m.botId === c.id))}
+                  className="size-8"
+                />
+                <span className="min-w-0 flex-1 truncate text-sm">{g.name}</span>
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </button>
+            ))}
+          </section>
+        )}
+        {editing && home && (
+          <Suspense fallback={null}>
+            <RoleEditor
+              home={{ bot, folderPath: home.folderPath }}
+              name={bot.name}
+              onClose={() => setEditing(false)}
+              onMore={() => {
+                setEditing(false)
+                openBotSettingsPage(bot.id)
+              }}
+            />
+          </Suspense>
+        )}
+      </article>
     </div>
   )
 }

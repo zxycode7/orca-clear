@@ -1,3 +1,4 @@
+import { focusMessengerSearch } from '@/lib/messenger-search-focus'
 import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
 import { tryFocusActiveBrowserAddressBar } from '@/components/browser-pane/assemble-chrome/address-bar/focus-active-browser-address-bar'
 import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
@@ -184,6 +185,9 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
   unsubs.push(
     window.api.ui.onToggleWorktreePalette((options) => {
       const store = useAppStore.getState()
+      if (store.activeView === 'messages' && !store.activeModal && focusMessengerSearch()) {
+        return
+      }
       if (store.activeModal === 'worktree-palette') {
         if (!options?.openOnly) {
           store.closeModal()

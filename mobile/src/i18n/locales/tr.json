@@ -6827,12 +6827,6 @@
       "readFailed": "Yüklenemedi",
       "usingChatDefault": "Sohbet varsayılanınız kullanılıyor."
     },
-    "newHomeChat": {
-      "action": "Yeni Ana sohbet",
-      "hint": "sıfırdan başlar",
-      "title": "Yeni bir Ana sohbet başlatılsın mı?",
-      "description": "{{name}} ruhunu ve belleğini korur ama bu konuşmayı korumaz."
-    },
     "sideChatsWith": "{{name}} ile yan sohbetler",
     "newAgentChat": "Yeni {{agent}} sohbeti",
     "lookAround": {
@@ -8867,6 +8861,9 @@
     "cloneFailedLine": "{{name}} klonlanamadı."
   },
   "messenger": {
+    "chooseFor": "{{name}} için proje seç",
+    "hostUpdate": "Proje sohbeti başlatmak için bu ana bilgisayarı güncelleyin.",
+    "newDirect": "Yeni özel sohbet",
     "bindChat": "Sohbete devam etmek için bir proje seçin",
     "chooseProject": "Proje seç",
     "retryProjects": "Projeleri yeniden yükle",

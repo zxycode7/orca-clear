@@ -1,3 +1,4 @@
+import { getEffectiveKeybindingsForAction } from '../../../src/shared/keybindings/effective'
 import { z } from 'zod'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
@@ -68,11 +69,60 @@ test('@golden opens a project before a conversation and keeps same-name projects
       .getByRole('region', { name: 'Contacts' })
       .getByRole('button', { name: 'Rowan' })
       .click()
+    await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
+    const profile = page.getByRole('dialog')
+    await profile
+      .getByRole('textbox', { name: 'Role and responsibilities' })
+      .fill('Reviews briefs and delivery dates.')
+    await profile.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(
+      page.getByRole('main').getByText('Reviews briefs and delivery dates.', { exact: true })
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Send message', exact: true }).click()
     const room = page.locator('[data-bot-group]:visible')
     const editor = room.locator('[contenteditable=true]').last()
     await editor.fill('Keep this draft in the north project.')
     const firstRoom = await room.getAttribute('data-bot-group')
+    const directory = page.getByRole('region', { name: 'Project chats' })
+    await directory.getByRole('button', { name: 'New group chat', exact: true }).click()
+    const northDialog = page.getByRole('dialog')
+    await northDialog.getByLabel('Group name').fill('North notes')
+    await northDialog.getByRole('checkbox', { name: 'Rowan' }).click()
+    await northDialog.getByRole('button', { name: 'Create', exact: true }).click()
+    await expect(
+      room.getByRole('heading', { name: 'North notes', exact: true }).first()
+    ).toBeVisible()
+    await expect(directory.getByRole('button', { name: /Draft.*Keep this draft/ })).toBeVisible()
+    await directory.getByRole('button', { name: 'Direct chat', exact: true }).click()
+    await expect(directory.getByRole('button', { name: /North notes/ })).toHaveCount(0)
+    const search = directory.getByRole('searchbox')
+    const overrides = await page.evaluate(() => window.__store!.getState().keybindings)
+    const [binding] = getEffectiveKeybindingsForAction(
+      'worktree.palette',
+      process.platform,
+      overrides
+    )
+    const chord = binding
+      .split('+')
+      .map((key) =>
+        key === 'Mod'
+          ? process.platform === 'darwin'
+            ? 'Meta'
+            : 'Control'
+          : key.length === 1
+            ? key.toLowerCase()
+            : key
+      )
+      .join('+')
+    await page.keyboard.press(chord)
+    await expect(search).toBeFocused()
+    await search.fill('Rowan')
+    await search.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(editor).toHaveText('Keep this draft in the north project.')
+    await page.getByRole('button', { name: 'Working folder', exact: true }).click()
+    await expect(page.getByText(first, { exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
     await selectChatProject(page, second)
     const list = page.getByRole('region', { name: 'Project chats' })
     await expect(list.getByRole('button', { name: /Rowan/ })).toHaveCount(0)

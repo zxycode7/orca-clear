@@ -1,3 +1,4 @@
+import { requestProjectDirectChat } from './project-direct-request'
 import { useCallback } from 'react'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import {
@@ -8,7 +9,7 @@ import { useOpenMobileSession } from '../session/use-open-mobile-session'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { scopeRpcClientToExecutionHost } from '../worktree/execution-hosts/execution-host-scoped-rpc-client'
-import { botHomeWorktreeId, ensureBotHomeChat, type HostBot } from './host-bots-read'
+import { botHomeWorktreeId, type HostBot } from './host-bots-read'
 import { Alert } from 'react-native'
 import { botItemPaneKey } from '../../../src/shared/bots/bot-notification-pane-keys'
 import { translate } from '../i18n/mobile-i18n'
@@ -70,12 +71,7 @@ export function useOpenBotHome({ standalone = false } = {}): (
         .getAllClients()
         .find((entry) => entry.hostId === place.pairedHostId)?.client
       if (!client) {
-        // An item is read on its computer; Home Chat would be the wrong place to land.
-        if (item !== undefined) {
-          Alert.alert(botLinkUnreachableLine(translate, [], getUiIntlLocale()))
-          return
-        }
-        openHome()
+        Alert.alert(botLinkUnreachableLine(translate, [], getUiIntlLocale()))
         return
       }
       const scoped = botPlaceClient(client, place)
@@ -99,11 +95,16 @@ export function useOpenBotHome({ standalone = false } = {}): (
         })
         return
       }
-      void ensureBotHomeChat(scoped, bot.id).then(({ sessionId }) => {
-        if (current?.() !== false) {
-          openHome(sessionId)
-        }
-      })
+      if (current?.() !== false) {
+        requestProjectDirectChat({
+          pairedHostId: place.pairedHostId,
+          executionHost: place.executionHost,
+          client: scoped,
+          bot,
+          resume: true,
+          draft: homeDraft
+        })
+      }
     },
     [clients, openMobileSession, standalone]
   )

@@ -24,12 +24,14 @@ export type OnboardingGate = ReturnType<typeof useOnboardingAndFeatureTips>
 export function useOnboardingAndFeatureTips() {
   const [onboarding, setOnboarding] = useState<OnboardingState | null>(null)
   const [onboardingLoaded, setOnboardingLoaded] = useState(false)
+  const [onboardingRequested, setOnboardingRequested] = useState(false)
   const [featureTipCliInstalled, setFeatureTipCliInstalled] = useState<boolean | null>(null)
   const [chatUiHereCornerCardOpen, setChatUiHereCornerCardOpen] = useState(false)
   const promptedThisSessionRef = useRef(false)
   const suppressedByOnboardingThisSessionRef = useRef(false)
 
   const activeModal = useAppStore((s) => s.activeModal)
+  const inMessenger = useAppStore((s) => s.activeView === 'messages')
   const settings = useAppStore((s) => s.settings)
   const persistedUIReady = useAppStore((s) => s.persistedUIReady)
   const featureTipsSeenIds = useAppStore((s) => s.featureTipsSeenIds)
@@ -54,7 +56,10 @@ export function useOnboardingAndFeatureTips() {
   }, [])
 
   useEffect(() => {
-    return onOnboardingReopened(setOnboarding)
+    return onOnboardingReopened((state) => {
+      setOnboarding(state)
+      setOnboardingRequested(true)
+    })
   }, [])
 
   useEffect(() => {
@@ -122,6 +127,9 @@ export function useOnboardingAndFeatureTips() {
   }, [actions, persistedUIReady])
 
   useEffect(() => {
+    if (inMessenger) {
+      return
+    }
     const featureTipsDecision = getFeatureTipsAppOpenDecision({
       activeModal,
       cliInstalled: featureTipCliInstalled,
@@ -185,12 +193,13 @@ export function useOnboardingAndFeatureTips() {
     featureInteractions,
     featureTipsSeenIds,
     hasBot,
+    inMessenger,
     onboarding,
     persistedUIReady,
     settings
   ])
 
-  const shouldRender = onboarding !== null && shouldShowOnboarding(onboarding)
+  const shouldRender = onboardingRequested && shouldShowOnboarding(onboarding)
   return useMemo(
     () => ({
       applyStartupOnboardingState,

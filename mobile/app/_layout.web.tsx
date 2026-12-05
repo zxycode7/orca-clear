@@ -1,3 +1,4 @@
+import { MobileProjectDirectHost } from '../src/bots/MobileProjectDirectHost'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Slot, usePathname } from 'expo-router'
@@ -27,6 +28,7 @@ export default function PageRootLayout() {
           <DetailCardHostProvider>
             <SideSafeArea>
               <Slot />
+              <MobileProjectDirectHost />
             </SideSafeArea>
           </DetailCardHostProvider>
         </View>

@@ -97,12 +97,11 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'new-chat'],
     hidden: true,
-    summary:
-      'Start a new Home Chat: the bot forgets this conversation but keeps its soul and memory',
-    usage: 'orca bot new-chat [--bot <name>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'bot'],
+    summary: 'Start a bot session in a registered project folder',
+    usage: 'orca bot new-chat [--bot <name>] [--project <repo-id>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'project'],
     notes: [
-      'The old chat stays in history. Run from a bot’s Home Chat it starts that bot’s, once its owner asks.'
+      'The owner supplies --project with an ID from orca repo list. A bot renewing its own existing Home Chat keeps the original maintenance behavior.'
     ]
   },
   {

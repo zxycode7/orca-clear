@@ -1,11 +1,10 @@
 // A bot page's Chats tab: search and New chat on top, then every chat as one folded row, its workers behind a chevron.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { startBotSession } from '@/lib/bot-catalog'
+import { requestProjectChat } from '@/lib/project-chat-intent'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { callBotRpc } from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
@@ -28,10 +27,8 @@ import {
   useBotUsageLimitStops
 } from './use-bot-usage-limit-stops'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
-import { startAndOpenBotChat } from './bot-session-open'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatPaging } from './BotChatRowControls'
-import { botErrorMessage } from './bot-presentation'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotForWorkspace } from './bot-workspace'
 import { BotPanelHeader } from './BotPanelHeader'
@@ -138,13 +135,7 @@ function BotChatsTab({ bot }: { bot: Bot }): React.JSX.Element {
           .map((worker) => ({ chat, worker }))
       : []
   )
-  const newChat = (): void => {
-    startAndOpenBotChat(
-      bot,
-      () => startBotSession(bot, { agent: bot.agent }),
-      (error) => toast.error(botErrorMessage(error))
-    )
-  }
+  const newChat = (): void => requestProjectChat('direct', bot)
   const newChatLabel = t('bots.chats.new', 'New chat')
   return (
     <BotUsageLimitStopsContext.Provider value={stopIndex}>

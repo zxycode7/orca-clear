@@ -199,7 +199,8 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       }
       disabled={sendDisabled || (stops && isStopping)}
       onClick={handleCriticalAction}
-      variant={stops ? 'secondary' : 'default'}
+      size={room?.conversation ? 'message' : 'default'}
+      variant={stops ? 'secondary' : room?.conversation ? 'messenger-primary' : 'default'}
     >
       {stops ? (
         <Square className="size-3.5 fill-current" />
@@ -207,6 +208,11 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         <SendHorizontal className="size-4" />
       ) : (
         <ArrowUp className="size-4" />
+      )}
+      {room?.conversation && (
+        <span>
+          {stops ? t('messenger.stop', 'Stop') : t('components.native-chat.composer.send', 'Send')}
+        </span>
       )}
     </NativeChatComposerPrimaryButton>
   )

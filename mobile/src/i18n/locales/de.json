@@ -6308,12 +6308,6 @@
       "backToAgent": "Zurück zu „Agent und Modell“",
       "useChatDefaults": "Chat-Standardeinstellungen verwenden"
     },
-    "newHomeChat": {
-      "action": "Neuer Home-Chat",
-      "hint": "beginnt neu",
-      "title": "Neuen Home-Chat starten?",
-      "description": "{{name}} behält Seele und Gedächtnis, aber nicht diese Unterhaltung."
-    },
     "sideChatsWith": "Neben-Chats mit {{name}}",
     "newAgentChat": "Neuer {{agent}}-Chat",
     "upNext": {
@@ -8444,6 +8438,9 @@
     "cloneFailedLine": "{{name}} konnte nicht geklont werden."
   },
   "messenger": {
+    "chooseFor": "Projekt für {{name}} auswählen",
+    "hostUpdate": "Aktualisiere diesen Host, um Projektchats zu starten.",
+    "newDirect": "Neuer Direktchat",
     "bindChat": "Projekt auswählen und Chat fortsetzen",
     "chooseProject": "Projekt auswählen",
     "retryProjects": "Projekte neu laden",

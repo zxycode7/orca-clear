@@ -6290,12 +6290,6 @@
       "backToAgent": "返回代理程式和模型",
       "useChatDefaults": "使用聊天預設設定"
     },
-    "newHomeChat": {
-      "action": "新的主聊天",
-      "hint": "重新開始",
-      "title": "要開始新的主聊天嗎？",
-      "description": "{{name}} 會保留靈魂和記憶，但不會保留這段對話。"
-    },
     "sideChatsWith": "與 {{name}} 的旁聊",
     "newAgentChat": "新的 {{agent}} 聊天",
     "upNext": {
@@ -8407,6 +8401,9 @@
     "cloneFailedLine": "無法複製 {{name}}。"
   },
   "messenger": {
+    "chooseFor": "為{{name}}選擇專案",
+    "hostUpdate": "請更新這台主機後再發起專案對話。",
+    "newDirect": "開始單獨對話",
     "bindChat": "選擇專案後繼續聊天",
     "chooseProject": "選擇工作專案",
     "retryProjects": "重新載入專案",

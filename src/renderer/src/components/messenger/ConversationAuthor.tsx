@@ -28,10 +28,10 @@ export function ConversationAuthor({
   const locale = useIntlLocale()
   return (
     <div
-      className="flex min-w-0 items-center gap-2"
+      className="relative flex min-h-5 min-w-0 items-baseline gap-2 pl-11"
       data-native-chat-turn-status={working ? 'active' : 'settled'}
     >
-      <BotAvatar bot={bot} className="size-8 rounded-lg" />
+      <BotAvatar bot={bot} className="absolute left-0 top-0 size-9 rounded-xl" />
       <span className="truncate text-sm font-semibold text-chat-foreground">{bot.name}</span>
       {status ? (
         <span role="status" className="text-xs text-chat-foreground-faint">

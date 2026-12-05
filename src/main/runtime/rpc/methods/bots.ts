@@ -1,3 +1,4 @@
+import { startProjectBotSession } from './bot-project-session'
 import {
   BotActivityRead,
   BotAvatarRead,
@@ -17,11 +18,10 @@ import {
 } from '../../../../shared/rpc-contract/bot-avatar-params'
 import { googleSetupRuns } from '../../../google/google-setup-runs'
 import { readSharedBotActivity } from '../../../bots/bot-activity-host'
-import { runtimeBotChats, startBotSession, botOnAgent } from '../../../bots/bot-chat-session'
+import { runtimeBotChats, botOnAgent } from '../../../bots/bot-chat-session'
 import { readPairedBotRosters, withPairedBotRosters } from '../../../bots/paired-bot-rosters'
 import { connectedClientRosters } from '../../orchestration/federation/client-asks/client-ask-listeners'
 import { botOfSession } from '../../../bots/bot-session-tabs'
-import { openEmptyBotChat, runtimeBotChatTreeHost } from '../../../bots/bot-chat-tree-host'
 import { forgetDeletedBotTools } from './bots-tools'
 import { composioBotsOf } from './bots-composio'
 import { ownerOnly } from './bots-caller-gates'
@@ -41,7 +41,6 @@ import { botOwnSkillsView, linkBotOwnSkills } from '../../../bots/bot-own-skills
 import { botHomeFolder } from '../../../bots/bot-home'
 import { listedBotsFacts } from './bots-list-facts'
 import { normalizeBotSidebarView } from '../../../../shared/bots/bot-sidebar-view'
-import { OWNER_ACTS_FOR } from '../../../../shared/bots/bot-acts-for'
 import { orcaSignInServer } from '../../../bots/orca-sign-in-server'
 import { refuseUnsavedFolderDrafts } from '../../repositories/folder-workspace-deletion'
 
@@ -95,6 +94,9 @@ async function newHomeChat(params: BotChatResetParams, context: RpcContext) {
   // Another chat ending this one's Home Chat would cut off a conversation it isn't part of.
   if (caller && callerBot && (callerBot.id !== bot.id || caller !== bot.chatSessionId)) {
     throw new InvalidArgumentError('Only the bot’s own Home Chat can start a new Home Chat.')
+  }
+  if (!caller || !callerBot || params.projectId) {
+    return startProjectBotSession(context, bot, params.projectId, params.projectHostId)
   }
   // Its old Chat's queued messages move over; bot requests it never read are dropped.
   const sessionId = await runtimeBotChats(runtime).reset(bot.id)
@@ -295,23 +297,15 @@ export const BOT_METHODS = [
     name: 'bots.session.start',
     permission: 'workspace',
     params: BotSessionStart,
-    handler: async (params, { runtime }) => {
+    handler: async (params, context) => {
+      const { runtime } = context
       runtime.bots.assertEnabled()
       const bot = runtime.bots.list().find((entry) => entry.id === params.botId)
       if (!bot) {
         throw new Error('bot_not_found')
       }
       const onAgent = botOnAgent(bot, params.agent)
-      // Like a blank page: an empty chat already open is the new chat, not one more.
-      const empty = await openEmptyBotChat(runtimeBotChatTreeHost(runtime), onAgent).catch(
-        (error: unknown) => {
-          console.error('[bots] failed to look for an empty chat to reuse:', error)
-          return null
-        }
-      )
-      // The owner's own chat, as Home Chat is: recorded so a /clear never leaves it unattributed.
-      const actsFor = { actsFor: [...OWNER_ACTS_FOR] }
-      return { sessionId: empty ?? (await startBotSession(runtime, onAgent, { actsFor })) }
+      return startProjectBotSession(context, onAgent, params.projectId, params.projectHostId)
     }
   })
 ]

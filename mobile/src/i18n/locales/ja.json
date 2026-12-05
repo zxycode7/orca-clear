@@ -6290,12 +6290,6 @@
       "backToAgent": "Agent とモデルに戻る",
       "useChatDefaults": "チャットのデフォルトを使用"
     },
-    "newHomeChat": {
-      "action": "新規ホームチャット",
-      "hint": "新しく始まります",
-      "title": "新規ホームチャットを開始しますか？",
-      "description": "{{name}} はソウルとメモリーを保持しますが、この会話は保持しません。"
-    },
     "sideChatsWith": "{{name}} とのサイドチャット",
     "newAgentChat": "新規 {{agent}} チャット",
     "upNext": {
@@ -8407,6 +8401,9 @@
     "cloneFailedLine": "{{name}} をクローンできませんでした。"
   },
   "messenger": {
+    "chooseFor": "{{name}} のプロジェクトを選択",
+    "hostUpdate": "プロジェクトで会話を始めるにはホストを更新してください。",
+    "newDirect": "新しい個別チャット",
     "bindChat": "プロジェクトを選んで会話を続ける",
     "chooseProject": "プロジェクトを選択",
     "retryProjects": "プロジェクトを再読み込み",

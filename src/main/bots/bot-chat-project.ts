@@ -15,7 +15,7 @@ export function taskProjectSelector(projectId: string, projectHostId?: string) {
   return hostQualifiedRepoSelector(`id:${projectId}`, host)
 }
 
-async function registeredChatProject(
+export async function registeredChatProject(
   runtime: OrcaRuntimeService,
   projectId: string,
   hostId?: string

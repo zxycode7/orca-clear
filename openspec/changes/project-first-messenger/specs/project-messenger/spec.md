@@ -4,6 +4,11 @@
 
 The desktop SHALL require an explicitly selected registered project before offering project conversations. It SHALL identify a project by its host and repository ID and display its folder path.
 
+#### Scenario: 新用户第一次打开桌面
+
+- **WHEN** the owner launches the desktop with an empty profile
+- **THEN** the project folder picker is immediately actionable and the workbench setup guide opens only on request
+
 #### Scenario: 首次进入已有两个同名项目
 
 - **WHEN** the owner has two registered folders with the same display name and no saved selection

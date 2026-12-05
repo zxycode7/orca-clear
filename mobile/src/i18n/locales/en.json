@@ -5858,12 +5858,6 @@
       "anyFallback": "On an event"
     },
     "chatStartFailed": "Couldn’t start the chat",
-    "newHomeChat": {
-      "action": "New Home Chat",
-      "hint": "starts fresh",
-      "title": "Start a new Home Chat?",
-      "description": "{{name}} keeps its soul and memory, but not this conversation."
-    },
     "sideChatsWith": "Side chats with {{name}}",
     "newAgentChat": "New {{agent}} Chat",
     "upNext": {
@@ -8964,6 +8958,9 @@
     "cloneFailedLine": "Couldn’t clone {{name}}."
   },
   "messenger": {
+    "chooseFor": "Choose a project for {{name}}",
+    "hostUpdate": "Update this host to start project conversations.",
+    "newDirect": "New direct chat",
     "bindChat": "Choose a project to continue this chat",
     "chooseProject": "Choose a project",
     "retryProjects": "Reload projects",

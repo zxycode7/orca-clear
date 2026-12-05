@@ -13,6 +13,10 @@ export function createProjectChat(
 ): Promise<{ group: BotGroup }> {
   return callBotGroupRpc(project, 'bots.groups.create', {
     ...members,
+    ...(kind === 'direct' &&
+      (!Array.isArray(members.memberProfiles) || members.memberProfiles.length === 0) && {
+        reuseDirect: true
+      }),
     clientMutationId,
     projectId: project.id,
     projectHostId: 'local',

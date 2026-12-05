@@ -6552,12 +6552,6 @@
       "memoryFiles_many": "{{count}} файлов",
       "memoryFiles_other": "{{count}} файла"
     },
-    "newHomeChat": {
-      "action": "Новый главный чат",
-      "hint": "начинает заново",
-      "title": "Начать новый главный чат?",
-      "description": "{{name}} сохранит душу и память, но не этот разговор."
-    },
     "sideChatsWith": "Побочные чаты с {{name}}",
     "newAgentChat": "Новый чат {{agent}}",
     "lookAround": {
@@ -9225,6 +9219,9 @@
     "cloneFailedLine": "Не удалось клонировать {{name}}."
   },
   "messenger": {
+    "chooseFor": "Выберите проект для {{name}}",
+    "hostUpdate": "Обновите хост, чтобы начинать чаты в проекте.",
+    "newDirect": "Новый личный чат",
     "bindChat": "Выберите проект, чтобы продолжить чат",
     "chooseProject": "Выберите проект",
     "retryProjects": "Загрузить проекты снова",

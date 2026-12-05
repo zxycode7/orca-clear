@@ -32,6 +32,19 @@ export function mobileBotGroupDraftKey(
   return `${hostId}\0${groupDrafts(groupId, executionHost)}\0${roomId}`
 }
 
+export async function appendMobileProjectChatDraft(
+  hostId: string,
+  groupId: string,
+  executionHost: ExecutionHostId,
+  text: string
+): Promise<void> {
+  await loadMobileNativeChatDrafts(hostId, groupDrafts(groupId, executionHost))
+  setMobileNativeChatDraftText(
+    mobileBotGroupDraftKey(hostId, groupId, groupId, executionHost),
+    (current) => appendReturnedDraftText(current, text)
+  )
+}
+
 /** A group room's composer text and photos, kept and saved with chat's drafts, so they outlive the
  *  room's page. */
 export function useMobileBotGroupDraft(

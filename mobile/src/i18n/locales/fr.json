@@ -6470,12 +6470,6 @@
       "useChatDefaults": "Utiliser les réglages par défaut du chat",
       "requests_many": "{{count}} demandes"
     },
-    "newHomeChat": {
-      "action": "Nouveau chat principal",
-      "hint": "repart de zéro",
-      "title": "Démarrer un nouveau chat principal ?",
-      "description": "{{name}} garde son âme et sa mémoire, mais pas cette conversation."
-    },
     "sideChatsWith": "Chats annexes avec {{name}}",
     "newAgentChat": "Nouveau chat {{agent}}",
     "upNext": {
@@ -8630,6 +8624,9 @@
     "cloneFailedLine": "Impossible de cloner {{name}}."
   },
   "messenger": {
+    "chooseFor": "Choisir un projet pour {{name}}",
+    "hostUpdate": "Mettez cet hôte à jour pour lancer des discussions de projet.",
+    "newDirect": "Nouvelle discussion directe",
     "bindChat": "Choisir un projet pour poursuivre la discussion",
     "chooseProject": "Choisir un projet",
     "retryProjects": "Recharger les projets",

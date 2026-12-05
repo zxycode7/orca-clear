@@ -1,75 +1,76 @@
-import { MessagesSquare, FolderClosed, ContactRound, PanelsTopLeft, Settings } from 'lucide-react'
+import { ContactRound, MessagesSquare, PanelsTopLeft, Settings } from 'lucide-react'
+import { RepoIconGlyph } from '@/components/repo/repo-icon'
+import type { useProjectChatDirectory } from '@/lib/project-chat-directory'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
-import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export type MessengerSection = 'messages' | 'contacts'
 
 export function MessengerRail({
+  project,
   section,
   onChange,
   onProjects,
   onWorkbench
 }: {
-  onProjects: () => void
-  onWorkbench: () => void
+  project: ReturnType<typeof useProjectChatDirectory>['projects'][number]
   section: MessengerSection
   onChange: (section: MessengerSection) => void
+  onProjects: () => void
+  onWorkbench: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const items = [
-    {
-      id: 'projects',
-      label: t('messenger.projects', 'Projects'),
-      icon: FolderClosed,
-      action: onProjects
-    },
-    {
-      id: 'messages',
-      label: t('messenger.messages', 'Messages'),
-      icon: MessagesSquare,
-      action: () => onChange('messages')
-    },
-    {
-      id: 'contacts',
-      label: t('messenger.contacts', 'Contacts'),
-      icon: ContactRound,
-      action: () => onChange('contacts')
-    },
-    {
-      id: 'workbench',
-      label: t('messenger.workbench', 'Workbench'),
-      icon: PanelsTopLeft,
-      action: onWorkbench
-    }
-  ]
   const settings = t('messenger.settings', 'Settings')
   return (
     <nav
       aria-label={t('appRail.navigationLabel', 'App navigation')}
-      className="flex w-[72px] shrink-0 flex-col items-center gap-2 border-r bg-sidebar px-1.5 py-3 text-sidebar-foreground"
+      className="messenger-rail flex w-[72px] shrink-0 flex-col items-center px-1.5 py-3"
     >
-      {items.map(({ id, label, icon: Icon, action }) => (
-        <button
-          key={id}
-          type="button"
-          onClick={action}
-          aria-current={section === id ? 'page' : undefined}
-          className={cn(
-            'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-lg text-2xs font-medium text-muted-foreground hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-            section === id && 'bg-callout-note/10 text-callout-note hover:bg-callout-note/15'
-          )}
-        >
-          <Icon className="size-5" />
-          <span>{label}</span>
-        </button>
-      ))}
+      <button
+        type="button"
+        className="messenger-project-home"
+        aria-label={t('messenger.projects', 'Projects')}
+        onClick={onProjects}
+      >
+        <span className="messenger-workspace-mark">
+          <RepoIconGlyph
+            repoIcon={project.icon ?? { type: 'letters', text: Array.from(project.name)[0] ?? '·' }}
+            color={project.color}
+            className="size-9 shrink-0"
+            iconClassName="size-9"
+          />
+        </span>
+        <span>{t('messenger.projects', 'Projects')}</span>
+      </button>
+      <div className="messenger-rail-separator" />
+      <button
+        type="button"
+        className="messenger-rail-item"
+        aria-current={section === 'messages' ? 'page' : undefined}
+        onClick={() => onChange('messages')}
+      >
+        <MessagesSquare />
+        <span>{t('messenger.messages', 'Messages')}</span>
+      </button>
+      <button
+        type="button"
+        className="messenger-rail-item"
+        aria-current={section === 'contacts' ? 'page' : undefined}
+        onClick={() => onChange('contacts')}
+      >
+        <ContactRound />
+        <span>{t('messenger.contacts', 'Contacts')}</span>
+      </button>
+      <button type="button" className="messenger-rail-item mt-auto" onClick={onWorkbench}>
+        <PanelsTopLeft />
+        <span>{t('messenger.workbench', 'Workbench')}</span>
+      </button>
       <Tooltip>
         <TooltipTrigger asChild>
           <button
             type="button"
-            className="mt-auto rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-2 rounded-lg p-2"
             aria-label={settings}
             onClick={() => useAppStore.getState().openSettingsPage()}
           >

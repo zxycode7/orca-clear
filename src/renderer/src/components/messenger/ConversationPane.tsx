@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { ArrowLeft, MessageCircle, UserRoundPlus } from 'lucide-react'
+import { ArrowLeft, MessageCircle, UserRoundPlus, Users } from 'lucide-react'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
@@ -22,7 +22,9 @@ export function ConversationPane({
   contact,
   supported,
   sending,
-  hasContacts,
+  contacts,
+  rooms,
+  onRoom,
   onBack,
   onMessage,
   onCreate
@@ -34,10 +36,12 @@ export function ConversationPane({
   contact?: Bot
   supported: boolean
   sending: boolean
-  hasContacts: boolean
+  contacts: readonly Bot[]
+  rooms: readonly BotGroup[]
+  onRoom: (group: BotGroup) => void
   onBack: () => void
   onMessage: (bot: Bot) => void
-  onCreate: (kind: 'direct' | 'contact') => void
+  onCreate: (kind: 'direct' | 'contact' | 'task') => void
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -62,6 +66,9 @@ export function ConversationPane({
         {section === 'contacts' && contact ? (
           <ContactProfile
             bot={contact}
+            contacts={contacts}
+            rooms={rooms}
+            onRoom={onRoom}
             canMessage={supported}
             busy={sending}
             onMessage={() => onMessage(contact)}
@@ -80,18 +87,26 @@ export function ConversationPane({
             <h2 className="text-base font-semibold">
               {section === 'contacts'
                 ? t('messenger.selectContact', 'Select a contact')
-                : t('messenger.selectChat', 'Select a conversation')}
+                : rooms.some((g) => !g.archived)
+                  ? t('messenger.selectChat', 'Select a conversation')
+                  : t('messenger.startFirst', 'Start the first conversation')}
             </h2>
-            {section === 'contacts' || !hasContacts ? (
+            {section === 'contacts' || !contacts.length ? (
               <Button variant="outline" size="sm" onClick={() => onCreate('contact')}>
                 <UserRoundPlus />
                 {t('messenger.newContact', 'Add contact')}
               </Button>
             ) : supported ? (
-              <Button variant="outline" size="sm" onClick={() => onCreate('direct')}>
-                <MessageCircle />
-                {t('projectChats.newDirect', 'New direct chat')}
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="messenger-primary" size="sm" onClick={() => onCreate('direct')}>
+                  <MessageCircle />
+                  {t('projectChats.newDirect', 'New direct chat')}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => onCreate('task')}>
+                  <Users />
+                  {t('projectChats.newTask', 'New group chat')}
+                </Button>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 {t('projectChats.unavailable', 'Project chats are unavailable on this host.')}

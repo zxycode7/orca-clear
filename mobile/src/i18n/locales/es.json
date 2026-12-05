@@ -6470,12 +6470,6 @@
       "useChatDefaults": "Usar los valores predeterminados del chat",
       "requests_many": "{{count}} solicitudes"
     },
-    "newHomeChat": {
-      "action": "Nuevo chat principal",
-      "hint": "empieza de cero",
-      "title": "¿Iniciar un nuevo chat principal?",
-      "description": "{{name}} conserva su alma y su memoria, pero no esta conversación."
-    },
     "sideChatsWith": "Chats secundarios con {{name}}",
     "newAgentChat": "Nuevo chat de {{agent}}",
     "upNext": {
@@ -8630,6 +8624,9 @@
     "cloneFailedLine": "No se pudo clonar {{name}}."
   },
   "messenger": {
+    "chooseFor": "Selecciona un proyecto para {{name}}",
+    "hostUpdate": "Actualiza este equipo para iniciar conversaciones de proyecto.",
+    "newDirect": "Nuevo chat directo",
     "bindChat": "Elige un proyecto para continuar el chat",
     "chooseProject": "Seleccionar proyecto",
     "retryProjects": "Volver a cargar proyectos",

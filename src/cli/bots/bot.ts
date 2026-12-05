@@ -118,11 +118,17 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
   'bot new-chat': async ({ flags, client, json }) => {
     const selector = getOptionalStringFlag(flags, 'bot')
     const botId = selector ? (await findBot(client, selector)).id : undefined
+    const projectId = getOptionalStringFlag(flags, 'project')
     const result = await callBots<{ sessionId: string | null }>(client, 'bots.chat.reset', {
       ...callerChat(),
+      ...(projectId ? { projectId, projectHostId: 'local' } : {}),
       ...(botId ? { botId } : {})
     })
-    printResult(result, json, () => 'Started a new Home Chat. The old one stays in history.')
+    printResult(result, json, () =>
+      projectId
+        ? 'Started the chat in the selected project.'
+        : 'Started a new Home Chat. The old one stays in history.'
+    )
   },
   'bot memory forget': async ({ flags, client, json }) => {
     const fact = getOptionalStringFlag(flags, 'fact')

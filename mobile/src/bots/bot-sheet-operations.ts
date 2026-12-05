@@ -55,17 +55,6 @@ export const botCreate = bindDeferredRpcOperation(
   })
 )
 
-export const botSessionStart = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'bots.session-start',
-    method: 'bots.session.start',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('bot-session-started', z.looseObject({ sessionId: z.string().min(1) }))
-  })
-)
-
-/** Sends a new bot's setup again; the host answers a repeat of the same send with the first. */
 export const botKickoffRetry = bindDeferredRpcOperation(
   defineRpcOperation({
     name: 'bots.kickoff-retry',
@@ -77,17 +66,6 @@ export const botKickoffRetry = bindDeferredRpcOperation(
 )
 
 /** A fresh Home Chat for the bot; its old conversation stays in its chats. */
-export const botHomeChatReset = bindDeferredRpcOperation(
-  defineRpcOperation({
-    name: 'bots.chat-reset',
-    method: 'bots.chat.reset',
-    acceptance: 'require-result-or-throw-message',
-    barrier: 'after-caller-barrier',
-    read: rpcResultVariant('bot-chat-reset', z.looseObject({ sessionId: z.string().min(1) }))
-  })
-)
-
-/** Sends a wait's run that couldn't start into its chat, once ever; the host refuses a second. */
 export const botRunSendAgain = bindDeferredRpcOperation(
   defineRpcOperation({
     name: 'bots.send-run-again',

@@ -8,14 +8,14 @@ export function NativeChatComposerPrimaryButton({
   focusComposer,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'size' | 'className' | 'onMouseDown'> & {
-  size?: 'default' | 'compact'
+  size?: 'default' | 'compact' | 'message'
   focusComposer?: () => void
 }): React.JSX.Element {
   return (
     <Button
       type="button"
       variant={variant}
-      size={size === 'compact' ? 'icon-round-compact' : 'icon-round'}
+      size={size === 'message' ? 'sm' : size === 'compact' ? 'icon-round-compact' : 'icon-round'}
       {...props}
       onMouseDown={(event) => {
         // A press keeps focus where it was; a focused button drops it to <body> when it disables.

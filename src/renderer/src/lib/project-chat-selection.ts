@@ -12,18 +12,18 @@ export function projectChatKey(hostId: string, id: string): string {
 
 function read(key: string): string | null {
   try {
-    return localStorage.getItem(key) ?? fallback.get(key) ?? null
+    return fallback.get(key) ?? localStorage.getItem(key)
   } catch {
     return fallback.get(key) ?? null
   }
 }
 
 function write(key: string, value: string): void {
-  fallback.set(key, value)
   try {
     localStorage.setItem(key, value)
+    fallback.delete(key)
   } catch {
-    // The window can still navigate with storage unavailable.
+    fallback.set(key, value)
   }
 }
 

@@ -1,8 +1,10 @@
-import { ArrowRight, Folder, FolderOpen, FolderPlus, Settings } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, ChevronRight, FolderOpen, Loader2, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
+import { RepoIconGlyph } from '@/components/repo/repo-icon'
+import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import type { useProjectChatDirectory } from '@/lib/project-chat-directory'
+import { MessengerSearch, navigateMessengerResults } from './MessengerSearch'
 
 type Project = ReturnType<typeof useProjectChatDirectory>['projects'][number]
 
@@ -24,77 +26,102 @@ export function ProjectEntry({
   onBack: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const settings = t('messenger.settings', 'Settings')
+  const locale = useIntlLocale()
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLocaleLowerCase(locale)
+  const matches = projects.filter((p) =>
+    [p.name, p.path, hosts.get(p.hostId)].some((s) => s?.toLocaleLowerCase(locale).includes(needle))
+  )
   return (
     <main
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.defaultPrevented && !query && active) {
+          event.preventDefault()
+          onBack()
+        }
+      }}
       data-project-entry=""
-      className="scrollbar-sleek relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-background"
+      data-messenger-directory=""
+      className="messenger-projects-canvas scrollbar-sleek min-h-0 flex-1 overflow-y-auto"
     >
-      <div className="flex items-center justify-end gap-2 px-5 pt-3">
+      <div className="messenger-project-library mx-auto w-full max-w-3xl px-5 pb-12 sm:px-8">
         {active && (
-          <Button variant="ghost" size="sm" onClick={onBack}>
+          <Button variant="ghost-muted" size="sm" className="mb-4" onClick={onBack}>
+            <ArrowLeft />
             {active.name}
-            <ArrowRight />
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={settings}
-          onClick={() => useAppStore.getState().openSettingsPage()}
-        >
-          <Settings />
-        </Button>
-      </div>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 pb-12 pt-[min(10vh,5rem)]">
-        <div className="flex items-start gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-callout-note/10 text-callout-note">
-            <FolderOpen className="size-6" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-72">
+            <h1 className="text-3xl font-semibold tracking-tight">
               {t('messenger.chooseProject', 'Choose a project')}
             </h1>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               {t(
                 'messenger.projectIntro',
                 'Choose a folder for your conversations and the work your contacts do.'
               )}
             </p>
           </div>
-        </div>
-        <div>
-          <Button onClick={onAdd} disabled={adding}>
-            <FolderPlus />
+          <Button variant="messenger-primary" disabled={adding} onClick={onAdd}>
+            {adding ? <Loader2 className="animate-spin" /> : <FolderOpen />}
             {t('messenger.openFolder', 'Open a project folder')}
           </Button>
-        </div>
+        </header>
         {projects.length > 0 && (
-          <section aria-label={t('messenger.projects', 'Projects')} className="border-t pt-4">
-            <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
-              {t('messenger.projects', 'Projects')}
-            </h2>
-            {projects.map((project) => (
-              <button
-                type="button"
-                key={project.key}
-                onClick={() => onChoose(project)}
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              >
-                <Folder className="size-5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{project.name}</span>
-                  <span
-                    className="block break-all text-xs text-muted-foreground"
-                    title={project.path}
-                  >
-                    {hosts.get(project.hostId) ?? t('bots.groups.thisComputer', 'This computer')} ·{' '}
-                    {project.path}
+          <section
+            aria-label={t('messenger.projects', 'Projects')}
+            className="messenger-project-cards mt-7 overflow-hidden rounded-xl border bg-background shadow-xs"
+          >
+            <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:px-5">
+              <h2 className="mr-auto text-sm font-semibold">
+                {t('messenger.savedFolders', 'Project folders')}
+              </h2>
+              <div className="min-w-0 basis-56">
+                <MessengerSearch
+                  value={query}
+                  onChange={setQuery}
+                  label={t('messenger.findProject', 'Search name or path')}
+                />
+              </div>
+            </div>
+            <div className="divide-y px-2 sm:px-3" onKeyDown={navigateMessengerResults}>
+              {matches.map((p) => (
+                <button
+                  type="button"
+                  key={p.key}
+                  data-messenger-result={p.key}
+                  onClick={() => onChoose(p)}
+                  className="messenger-project-row flex w-full items-center gap-3 rounded-lg px-2 py-4 text-left focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <RepoIconGlyph
+                    repoIcon={p.icon ?? { type: 'letters', text: Array.from(p.name)[0] ?? '·' }}
+                    color={p.color}
+                    className="size-11 shrink-0"
+                    iconClassName="size-11"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <strong className="block truncate text-base font-semibold">{p.name}</strong>
+                    <span
+                      className="mt-1 block break-all text-xs text-muted-foreground"
+                      title={p.path}
+                    >
+                      {p.path}
+                    </span>
                   </span>
-                </span>
-                <ArrowRight className="size-4 text-muted-foreground" />
-              </button>
-            ))}
+                  <span className="messenger-project-host shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    <Monitor className="size-3.5" />
+                    {hosts.get(p.hostId) ?? t('bots.groups.thisComputer', 'This computer')}
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              ))}
+              {!matches.length && (
+                <p className="p-6 text-center text-sm text-muted-foreground">
+                  {t('messenger.noMatches', 'No matches')}
+                </p>
+              )}
+            </div>
           </section>
         )}
       </div>

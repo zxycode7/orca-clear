@@ -37,6 +37,7 @@ export const BotGroupCreate = lazyZodSchema(() =>
     projectId: z.string().min(1).optional(),
     projectHostId: z.string().min(1).optional(),
     conversationKind: BotTaskConversationKind.optional(),
+    reuseDirect: z.literal(true).optional(),
     memberProfiles: MemberProfiles.optional(),
     replyMode: BotGroupReplyMode.optional(),
     remoteBots: RemoteBots.optional()

@@ -67,6 +67,8 @@ export const BotChat = lazyZodSchema(() => z.object({ botId: requiredString('Mis
 export const BotChatReset = lazyZodSchema(() =>
   z.object({
     botId: OptionalString,
+    projectId: OptionalString,
+    projectHostId: OptionalString,
     callerSessionId: OptionalString
   })
 )
@@ -128,7 +130,11 @@ export const BotRoster = lazyZodSchema(() =>
 
 /** A new conversation with the bot; `agent` runs it on another of the agents a bot can be. */
 export const BotSessionStart = lazyZodSchema(() =>
-  BotChat.extend({ agent: z.enum(BOT_AGENTS).optional() })
+  BotChat.extend({
+    agent: z.enum(BOT_AGENTS).optional(),
+    projectId: OptionalString,
+    projectHostId: OptionalString
+  })
 )
 
 /** The owner handed the bot a workspace, already moved under its home: Orca tells the bot in its Home

@@ -6792,12 +6792,6 @@
       "backToAgent": "에이전트 및 모델로 돌아가기",
       "useChatDefaults": "채팅 기본값 사용"
     },
-    "newHomeChat": {
-      "action": "새 홈 채팅",
-      "hint": "새로 시작",
-      "title": "새 홈 채팅을 시작할까요?",
-      "description": "{{name}}은(는) 소울과 메모리는 유지하지만 이 대화는 유지하지 않습니다."
-    },
     "sideChatsWith": "{{name}}과(와) 사이드 채팅",
     "newAgentChat": "새 {{agent}} 채팅",
     "upNext": {
@@ -8872,6 +8866,9 @@
     "cloneFailedLine": "{{name}}을(를) 복제할 수 없습니다."
   },
   "messenger": {
+    "chooseFor": "{{name}}의 프로젝트 선택",
+    "hostUpdate": "프로젝트 대화를 시작하려면 호스트를 업데이트하세요.",
+    "newDirect": "새 개인 채팅",
     "bindChat": "프로젝트를 선택하고 대화 계속하기",
     "chooseProject": "프로젝트 선택",
     "retryProjects": "프로젝트 다시 불러오기",
