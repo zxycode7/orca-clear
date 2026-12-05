@@ -1,8 +1,24 @@
+# Orca Clear
+
+在项目文件夹里与 Agent 协作。一个任务群处理一个问题，主 Agent 按人格分工和 @ 提及委派给群成员。聊天、终端、编辑器、插件与 Git 审查共用同一窗口。
+
+## 下载桌面预发布版
+
+| 平台    | 安装包                                                                                                    |
+| ------- | --------------------------------------------------------------------------------------------------------- |
+| macOS   | [Mac 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.1-macos)       |
+| Windows | [Windows 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.1-windows) |
+
+安装后添加一个本地 Git 仓库或普通文件夹，在侧栏「项目会话」里新建单聊或任务群。选择群成员和主 Agent，再按需要调整每位成员的人格、模型与思考强度。外部 Agent 使用你在本机配置的凭据。
+
+[项目设计与使用说明](docs/README.md) · [性能测量及待验证项目](docs/performance/project-chat-release.md) · [上游 Orca 文档](docs/upstream/README.md)
+
+<details>
+<summary>上游 Orca 项目介绍</summary>
+
 <h1 align="center">
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>
-
-[Orca Clear 项目设计文档](docs/README.md) · [上游 Orca 文档](docs/upstream/README.md)
 
 <p align="center">
   <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub stars" /></a>
@@ -340,3 +356,5 @@ Windows code signing sponsored/provided by [SignPath.io](https://signpath.io), c
 ## License
 
 Orca is free and open source under the [MIT License](LICENSE).
+
+</details>

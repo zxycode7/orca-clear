@@ -65,8 +65,8 @@ concurrency:
 jobs:
   changes:
     if: >-
-      !inputs.build_template && (github.event_name == 'push' ||
-      (github.event_name == 'pull_request' && github.event.pull_request.draft != true))
+      inputs.build_template || github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft != true)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -88,10 +88,17 @@ jobs:
         id: scope
         shell: bash
         env:
+          BUILD_TEMPLATE: ${{ inputs.build_template }}
           PUSH_BASE: ${{ github.event.before }}
           EVENT_NAME: ${{ github.event_name }}
           ALLOW_TEST_ONLY_NATIVE_SKIP: ${{ github.event_name == 'pull_request' && !inputs.build_template && inputs.ref == '' }}
         run: |
+          if [ "$BUILD_TEMPLATE" = true ]; then
+            echo 'should_run=true' >> "$GITHUB_OUTPUT"
+            echo 'qualification=true' >> "$GITHUB_OUTPUT"
+            echo 'native_compatibility=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$EVENT_NAME" = push ]; then
             # Compare the entire push, including multi-commit pushes and removed files.
             if git fetch --no-tags --depth=1 origin "$PUSH_BASE" &&
@@ -677,7 +684,7 @@ jobs:
   # Design D2: the desktop ships every target's addons, merged from the lanes that qualified them.
   desktop_template:
     needs: [persistence, mobile_web_bundle, linux_glibc_floor, linux_glibc217_compat, linux_musl]
-    if: ${{ inputs.build_template && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'skipped') }}
+    if: inputs.build_template
     permissions:
       contents: read
       actions: read
