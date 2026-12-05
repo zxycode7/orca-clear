@@ -14,6 +14,10 @@ export function isWindowsAbsolutePathLike(value: string): boolean {
   )
 }
 
+export function formatRuntimePathForDisplay(path: string): string {
+  return isWindowsAbsolutePathLike(path) ? path.replaceAll('/', '\\') : path
+}
+
 /** Git Bash/MSYS `/c/...` drive spelling as a native Windows path; other paths stay unchanged. */
 export function msysDrivePathToWindows(path: string): string {
   const match = path.match(/^\/([A-Za-z])(?:\/(.*))?$/)

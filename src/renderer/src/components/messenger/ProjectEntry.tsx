@@ -28,9 +28,10 @@ export function ProjectEntry({
   const t = useTranslate()
   const locale = useIntlLocale()
   const [query, setQuery] = useState('')
-  const needle = query.trim().toLocaleLowerCase(locale)
+  const searchText = (value: string) => value.toLocaleLowerCase(locale).replaceAll('\\', '/')
+  const needle = searchText(query.trim())
   const matches = projects.filter((p) =>
-    [p.name, p.path, hosts.get(p.hostId)].some((s) => s?.toLocaleLowerCase(locale).includes(needle))
+    [p.name, p.path, hosts.get(p.hostId)].some((s) => s && searchText(s).includes(needle))
   )
   return (
     <main

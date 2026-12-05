@@ -1,3 +1,4 @@
+import { formatRuntimePathForDisplay } from '../../../src/shared/file-access/cross-platform-path'
 import { supportsProjectChats } from './project-chat-host-compatibility'
 import { ActivityIndicator, Pressable, Text } from 'react-native'
 import { useEffect, useState } from 'react'
@@ -89,7 +90,7 @@ export function MobileChatProjectPicker({
               pendingProject === project.id ? <ActivityIndicator size="small" /> : undefined
             }
             title={project.displayName ?? project.path ?? project.id}
-            subtitle={project.path ?? hostName}
+            subtitle={project.path ? formatRuntimePathForDisplay(project.path) : hostName}
             leading={<Folder size={20} color={colors.textSecondary} />}
             onPress={() => onChoose(project.id)}
           />

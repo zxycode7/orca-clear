@@ -1,3 +1,4 @@
+import { formatRuntimePathForDisplay } from '../../../../shared/file-access/cross-platform-path'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -13,8 +14,11 @@ async function chooseFolder(): Promise<boolean> {
   }
   const state = useAppStore.getState()
   const options = { runtimeEnvironmentId: null }
+  const nativePath = formatRuntimePathForDisplay(path)
   const existing = state.repos.find(
-    (repo) => getRepoExecutionHostId(repo) === 'local' && repo.path === path
+    (repo) =>
+      getRepoExecutionHostId(repo) === 'local' &&
+      formatRuntimePathForDisplay(repo.path) === nativePath
   )
   const scan = existing ? null : await state.scanNestedRepos(path, undefined, options)
   const repo =

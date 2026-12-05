@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, normalize, resolve } from 'node:path'
 import { _electron as electron, expect } from '@playwright/test'
 import { createElectronHomeIsolation } from '../../../../tests/e2e/desktop/electron-fixtures/electron-home-isolation.ts'
 
@@ -78,11 +78,12 @@ try {
   await active.page.locator('[data-project-entry] header button').click()
   const selectedFolder = (page) =>
     page.locator('[data-has-project] [role="combobox"]').getAttribute('title')
-  await expect.poll(() => selectedFolder(active.page)).toContain(project)
+  await expect(active.page.locator('[data-has-project] [role="combobox"]')).toBeVisible()
   const { repos } = await call('repo.list', {})
   const repo = repos.find((item) => item.displayName === 'project')
   assert.ok(repo, 'Selecting the project must register its working directory')
   assert.equal(await realpath(repo.path), await realpath(project))
+  await expect.poll(() => selectedFolder(active.page)).toContain(normalize(repo.path))
   const { bot } = await call('bots.create', {
     name: 'Release worker',
     agent: 'codex',
@@ -137,7 +138,7 @@ try {
   await closeElectronAppForE2E(active.instance, { cleanupDaemonsForUserDataDir: userDataDir })
   active = undefined
   active = await openInstalledApp()
-  await expect.poll(() => selectedFolder(active.page)).toContain(project)
+  await expect.poll(() => selectedFolder(active.page)).toContain(normalize(repo.path))
   await active.page
     .locator('[data-messenger-directory]')
     .getByRole('button', { name: /Release verification/ })

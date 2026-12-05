@@ -1,3 +1,4 @@
+import { formatRuntimePathForDisplay } from '../../../shared/file-access/cross-platform-path'
 import { useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { projectChatKey, useSelectedChatProject } from './project-chat-selection'
@@ -22,7 +23,7 @@ export function useProjectChatDirectory(groups: readonly BotGroup[]) {
           name: repo.displayName,
           icon: repo.repoIcon,
           color: repo.badgeColor,
-          path: repo.path,
+          path: formatRuntimePathForDisplay(repo.path),
           key: projectChatKey(hostId, repo.id)
         }
       }),

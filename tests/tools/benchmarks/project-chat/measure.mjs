@@ -255,24 +255,26 @@ async function launchWorkload(size) {
     await page.waitForFunction(() => window.__store?.getState()?.hydrationSucceeded === true)
     const repoDir = path.join(scratch, 'project')
     mkdirSync(repoDir)
-    const projectId = await page.evaluate(async (projectPath) => {
+    const registered = await page.evaluate(async (projectPath) => {
       const added = await window.api.repos.add({ path: projectPath, kind: 'folder' })
       if ('error' in added) {
         throw new Error(added.error)
       }
       await window.__store.getState().fetchRepos({ runtimeEnvironmentId: null })
-      return added.repo.id
+      return { id: added.repo.id, path: added.repo.path }
     }, repoDir)
+    const projectId = registered.id
     if (values.mode === 'project') {
+      const shownPath = path.normalize(registered.path)
       if (!(await page.locator('[data-messenger]').isVisible())) {
         await page.getByRole('button', { name: 'Messages', exact: true }).first().click()
       }
       const entry = page.locator('[data-project-entry]')
       if (await entry.isVisible()) {
-        await entry.getByRole('button').filter({ hasText: repoDir }).click()
+        await entry.getByRole('button').filter({ hasText: shownPath }).click()
       } else {
         await page.getByRole('combobox', { name: 'Select chat project' }).click()
-        await page.getByRole('option').filter({ hasText: repoDir }).click()
+        await page.getByRole('option').filter({ hasText: shownPath }).click()
       }
     }
     const bots = []

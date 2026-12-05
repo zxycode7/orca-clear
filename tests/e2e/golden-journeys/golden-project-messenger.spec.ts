@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { expect } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/orca-app'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
-import { selectChatProject } from './project-chat-project-journey'
+import { displayedChatProjectPath, selectChatProject } from './project-chat-project-journey'
 
 test('@golden opens a project before a conversation and keeps same-name projects, contacts and drafts correctly routed', async ({
   orcaPage: page,
@@ -60,9 +60,12 @@ test('@golden opens a project before a conversation and keeps same-name projects
       }
     }, picked)
     await entry.getByRole('button', { name: 'Open a project folder' }).click()
+    await expect(page.getByRole('combobox', { name: 'Select chat project' })).toContainText(
+      'picked-folder'
+    )
     await expect
       .poll(() => page.getByRole('combobox', { name: 'Select chat project' }).getAttribute('title'))
-      .toContain(picked)
+      .toContain(await displayedChatProjectPath(page, picked))
     await selectChatProject(page, first)
     await page.getByRole('button', { name: 'Contacts', exact: true }).click()
     await page
