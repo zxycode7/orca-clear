@@ -2,6 +2,11 @@ name: Orca Clear desktop installers
 
 on:
   workflow_dispatch:
+    inputs:
+      qualified_run:
+        description: Rebuild installers from the exact commit and server template of an earlier Clear packaging run
+        required: false
+        type: string
   push:
     branches: ['zxycode/clear-release/**']
 
@@ -13,13 +18,48 @@ env:
   ORCA_BACKGROUND_LAUNCH: '1'
 
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.source.outputs.result }}
+    steps:
+      - uses: actions/github-script@v8
+        id: source
+        env:
+          QUALIFIED_RUN: ${{ inputs.qualified_run }}
+        with:
+          result-encoding: string
+          script: |
+            const id = process.env.QUALIFIED_RUN
+            if (!id) return context.sha
+            if (!/^[1-9][0-9]*$/.test(id)) throw new Error('A numeric workflow run ID is required')
+            const params = { ...context.repo, run_id: Number(id) }
+            const { data: run } = await github.rest.actions.getWorkflowRun(params)
+            if (run.path !== '.github/workflows/clear-desktop-release.yml' ||
+                run.head_repository?.id !== context.payload.repository.id ||
+                run.event !== 'push' || !run.head_branch.startsWith('zxycode/clear-release/')) {
+              throw new Error('The supplied run is not a Clear release branch build in this repository')
+            }
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, { ...params, per_page: 100 })
+            if (!jobs.some(job => job.name === 'template / qualify / desktop_template' && job.conclusion === 'success')) {
+              throw new Error('The full server template did not pass qualification in this run')
+            }
+            core.info(`Packaging qualified source ${run.head_sha} from run ${id}`)
+            return run.head_sha
+
   template:
+    needs: source
+    if: inputs.qualified_run == ''
     uses: ./.github/workflows/qualified-orcad-template.yml
     with:
-      ref: ${{ github.sha }}
+      ref: ${{ needs.source.outputs.sha }}
 
   installers:
-    needs: template
+    needs: [source, template]
+    if: >-
+      !cancelled() && needs.source.result == 'success' &&
+      (needs.template.result == 'success' ||
+       (inputs.qualified_run != '' && needs.template.result == 'skipped'))
     strategy:
       fail-fast: false
       matrix:
@@ -35,6 +75,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 70
     env:
+      ORCA_BUILD_COMMIT: ${{ needs.source.outputs.sha }}
       NODE_OPTIONS: --max-old-space-size=4096
       ORCA_REQUIRE_ORCAD_TEMPLATE: '1'
       ORCA_WINDOWS_ARM64_BUILD: ${{ matrix.runner == 'windows-11-arm' && '1' || '0' }}
@@ -42,12 +83,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/install-node-dependencies
         with:
           native-runtime: electron
           cache-electron-package: 'true'
-      - uses: ./.github/actions/install-mobile-dependencies
       - name: Install optional drivers for both CPU architectures
         if: runner.os == 'macOS' || matrix.runner == 'windows-11-arm'
         run: pnpm install --frozen-lockfile --cpu=current,x64,arm64 --ignore-scripts
@@ -56,11 +97,21 @@ jobs:
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-${{ matrix.arch }}
-      - run: pnpm build:release
+      - name: Build the desktop, CLI and native host
+        shell: bash
+        run: |
+          pnpm run build:cli
+          pnpm run build:electron-vite
+          pnpm run build:release:host
+          pnpm run build:web-from-renderer:manifest
       - uses: actions/download-artifact@v8
         with:
           name: orcad-template
+          run-id: ${{ inputs.qualified_run || github.run_id }}
+          github-token: ${{ github.token }}
           path: out/orcad-template
+      - name: Stage the same mobile client verified by the server matrix
+        run: node -e "require('node:fs').cpSync('out/orcad-template/out/mobile-web','out/mobile-web',{recursive:true})"
       - run: pnpm ensure:electron-runtime
       - name: Build and install the disk image
         if: runner.os == 'macOS'
