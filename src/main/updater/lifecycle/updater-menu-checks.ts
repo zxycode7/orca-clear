@@ -1,4 +1,8 @@
-import { app } from 'electron'
+import {
+  CLEAR_DESKTOP_NAME,
+  CLEAR_DESKTOP_REPOSITORY
+} from '../../../shared/app-lifecycle/identity/clear-desktop-distribution'
+import { app, shell } from 'electron'
 import { isMacInstallRequested } from '../mac-install/updater-mac-install'
 import type { UpdateCheckOptions } from '../../../shared/updater/update-status-types'
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -14,6 +18,10 @@ import type { UpdateCheckVariant } from './updater-types'
 
 export abstract class UpdaterMenuChecks extends UpdaterScheduling {
   protected checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
+    if (app.name === CLEAR_DESKTOP_NAME) {
+      void shell.openExternal(`${CLEAR_DESKTOP_REPOSITORY}/releases`).catch(console.error)
+      return
+    }
     if (
       this.pendingQuitAndInstallTimer ||
       this.quitAndInstallInProgress ||

@@ -609,7 +609,7 @@ module.exports = {
       }
       writeMacBuildCompatibility(resourcesDir, { version, commit, architecture })
     }
-    stampPackagedCliVersion(resourcesDir, context.packager.appInfo.version)
+    stampPackagedCliMetadata(resourcesDir, context.packager.appInfo)
     // Before the prune, which drops the copied packages' type declarations too.
     copyPackagedTranscribeCpp(
       readPackage,
@@ -1056,13 +1056,16 @@ module.exports = {
 }
 
 // Stamp the effective channel version where node-mode CLI code can read it.
-function stampPackagedCliVersion(resourcesDir, version) {
+function stampPackagedCliMetadata(resourcesDir, { version, productName }) {
   const packageJsonPath = join(resourcesDir, 'app.asar.unpacked', 'out', 'package.json')
   if (!existsSync(packageJsonPath)) {
     throw new Error(`Missing unpacked CLI package boundary: ${packageJsonPath}`)
   }
   const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
-  writeFileSync(packageJsonPath, `${JSON.stringify({ ...packageJson, version }, null, 2)}\n`)
+  writeFileSync(
+    packageJsonPath,
+    `${JSON.stringify({ ...packageJson, version, productName }, null, 2)}\n`
+  )
 }
 
 function chmodUnixCliLaunchers(resourcesDir, electronPlatformName) {

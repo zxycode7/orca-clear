@@ -83,6 +83,8 @@ export function installedElectronCandidates(
   const joinPath = platform === 'win32' ? win32.join : posix.join
   if (platform === 'darwin') {
     return [
+      '/Applications/Orca Clear.app/Contents/MacOS/Orca Clear',
+      joinPath(homePath, 'Applications', 'Orca Clear.app', 'Contents', 'MacOS', 'Orca Clear'),
       '/Applications/Orca.app/Contents/MacOS/Orca',
       joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')
     ]
@@ -90,9 +92,18 @@ export function installedElectronCandidates(
   if (platform === 'win32') {
     return [
       ...(environment.LOCALAPPDATA
-        ? [joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca', 'Orca.exe')]
+        ? [
+            joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca Clear', 'Orca Clear.exe'),
+            joinPath(environment.LOCALAPPDATA, 'Programs', 'orca-clear', 'Orca Clear.exe'),
+            joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca', 'Orca.exe')
+          ]
         : []),
-      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, 'Orca', 'Orca.exe')] : [])
+      ...(environment.ProgramFiles
+        ? [
+            joinPath(environment.ProgramFiles, 'Orca Clear', 'Orca Clear.exe'),
+            joinPath(environment.ProgramFiles, 'Orca', 'Orca.exe')
+          ]
+        : [])
     ]
   }
   const servedAppImage = environment[ORCA_SERVE_APPIMAGE_ENV]

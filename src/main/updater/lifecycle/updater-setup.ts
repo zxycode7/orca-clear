@@ -1,3 +1,4 @@
+import { CLEAR_DESKTOP_NAME } from '../../../shared/app-lifecycle/identity/clear-desktop-distribution'
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -60,7 +61,9 @@ export type UpdaterSetupOptions = {
 
 export class UpdaterSetup extends UpdaterDownloadInstall {
   checkForUpdates(): void {
-    this.checkForUpdatesInBackground()
+    if (app.name !== CLEAR_DESKTOP_NAME) {
+      this.checkForUpdatesInBackground()
+    }
   }
 
   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
@@ -146,7 +149,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
     channel: ReleaseChannel,
     options?: ReleaseBuildListOptions
   ): Promise<ReleaseBuild[]> {
-    return super.listAvailableReleaseBuilds(channel, options)
+    return app.name === CLEAR_DESKTOP_NAME ? [] : super.listAvailableReleaseBuilds(channel, options)
   }
 
   dismissNudge(): void {
@@ -193,7 +196,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    if (!app.isPackaged || app.name === CLEAR_DESKTOP_NAME) {
       return
     }
 

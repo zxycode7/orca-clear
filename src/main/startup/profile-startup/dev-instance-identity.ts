@@ -1,3 +1,7 @@
+import {
+  CLEAR_DESKTOP_ID,
+  CLEAR_DESKTOP_NAME
+} from '../../../shared/app-lifecycle/identity/clear-desktop-distribution'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
@@ -52,19 +56,21 @@ function createDevAppUserModelId(identityKey: string | null): string {
 
 export function getDevInstanceIdentity(
   isDev: boolean,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = process.env,
+  packagedName?: string
 ): DevInstanceIdentity {
   if (!isDev) {
+    const isClear = packagedName === CLEAR_DESKTOP_NAME
     return {
-      name: BASE_APP_NAME,
-      appName: BASE_APP_NAME,
+      name: isClear ? CLEAR_DESKTOP_NAME : BASE_APP_NAME,
+      appName: isClear ? CLEAR_DESKTOP_NAME : BASE_APP_NAME,
       isDev: false,
       devLabel: null,
       devBranch: null,
       devWorktreeName: null,
       devRepoRoot: null,
       dockBadgeLabel: null,
-      appUserModelId: BASE_APP_USER_MODEL_ID
+      appUserModelId: isClear ? CLEAR_DESKTOP_ID : BASE_APP_USER_MODEL_ID
     }
   }
 

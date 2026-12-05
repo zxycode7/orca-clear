@@ -1,0 +1,121 @@
+name: Orca Clear desktop installers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['zxycode/clear-release/**']
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+
+jobs:
+  template:
+    uses: ./.github/workflows/qualified-orcad-template.yml
+    with:
+      ref: ${{ github.sha }}
+
+  installers:
+    needs: template
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+          - runner: windows-2022
+            arch: x64
+          - runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 70
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      ORCA_REQUIRE_ORCAD_TEMPLATE: '1'
+      ORCA_WINDOWS_ARM64_BUILD: ${{ matrix.runner == 'windows-11-arm' && '1' || '0' }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: electron
+          cache-electron-package: 'true'
+      - uses: ./.github/actions/install-mobile-dependencies
+      - name: Prepare Mac native slices
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          pnpm install --frozen-lockfile --cpu=current,x64,arm64 --ignore-scripts
+          node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-${{ matrix.arch }}
+      - run: pnpm build:release
+      - uses: actions/download-artifact@v8
+        with:
+          name: orcad-template
+          path: out/orcad-template
+      - run: pnpm ensure:electron-runtime
+      - name: Build and install the disk image
+        if: runner.os == 'macOS'
+        env:
+          CSC_NAME: '-'
+        run: |
+          pnpm exec electron-builder --config config/orca-clear-builder.cjs --mac dmg --${{ matrix.arch }} --publish never
+          mount="$RUNNER_TEMP/orca-dmg"
+          app="$RUNNER_TEMP/installed/Orca Clear.app"
+          mkdir -p "$mount" "$(dirname "$app")"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/*.dmg
+          ditto "$mount/Orca Clear.app" "$app"
+          hdiutil detach "$mount"
+          codesign --verify --deep --strict "$app"
+          echo "INSTALLED_APP=$app" >> "$GITHUB_ENV"
+      - name: Build and install the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pnpm exec electron-builder --config config/orca-clear-builder.cjs --win nsis --${{ matrix.arch }} --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installer = @(Get-ChildItem dist/Orca-Clear-*.exe)
+          if ($installer.Count -ne 1) { throw 'Expected exactly one installer' }
+          $target = Join-Path $env:RUNNER_TEMP 'Installed Orca Clear'
+          $install = Start-Process $installer[0].FullName -ArgumentList "/S /D=$target" -PassThru -Wait
+          if ($install.ExitCode -ne 0 -or !(Test-Path "$target/Orca Clear.exe")) { throw "Installation failed ($($install.ExitCode))" }
+          "INSTALLED_APP=$target" >> $env:GITHUB_ENV
+      - name: Exercise installed desktop, history, terminal and CLI
+        shell: bash
+        run: |
+          node config/scripts/desktop-distribution/runtime-verification/smoke-clear-install.mjs "$INSTALLED_APP"
+          node config/scripts/desktop-distribution/runtime-verification/smoke-packaged-cli.mjs "--app-dir=$INSTALLED_APP"
+      - name: Verify project workbench, agent handoffs, pairing and Git delivery
+        if: matrix.runner == 'macos-15' || matrix.runner == 'windows-2022'
+        shell: bash
+        env:
+          SKIP_BUILD: '1'
+          VITE_EXPOSE_STORE: 'true'
+        run: |
+          pnpm run build:electron-vite
+          node node_modules/@playwright/test/cli.js test --config tests/playwright.config.ts --project=electron-headless --workers=1 tests/e2e/golden-journeys/golden-project-task-chat.spec.ts tests/e2e/golden-journeys/golden-windowless-task-handoff.spec.ts tests/e2e/golden-journeys/golden-standalone-project-host.spec.ts
+      - name: Hash the verified installer
+        shell: bash
+        run: |
+          cd dist
+          for file in Orca-Clear-*.{dmg,exe}; do
+            if [ -f "$file" ]; then
+              if command -v sha256sum >/dev/null; then sha256sum "$file"; else shasum -a 256 "$file"; fi > "$file.sha256"
+            fi
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clear-installer-${{ matrix.runner }}
+          path: |
+            dist/Orca-Clear-*.dmg
+            dist/Orca-Clear-*.exe
+            dist/Orca-Clear-*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

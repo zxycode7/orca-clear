@@ -7,8 +7,14 @@
 ; #10138/#23225: electron-builder’s APP_ASSOCIATE overwrites the extension’s default without backup,
 ; and APP_UNASSOCIATE never restores it. Register only additive ProgID/OpenWithProgids/SupportedTypes
 ; entries; never write the extension’s default handler. Sync extensions with isOsOpenedDocumentName().
-!define MARKDOWN_PROGID "Orca.Markdown"
-!define TABULAR_PROGID "Orca.Tabular"
+!if "${PRODUCT_NAME}" == "Orca Clear"
+  !define ORCA_CLEAR_DISTRIBUTION
+  !define MARKDOWN_PROGID "OrcaClear.Markdown"
+  !define TABULAR_PROGID "OrcaClear.Tabular"
+!else
+  !define MARKDOWN_PROGID "Orca.Markdown"
+  !define TABULAR_PROGID "Orca.Tabular"
+!endif
 
 !macro ORCA_REGISTER_DOCUMENT_OPEN_WITH EXT PROGID
   WriteRegNone SHELL_CONTEXT "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}"
@@ -126,8 +132,10 @@
     ${endIf}
     nsExec::Exec 'taskkill /F /IM "${APP_EXECUTABLE_FILENAME}" $2'
     Pop $0
-    nsExec::Exec 'taskkill /F /IM "orca-terminal-daemon.exe" $2'
-    Pop $0
+    !ifndef ORCA_CLEAR_DISTRIBUTION
+      nsExec::Exec 'taskkill /F /IM "orca-terminal-daemon.exe" $2'
+      Pop $0
+    !endif
     ; WSL hosts: the detached wsl.exe holders and each host's server keep their distros running. Orca
     ; ends only the holders its profile recorded, each checked by pid, start time and command line.
     ; The last install for this user also stops each recorded host's server in a running distro: the
@@ -182,13 +190,16 @@
     ; this user takes the entries out. Another install, or an unreadable registry, keeps them.
     ; Best effort: the exit code never blocks uninstall.
     ; Sync the flag with AGENT_HOOKS_UNINSTALL_FLAG in src/main/startup/uninstall/agent-hooks-uninstall-preflight.ts.
+    !ifndef ORCA_CLEAR_DISTRIBUTION
     !insertmacro ORCA_OTHER_INSTALL_STATE $1
     ${if} $1 == "none"
       nsExec::Exec '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-remove-agent-hooks'
       Pop $0
     ${endIf}
+    !endif
     ; The `orca` command's PATH entry (Settings → Command line) would otherwise outlive the app.
     !insertmacro ORCA_REMOVE_USER_PATH_ENTRY "$INSTDIR\resources\bin"
+    !ifndef ORCA_CLEAR_DISTRIBUTION
     ; Remove relocated daemon-host mirrors only when no other install remains for this user.
     ; Under per-machine ($installMode == "all"), switch to current so $LOCALAPPDATA resolves to
     ; AppData\Local instead of C:\ProgramData.
@@ -204,6 +215,7 @@
         SetShellVarContext all
       ${endIf}
     ${endIf}
+    !endif
     Pop $2
     Pop $1
     Pop $0
