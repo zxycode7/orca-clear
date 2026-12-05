@@ -48,11 +48,13 @@ jobs:
           native-runtime: electron
           cache-electron-package: 'true'
       - uses: ./.github/actions/install-mobile-dependencies
+      - name: Install optional drivers for both CPU architectures
+        if: runner.os == 'macOS' || matrix.runner == 'windows-11-arm'
+        run: pnpm install --frozen-lockfile --cpu=current,x64,arm64 --ignore-scripts
       - name: Prepare Mac native slices
         if: runner.os == 'macOS'
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
-          pnpm install --frozen-lockfile --cpu=current,x64,arm64 --ignore-scripts
           node config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-${{ matrix.arch }}
       - run: pnpm build:release
       - uses: actions/download-artifact@v8
@@ -89,7 +91,7 @@ jobs:
       - name: Exercise installed desktop, history, terminal and CLI
         shell: bash
         run: |
-          node config/scripts/desktop-distribution/runtime-verification/smoke-clear-install.mjs "$INSTALLED_APP"
+          node --import tsx config/scripts/desktop-distribution/runtime-verification/smoke-clear-install.mjs "$INSTALLED_APP"
           node config/scripts/desktop-distribution/runtime-verification/smoke-packaged-cli.mjs "--app-dir=$INSTALLED_APP"
       - name: Verify project workbench, agent handoffs, pairing and Git delivery
         if: matrix.runner == 'macos-15' || matrix.runner == 'windows-2022'

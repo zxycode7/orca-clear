@@ -6,6 +6,10 @@ import { join, resolve } from 'node:path'
 import { _electron as electron, expect } from '@playwright/test'
 import { createElectronHomeIsolation } from '../../../../tests/e2e/desktop/electron-fixtures/electron-home-isolation.ts'
 
+import { getElectronIsolatedKeychainArgs } from '../../../../tests/e2e/desktop/electron-fixtures/electron-launch-args.ts'
+
+import { closeElectronAppForE2E } from '../../../../tests/e2e/desktop/electron-fixtures/electron-process-shutdown.ts'
+
 const appDir = resolve(process.argv[2])
 const executablePath =
   process.platform === 'darwin'
@@ -22,7 +26,12 @@ const { env } = createElectronHomeIsolation({
 })
 
 async function openInstalledApp() {
-  const instance = await electron.launch({ executablePath, env, timeout: 60_000 })
+  const instance = await electron.launch({
+    executablePath,
+    args: getElectronIsolatedKeychainArgs(),
+    env,
+    timeout: 60_000
+  })
   try {
     assert.equal(await instance.evaluate(({ app }) => app.isPackaged && app.name), 'Orca Clear')
     const page = await instance.firstWindow({ timeout: 60_000 })
@@ -41,15 +50,22 @@ async function openInstalledApp() {
       )
     return { instance, call }
   } catch (error) {
-    await instance.close()
+    await closeElectronAppForE2E(instance, { cleanupDaemonsForUserDataDir: userDataDir })
     throw error
   }
 }
 
+const deadline = setTimeout(() => {
+  console.error(
+    'Installed desktop did not finish its restart and history verification within 150 seconds.'
+  )
+  process.exit(1)
+}, 150_000)
 let active
 try {
   await mkdir(project)
   active = await openInstalledApp()
+  console.log('Installed renderer ready')
   const { call } = active
   const { repo } = await call('repo.add', { path: project, kind: 'folder' })
   const { bot } = await call('bots.create', {
@@ -71,6 +87,7 @@ try {
     messageId: randomUUID(),
     text
   })
+  console.log('Created group and posted its message')
   const { worktrees } = await call('worktree.list', { repo: `id:${repo.id}` })
   assert.ok(worktrees[0]?.id, 'The folder must have an addressable workspace')
   const { terminal } = await call('terminal.create', {
@@ -88,8 +105,9 @@ try {
       }
     )
     .toContain(String(12345 * 6789))
+  console.log('Read calculated result from the installed PTY')
   await call('terminal.close', { terminal: terminal.handle })
-  await active.instance.close()
+  await closeElectronAppForE2E(active.instance, { cleanupDaemonsForUserDataDir: userDataDir })
   active = undefined
   active = await openInstalledApp()
   const history = await active.call('bots.groups.history', { groupId: group.id, query: text })
@@ -98,6 +116,9 @@ try {
     'Installed desktop, project, bot, group, PTY command and indexed message after restart passed.'
   )
 } finally {
-  await active?.instance.close()
+  if (active) {
+    await closeElectronAppForE2E(active.instance, { cleanupDaemonsForUserDataDir: userDataDir })
+  }
   await rm(scratch, { force: true, recursive: true, maxRetries: 12, retryDelay: 250 })
+  clearTimeout(deadline)
 }

@@ -13,8 +13,8 @@ export type BotGroupMention = {
 
 const EVERYONE = '@everyone'
 const MENTION_START = /(^|[^\p{L}\p{N}_.@])@/gu
-const MENTION_END = /^(?:$|[\s,:;!?)，。；：！？、）]|\.(?:\s|$))/u
-const LEADING_GAP = /^[\s,:!?，：！？、]*$/u
+const MENTION_END = /^(?:$|[\s,:;!?)\uff0c\u3002\uff1b\uff1a\uff01\uff1f\u3001\uff09]|\.(?:\s|$))/u
+const LEADING_GAP = /^[\s,:!?\uff0c\uff1a\uff01\uff1f\u3001]*$/u
 
 const MEMBER_TOKEN = /^@\[(?:\\.|[^\]\\\n])*\]\(bot-member:([\w.!~%'-]+)\)/u
 
