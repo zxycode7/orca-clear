@@ -62,6 +62,14 @@ SQLite 重开、受控 Provider 和传输层身份回放用于验证消息状态
 
 - 从成员详情接回真实 PTY 后，所有者停止整个任务，主机返回该 dispatch 的停止回执。即使发起它的 Bot 已经结束，终端仍在停止范围内。[SQLite 停止边界](../../../src/main/runtime/orchestration/db/bot-groups/project-task-worker-stops.test.ts)验证群、话题、成员和新的根消息互不误停，重开数据库后保留原请求 ID。
 
+## 1.4.215-rc.1 桌面安装包
+
+两个平台标签对应同一份 [Orca Clear 源码](https://github.com/zxycode7/orca-clear/commit/8b07d524ce7f888a9a44d265d0cd2bc2461fc095)。桌面与独立服务端使用同一份已经校验的移动页面。部署模板含 9 个 Node 目标。[服务端模板验收](https://github.com/zxycode7/orca-clear/actions/runs/47499930704/job/145613113682)
+
+安装验收在隔离配置中打开磁盘映像或运行 Windows 安装程序，随后启动生产程序，创建项目、Bot 和任务群，执行真实 PTY 命令，重启后按索引读回消息，并验证随包 CLI 和内置技能。[桌面构建与验收记录](https://github.com/zxycode7/orca-clear/actions/runs/47501540700)
+
+Apple 芯片 Mac 另从安装后的界面创建了双 Bot 群，输入中文并在会话中读回。安装版 CLI 单独启动服务后，配对客户端通过回环连接创建群、发言、断开并查回群历史。Windows x64 的四个端到端场景同时覆盖了文件工作台、Agent 转派、Git 交付和终端重连。[Windows 端到端记录](https://github.com/zxycode7/orca-clear/actions/runs/47499930704/job/145613618752)
+
 ## 尚待真实设备验收
 
 OpenSpec 保留 1.4、5.7 和 8.3。双端已有原版与候选的软件基线；可见显示器上的实际按键至上屏、原生输入法候选窗和多次采样仍待实机确认。本机唤醒恢复与常开服务进程已分别验证，真实合盖的客户端与物理独立执行主机仍需组合验证。正式发布和默认入口切换继续使用这些验收条件。
