@@ -1,4 +1,4 @@
-import { pauseRoomAgendas } from './project-agenda-runtime'
+import { pauseRoomAgendas } from './room-agendas'
 import { closeStructuredAgentSessionChild } from '../runtime/agent-session/lifecycle/structured-agent-session-close'
 import {
   settleProjectTaskRun,

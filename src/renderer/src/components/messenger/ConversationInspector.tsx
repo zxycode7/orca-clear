@@ -31,6 +31,17 @@ export function ConversationInspector({
   const [width, setWidth] = useState(page.kind === 'commit' || page.kind === 'patch' ? 650 : 378)
   const [expanded, setExpanded] = useState(false)
   const aside = useRef<HTMLElement>(null)
+  const returnFocus = useRef(document.activeElement)
+  const closePanel = () => {
+    onClose()
+    const trigger = returnFocus.current
+    if (trigger instanceof HTMLElement && trigger.isConnected) {
+      trigger.focus({ preventScroll: true })
+    }
+  }
+  useLayoutEffect(() => {
+    aside.current?.focus({ preventScroll: true })
+  }, [])
   const [wide, setWide] = useState(false)
   useLayoutEffect(() => {
     const node = aside.current
@@ -65,10 +76,11 @@ export function ConversationInspector({
       <aside
         ref={aside}
         aria-label={title}
-        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        className="flex min-h-0 min-w-0 flex-1 flex-col outline-none"
         onKeyDown={(event) => {
           if (event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing) {
-            onClose()
+            event.stopPropagation()
+            closePanel()
           }
         }}
         tabIndex={-1}
@@ -98,7 +110,7 @@ export function ConversationInspector({
             variant="ghost"
             size="icon-sm"
             aria-label={t('room.closePanel', 'Close panel')}
-            onClick={onClose}
+            onClick={closePanel}
           >
             <X />
           </Button>

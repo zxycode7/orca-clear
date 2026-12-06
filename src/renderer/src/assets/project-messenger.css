@@ -642,3 +642,63 @@
   background: var(--messenger-picked);
   color: var(--messenger-action);
 }
+
+@utility room-agenda-heading {
+  @apply rounded-lg border bg-card p-4 text-card-foreground;
+}
+@utility room-agenda-timeline {
+  & > li {
+    @apply relative flex gap-3 pb-4;
+  }
+  & > li:not(:last-child)::before {
+    content: '';
+    @apply absolute bottom-0 left-3 top-6 border-l;
+  }
+}
+@utility room-agenda-marker {
+  @apply relative grid size-6 shrink-0 place-items-center rounded-full border bg-background text-muted-foreground;
+  &[data-reported='true'] {
+    @apply border-transparent bg-muted text-foreground;
+  }
+  &[data-failed='true'] {
+    @apply text-destructive;
+  }
+}
+@utility room-agenda-item {
+  & summary {
+    @apply flex cursor-pointer items-center justify-between gap-2 rounded-sm text-sm font-medium focus-visible:outline-ring;
+  }
+  & summary svg {
+    @apply text-muted-foreground;
+  }
+  &[open] summary svg {
+    transform: rotate(180deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-inspector > aside {
+    animation: room-panel-arrive 150ms ease-out;
+  }
+  .room-agenda-item summary svg,
+  .room-runtime-details summary svg,
+  .room-finished-task summary svg {
+    transition: transform 150ms ease-out;
+  }
+  .messenger-room-tabs button,
+  .room-result,
+  [data-native-chat-dock-pinned] {
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+}
+@keyframes room-panel-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(var(--spacing));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

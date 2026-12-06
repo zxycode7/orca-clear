@@ -25066,7 +25066,8 @@
     "cancel": "取消",
     "unassigned": "未分配",
     "copy": "复制",
-    "delete": "删除"
+    "delete": "删除",
+    "loading": "正在加载…"
   },
   "fileExplorer": {
     "root": {
@@ -31295,7 +31296,21 @@
     "queued": "已排队",
     "confirm": "确认并分派",
     "empty": "先在群里讨论目标，再请主 Agent 整理分工和验收条件。",
-    "request": "请主 Agent 拟定日程"
+    "request": "请主 Agent 拟定日程",
+    "filter": "查找任务或负责人",
+    "openItems": "未解决",
+    "noMatches": "没有符合条件的分工",
+    "depends": "前置任务 {{items}}",
+    "reported": "已回报",
+    "acceptance": "验收条件",
+    "repair": "返工原因",
+    "firstReport": "首次回报",
+    "firstReview": "首次总审",
+    "waiting": "等待前置任务",
+    "memberUnavailable": "成员状态已变更，请核对分工。",
+    "reviewDecision": "负责人未能确认交付，请查看总审记录。",
+    "limit": "本轮返工已结束。你可以验收结果，也可以在群里提出下一轮要求。",
+    "dependencyFailure": "前置任务失败，依赖它的任务已暂停。"
   },
   "room": {
     "workspaceAgents": "工作空间里的 Agent",

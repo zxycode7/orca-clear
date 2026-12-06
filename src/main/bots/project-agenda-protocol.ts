@@ -3,7 +3,7 @@ import type { BotGroup, BotGroupTurn } from '../../shared/bots/bot-group'
 import type { ProjectAgenda } from '../../shared/bots/project-agenda'
 
 export const proposalFormat =
-  'Discuss the outcome with the person. For multi-member work with several deliverables, propose a room agenda before delegating. To propose it, end the reply with a Markdown heading "## Agenda · <title>" (or "## 日程 · <title>") followed only by one line per task: "- [ ] @Exact member name | deliverable | observable acceptance criterion". Use the person’s language. Use plain text in each field. The host waits for the person to confirm.'
+  'Discuss the outcome with the person. For multi-member work with several deliverables, propose a room agenda before delegating. To propose it, end the reply with a Markdown heading "## Agenda · <title>" (or "## 日程 · <title>") followed only by one line per task: "- [ ] @Exact member name | deliverable | observable acceptance criterion". Use the person’s language. List prerequisites before consumers. When a task needs earlier results, append a fourth field "| after #1,#3" using earlier row numbers. Leave independent tasks without this field. Use plain text in each field. The host waits for the person to confirm.'
 export const reviewFormat =
   'Review all receipts against the agreed acceptance criteria. Deliver the result to the person with evidence and list optional polish separately. End with a standalone **已交付** in Chinese or **Delivered** in English when every required outcome is acceptable. Only for a material missed requirement or a blocking defect, end with one line per affected item: "- [!] #1 | requirement | observed evidence and required fix" (category must be requirement / 需求未满足 or blocking-defect / 阻塞缺陷). Otherwise ask the person to decide. Only one automatic repair pass is available. Never delegate by mention or peer mail.'
 
@@ -25,11 +25,22 @@ export function parseAgendaProposal(
   }
   const items: ProjectAgenda['items'] = []
   for (const line of rows) {
-    const fields = /^- \[ \] @([^|]+)\|([^|]+)\|([^|]+)$/u.exec(line.trim())
+    const fields =
+      /^- \[ \] @([^|]+)\|([^|]+)\|([^|]+)(?:\|\s*after\s+(#\d+(?:\s*,\s*#\d+)*))?\s*$/iu.exec(
+        line.trim()
+      )
     if (!fields) {
       return null
     }
-    const [, name, task, accept] = fields.map((value) => value.trim())
+    const [, rawName, rawTask, rawAccept, dependencies] = fields
+    const [name, task, accept] = [rawName, rawTask, rawAccept].map((value) => value.trim())
+    const after = dependencies?.match(/\d+/gu)?.map(Number)
+    if (
+      after &&
+      (after.some((n) => n < 1 || n > items.length) || new Set(after).size !== after.length)
+    ) {
+      return null
+    }
     const matches = bots.filter(
       (bot) => bot.name === name && !bot.paused && room.members.some((m) => m.botId === bot.id)
     )
@@ -49,7 +60,8 @@ export function parseAgendaProposal(
       id: `item-${items.length + 1}`,
       owner: { id: member.botId, name, session: member.sessionId },
       task,
-      accept
+      accept,
+      ...(after && { after })
     })
   }
   return {

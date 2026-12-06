@@ -1,4 +1,11 @@
-import { CalendarDays, Check, ChevronRight, Circle, CircleAlert, Play } from 'lucide-react'
+import { AgendaAssignments } from './AgendaAssignments'
+import { currentRoomAgenda, agendaProgress } from '../../../../shared/bots/project-agenda'
+import {
+  agendaPhaseLabel,
+  agendaDecisionLabel
+} from '../../../../shared/bots/project-agenda-labels'
+import { Progress } from '@/components/ui/progress'
+import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import type { BotGroupTranscript } from '../../../../shared/bots/bot-group-transcript'
 import type { BotGroupMessage } from '../../../../shared/bots/bot-group'
@@ -26,7 +33,7 @@ export function ConversationAgenda({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [selection, setSelection] = useState(initialPlan ?? '')
-  const selected = agendas?.find((a) => a.id === selection) ?? agendas?.[0]
+  const selected = agendas?.find((a) => a.id === selection) ?? currentRoomAgenda(agendas)
   const plan = selected?.agenda
   const request = async (id?: string) => {
     setBusy(true)
@@ -58,16 +65,8 @@ export function ConversationAgenda({
     setBusy(false)
   }
   const phase = plan?.phase
-  const status =
-    phase === 'draft'
-      ? t('agenda.draft', 'Awaiting confirmation')
-      : phase === 'working'
-        ? t('agenda.working', 'In progress')
-        : phase === 'review'
-          ? t('agenda.review', 'Lead review')
-          : phase === 'delivered'
-            ? t('agenda.delivered', 'Delivered')
-            : t('agenda.decision', 'Needs your decision')
+  const progress = plan && agendaProgress(plan)
+  const status = phase && agendaPhaseLabel(t, phase)
   const canSend = !busy && !offline && !group.archived && agendas !== undefined
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-col gap-4 overflow-auto p-4">
@@ -85,9 +84,9 @@ export function ConversationAgenda({
           ))}
         </select>
       )}
-      {plan && selected ? (
+      {plan && selected && progress ? (
         <>
-          <div className="space-y-2">
+          <div className="room-agenda-heading space-y-2">
             <span className="flex items-center gap-2 text-xs font-medium text-callout-note">
               <CalendarDays className="size-4" />
               {status}
@@ -97,69 +96,29 @@ export function ConversationAgenda({
               <span>{t('messenger.lead', 'Led by {{name}}', { name: plan.lead.name })}</span>
               <span>
                 {t('agenda.receipts', '{{done}} / {{total}} reported', {
-                  done: plan.items.filter((i) => i.reported).length,
+                  done: progress.reported,
                   total: plan.items.length
                 })}
               </span>
             </div>
+            <Progress value={(100 * progress.reported) / progress.total} aria-label={status} />
+            {plan.decisionReason && (
+              <p role="status" className="text-sm">
+                {agendaDecisionLabel(t, plan.decisionReason)}
+              </p>
+            )}
           </div>
-          <ol className="divide-y border-y">
-            {plan.items.map((item) => {
-              const live = data.projectRuns?.find((r) => r.post?.id === item.dispatch)
-              const Icon =
-                item.failed || live?.state === 'unverified'
-                  ? CircleAlert
-                  : item.reported
-                    ? Check
-                    : live?.state === 'running'
-                      ? Play
-                      : Circle
-              return (
-                <li key={item.id} className="flex items-start gap-2 py-3">
-                  <Icon className="mt-1 size-4 shrink-0 text-callout-note" />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm font-medium">{item.task}</p>
-                    <p className="text-xs text-muted-foreground">{item.accept}</p>
-                    {item.blocker && (
-                      <p
-                        className={
-                          phase === 'delivered'
-                            ? 'text-xs text-muted-foreground'
-                            : 'text-xs text-destructive'
-                        }
-                      >
-                        {item.blocker}
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span>{item.owner.name}</span>
-                      {item.reported && item.dispatch ? (
-                        <button
-                          className="inline-flex items-center text-callout-note"
-                          onClick={() => onRead(item.receipt ?? item.dispatch!)}
-                        >
-                          {item.failed
-                            ? t('agenda.failed', 'Failed')
-                            : t('agenda.receipt', 'View report')}
-                          <ChevronRight className="size-3" />
-                        </button>
-                      ) : (
-                        <span className="text-muted-foreground">
-                          {live?.state === 'running'
-                            ? t('agenda.working', 'In progress')
-                            : live?.state === 'unverified'
-                              ? t('agenda.decision', 'Needs your decision')
-                              : item.dispatch
-                                ? t('agenda.queued', 'Queued')
-                                : null}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+          <AgendaAssignments
+            key={selected.id}
+            plan={plan}
+            runs={data.projectRuns}
+            onRead={onRead}
+          />
+          {plan.firstReview && (
+            <Button variant="ghost" size="sm" onClick={() => onRead(plan.firstReview!)}>
+              {t('agenda.firstReview', 'Initial review')}
+            </Button>
+          )}
           {phase === 'draft' && (
             <Button disabled={!canSend} onClick={() => void request(selected.id)}>
               {t('agenda.confirm', 'Confirm and assign')}

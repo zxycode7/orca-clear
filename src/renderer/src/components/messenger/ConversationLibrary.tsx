@@ -134,6 +134,14 @@ export function ConversationLibrary({
     since: from ? new Date(`${from}T00:00:00`).getTime() : undefined,
     until: until ? new Date(`${until}T23:59:59.999`).getTime() : undefined
   })
+  const filtered = Boolean(query || category !== 'all' || sender !== 'all' || from || until)
+  const clearFilters = () => {
+    setQuery('')
+    setCategory('all')
+    setSender('all')
+    setFrom('')
+    setUntil('')
+  }
   const labels = {
     all: t('messenger.all', 'All'),
     message: t('messenger.messages', 'Messages'),
@@ -202,8 +210,13 @@ export function ConversationLibrary({
             onClick={() => setDates(!dates)}
           >
             <CalendarDays />
-            {t('room.date', 'Date')}
+            {[from, until].filter(Boolean).join(' – ') || t('room.date', 'Date')}
           </Button>
+          {filtered && (
+            <Button size="xs" variant="ghost" onClick={clearFilters}>
+              {t('messenger.resetFilters', 'Clear filters')}
+            </Button>
+          )}
         </div>
         {dates && (
           <div className="flex flex-wrap gap-2 text-xs">
@@ -229,6 +242,11 @@ export function ConversationLibrary({
         )}
       </div>
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-3" aria-busy={busy}>
+        {busy && !page && (
+          <p role="status" className="p-4 text-sm text-muted-foreground">
+            {t('common.loading', 'Loading…')}
+          </p>
+        )}
         {page && (
           <ConversationLibraryResults
             entries={page.entries}

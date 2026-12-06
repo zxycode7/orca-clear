@@ -49,7 +49,7 @@ export function ContactDirectory({
   const needle = query.trim().toLocaleLowerCase()
   const filtered = bots
     .filter((bot) =>
-      [bot.name, purposes.get(botRefKey(bot))].some((part) =>
+      [bot.name, bot.agent, purposes.get(botRefKey(bot))].some((part) =>
         part?.toLocaleLowerCase().includes(needle)
       )
     )
@@ -71,11 +71,11 @@ export function ContactDirectory({
             key={bot.id}
             data-messenger-result={bot.id}
             type="button"
+            data-current={bot.id === selectedId}
             aria-current={bot.id === selectedId ? 'page' : undefined}
             onClick={() => onSelect(bot)}
             className={cn(
-              'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-              bot.id === selectedId && 'bg-callout-note/10'
+              'messenger-chat-row flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
             )}
           >
             <BotAvatar bot={bot} className="size-10 rounded-xl" />

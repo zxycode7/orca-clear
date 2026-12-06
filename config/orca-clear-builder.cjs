@@ -5,7 +5,7 @@ const {
   CLEAR_DESKTOP_ID,
   CLEAR_DESKTOP_REPOSITORY
 } = require('../src/shared/app-lifecycle/identity/clear-desktop-distribution.ts')
-const version = '1.4.215-rc.2'
+const version = '1.4.215-rc.3'
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {

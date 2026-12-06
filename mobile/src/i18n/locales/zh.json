@@ -7,7 +7,16 @@
     "receipts": "已回报 {{done}} / {{total}} 项",
     "confirm": "确认并分派",
     "empty": "先在群里讨论目标，再请主 Agent 整理分工和验收条件。",
-    "request": "请主 Agent 拟定日程"
+    "request": "请主 Agent 拟定日程",
+    "depends": "前置任务 {{items}}",
+    "memberUnavailable": "成员状态已变更，请核对分工。",
+    "reviewDecision": "负责人未能确认交付，请查看总审记录。",
+    "limit": "本轮返工已结束。你可以验收结果，也可以在群里提出下一轮要求。",
+    "dependencyFailure": "前置任务失败，依赖它的任务已暂停。",
+    "draft": "等你确认",
+    "working": "进行中",
+    "decision": "等你决定",
+    "delivered": "已交付"
   },
   "accounts": {
     "screen": {

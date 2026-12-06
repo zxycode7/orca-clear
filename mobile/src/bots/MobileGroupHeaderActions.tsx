@@ -1,3 +1,8 @@
+import { currentRoomAgenda } from '../../../src/shared/bots/project-agenda'
+import {
+  agendaPhaseLabel,
+  agendaDecisionLabel
+} from '../../../src/shared/bots/project-agenda-labels'
 import type { BotGroupTranscript } from '../../../src/shared/bots/bot-group-transcript'
 import { CalendarDays, Check, Circle, Ellipsis, ListChecks } from 'lucide-react-native'
 import { useState } from 'react'
@@ -31,9 +36,14 @@ function MobileConversationAgenda({
   const t = useMobileTranslation()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const entry = agendas[0]
+  const [selected, setSelected] = useState<string>()
+  const entry = agendas.find((a) => a.id === selected) ?? currentRoomAgenda(agendas)
+
   const plan = entry?.agenda
   const send = async (approve: boolean) => {
+    if (approve && (!entry || !plan)) {
+      return
+    }
     setBusy(true)
     try {
       groupSend.interpret(
@@ -46,13 +56,13 @@ function MobileConversationAgenda({
             ? t(
                 'agenda.confirmPost',
                 'I confirm the assignments and acceptance criteria for {{title}}.',
-                { title: plan.title }
+                { title: plan?.title }
               )
             : t(
                 'agenda.requestPost',
                 'Draft an agenda from our discussion, with an owner and acceptance criterion for each item.'
               ),
-          agendaAction: approve ? { kind: 'approve', plan: entry.id } : { kind: 'draft' }
+          agendaAction: approve ? { kind: 'approve', plan: entry!.id } : { kind: 'draft' }
         })
       )
     } catch (e) {
@@ -77,20 +87,46 @@ function MobileConversationAgenda({
         title={plan?.title ?? title}
         message={
           plan
-            ? t('agenda.receipts', '{{done}} / {{total}} reported', {
-                done: plan.items.filter((i) => i.reported).length,
-                total: plan.items.length
-              })
+            ? [
+                agendaPhaseLabel(t, plan.phase),
+                plan.decisionReason && agendaDecisionLabel(t, plan.decisionReason),
+                t('agenda.receipts', '{{done}} / {{total}} reported', {
+                  done: plan.items.filter((i) => i.reported).length,
+                  total: plan.items.length
+                })
+              ]
+                .filter(Boolean)
+                .join(' · ')
             : t(
                 'agenda.empty',
                 'Discuss the goal in chat, then ask the lead to draft the assignments here.'
               )
         }
         actions={[
-          ...(plan?.items.map((item) => ({
+          ...agendas
+            .filter((a) => a.id !== entry?.id)
+            .map((a) => ({
+              id: a.id,
+              label: a.agenda.title,
+              hint: agendaPhaseLabel(t, a.agenda.phase),
+              icon: CalendarDays,
+              skipAutoClose: true,
+              onPress: () => setSelected(a.id)
+            })),
+          ...(plan?.items.map((item, i) => ({
             id: item.id,
-            label: item.task,
-            hint: [item.owner.name, item.accept, item.blocker].filter(Boolean).join(' · '),
+            label: `#${i + 1} · ${item.task}`,
+            hint: [
+              item.owner.name,
+              item.accept,
+              item.after?.length &&
+                t('agenda.depends', 'Requires {{items}}', {
+                  items: item.after.map((n) => `#${n}`).join(', ')
+                }),
+              item.blocker
+            ]
+              .filter(Boolean)
+              .join(' · '),
             icon: item.reported ? Check : Circle,
             disabled: !item.receipt || !onRead,
             onPress: () => {

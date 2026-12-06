@@ -38,7 +38,7 @@ export function ConversationFinishedWork({
       continue
     }
     const root = posts.get(rootId)
-    const title = root?.text ?? (!post.answeredBy ? post.text : turn.botName)
+    const title = root?.agenda?.title ?? root?.text ?? (!post.answeredBy ? post.text : turn.botName)
     projects.set(rootId, {
       title: botChatPreviewText(title.slice(0, 512)),
       source: rootId,

@@ -1,27 +1,37 @@
+import { agendaProgress } from '../../../../shared/bots/project-agenda'
+import { agendaPhaseLabel } from '../../../../shared/bots/project-agenda-labels'
 import { CalendarDays, ChevronRight, FolderTree, SquareTerminal } from 'lucide-react'
 import { useContext } from 'react'
 import { RoomNavigationContext } from './ConversationTabs'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ProjectAgenda, RoomAgenda } from '../../../../shared/bots/project-agenda'
+import type { RoomAgenda } from '../../../../shared/bots/project-agenda'
 
-export function RoomAgendaBanner({ plan }: { plan?: ProjectAgenda }) {
+export function RoomAgendaBanner({ entry }: { entry?: RoomAgenda }) {
   const nav = useContext(RoomNavigationContext)
   const t = useTranslate()
-  if (!plan || !nav || nav.panel?.kind === 'agenda') {
+  const plan = entry?.agenda
+  if (!entry || !plan || plan.phase === 'delivered' || !nav || nav.panel?.kind === 'agenda') {
     return null
   }
+  const { assigned, reported, total } = agendaProgress(plan)
   return (
     <button
       className="flex items-center gap-2 border-b bg-muted/40 px-5 py-2 text-left text-xs hover:bg-accent"
-      onClick={() => nav?.inspect({ kind: 'agenda' })}
+      onClick={() => nav?.inspect({ kind: 'agenda', plan: entry.id })}
     >
       <CalendarDays className="size-4 text-callout-note" />
-      <strong>{plan.title}</strong>
-      <span className="ml-auto text-muted-foreground">
+      <span className="min-w-0 truncate">
+        <strong>{plan.title}</strong>
+        {' · '}
+        {plan.phase === 'working' && assigned[0]
+          ? assigned[0].task
+          : agendaPhaseLabel(t, plan.phase)}
+      </span>
+      <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
         {t('agenda.receipts', '{{done}} / {{total}} reported', {
-          done: plan.items.filter((i) => i.reported).length,
-          total: plan.items.length
+          done: reported,
+          total
         })}
       </span>
       <ChevronRight className="size-3" />

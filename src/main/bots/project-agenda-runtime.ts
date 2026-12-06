@@ -1,50 +1,9 @@
 import type { Bot } from '../../shared/bot-types'
 import type { BotGroup, BotGroupMessage, BotGroupTurn } from '../../shared/bots/bot-group'
-import {
-  ProjectAgendaSchema,
-  type ProjectAgenda,
-  type RoomAgenda
-} from '../../shared/bots/project-agenda'
+import type { ProjectAgenda } from '../../shared/bots/project-agenda'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
 import { agendaReview, parseAgendaProposal } from './project-agenda-protocol'
-
-export function roomAgendas(
-  groups: BotGroupRuntime,
-  groupId: string,
-  threadId?: string,
-  activeOnly = false
-): RoomAgenda[] {
-  const db = groups.runtime.getOrchestrationDb().db
-  const scope = activeOnly
-    ? "AND json_extract(record,'$.agenda.phase') IN ('draft','working','review')"
-    : 'ORDER BY sequence DESC LIMIT 24'
-  return db
-    .prepare(`SELECT id, json_extract(record,'$.agenda') AS agenda, json_extract(record,'$.turns[0].operationId') AS op FROM bot_group_messages
-    WHERE group_id=? AND coalesce(json_extract(record,'$.threadId'),'')=? AND json_type(record,'$.agenda')='object' ${scope}`)
-    .all(groupId, threadId ?? '')
-    .map((row) => ({
-      id: String(row.id),
-      operationId: typeof row.op === 'string' ? row.op : undefined,
-      agenda: ProjectAgendaSchema.parse(JSON.parse(String(row.agenda)))
-    }))
-}
-
-export function pauseRoomAgendas(
-  groups: BotGroupRuntime,
-  groupId: string,
-  threadId: string | undefined,
-  affected: (who: ProjectAgenda['lead']) => boolean
-) {
-  for (const { id, agenda } of roomAgendas(groups, groupId, threadId, true)) {
-    if (affected(agenda.lead) || agenda.items.some((i) => !i.reported && affected(i.owner))) {
-      groups.store.update({
-        ...groups.store.message(id)!,
-        agenda: { ...agenda, phase: 'decision' }
-      })
-    }
-  }
-}
 
 type Dispatch = { post: Omit<BotGroupMessage, 'sequence'>; contexts: Map<string, string> }
 
@@ -76,6 +35,14 @@ async function dispatch(
         plan.title,
         plan.summary,
         assignment.task,
+        ...(assignment.after ?? []).map((number) => {
+          const parent = plan.items[number - 1]
+          return JSON.stringify({
+            prerequisite: number,
+            receipt: parent.receipt,
+            result: parent.evidence?.slice(0, Math.floor(6000 / (assignment.after?.length || 1)))
+          })
+        }),
         `Acceptance: ${assignment.accept}`,
         assignment.blocker && `Fix this observed failure: ${assignment.blocker}`
       ]
@@ -90,6 +57,8 @@ async function dispatch(
           acceptance: entry.accept,
           by: entry.owner.name,
           receipt: entry.receipt ?? entry.dispatch,
+          outcome: entry.evidence?.slice(0, Math.floor(12000 / plan.items.length)),
+          prerequisites: entry.after,
           failed: entry.failed,
           blocker: entry.blocker
         }))
@@ -120,10 +89,16 @@ async function assignItems(
   plan: ProjectAgenda,
   indices: number[]
 ) {
+  if (!indices.length) {
+    plan.phase = 'decision'
+    plan.decisionReason = 'dependency'
+    return []
+  }
   const pending: Dispatch[] = []
   for (const i of indices) {
     if (!available(room, bots, plan.items[i].owner, source.sequence)) {
       plan.phase = 'decision'
+      plan.decisionReason = 'member'
       return []
     }
     const work = await dispatch(groups, room, bots, source, plan, i)
@@ -138,6 +113,16 @@ async function assignItems(
   }
   plan.phase = 'working'
   return pending
+}
+
+function readyAssignments(plan: ProjectAgenda): number[] {
+  return plan.items.flatMap((item, i) =>
+    !item.reported &&
+    !item.dispatch &&
+    (item.after ?? []).every((n) => plan.items[n - 1]?.reported && !plan.items[n - 1].failed)
+      ? [i]
+      : []
+  )
 }
 
 function commitAgenda(
@@ -189,14 +174,7 @@ export async function approveAgenda(
   ) {
     throw new Error('The room membership or availability changed. Ask for an updated agenda.')
   }
-  const pending = await assignItems(
-    groups,
-    room,
-    bots,
-    source,
-    plan,
-    plan.items.map((_, i) => i)
-  )
+  const pending = await assignItems(groups, room, bots, source, plan, readyAssignments(plan))
   let receipt!: BotGroupMessage
   let posted!: BotGroupMessage[]
   groups.store.transaction(() => {
@@ -247,15 +225,26 @@ export async function finishAgendaTurn(
       return []
     }
     plan.reviewReply = reply.trim() ? `reply:${turn.operationId}` : undefined
-    const verdict = agendaReview(reply, plan)
+    const verdict = turn.error ? 'decision' : agendaReview(reply, plan)
     if (typeof verdict === 'string') {
       plan.phase = verdict === 'deliver' ? 'delivered' : 'decision'
+      if (verdict === 'decision') {
+        plan.decisionReason = plan.round ? 'limit' : 'review'
+      }
     } else {
+      plan.firstReview = plan.reviewReply ?? message.id
       plan.round++
       for (const [i, reason] of verdict) {
-        plan.items[i].blocker = reason
+        const item = plan.items[i]
+        item.blocker = reason
+        item.priorReceipt = item.receipt ?? item.dispatch
+        item.dispatch = undefined
+        item.evidence = undefined
+        item.reported = false
+        item.failed = false
+        item.receipt = undefined
       }
-      pending = await assignItems(groups, room, bots, source, plan, [...verdict.keys()])
+      pending = await assignItems(groups, room, bots, source, plan, readyAssignments(plan))
     }
   } else {
     const item = plan.items[step.item]
@@ -269,6 +258,7 @@ export async function finishAgendaTurn(
       return []
     }
     item.receipt = reply.trim() ? `reply:${turn.operationId}` : undefined
+    item.evidence = (turn.error || reply).trim().slice(0, 600) || undefined
     item.reported = true
     item.failed = !reply.trim() || !!turn.error
     if (plan.items.every((i) => i.reported)) {
@@ -280,6 +270,15 @@ export async function finishAgendaTurn(
         pending = [review]
       } else {
         plan.phase = 'decision'
+        plan.decisionReason = 'member'
+      }
+    } else {
+      const ready = readyAssignments(plan)
+      if (ready.length) {
+        pending = await assignItems(groups, room, bots, source, plan, ready)
+      } else if (!plan.items.some((entry) => entry.dispatch && !entry.reported)) {
+        plan.phase = 'decision'
+        plan.decisionReason = 'dependency'
       }
     }
   }

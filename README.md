@@ -6,8 +6,8 @@
 
 | 平台    | 安装包                                                                                                    |
 | ------- | --------------------------------------------------------------------------------------------------------- |
-| macOS   | [Mac 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.2-macos)       |
-| Windows | [Windows 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.2-windows) |
+| macOS   | [Mac 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.3-macos)       |
+| Windows | [Windows 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.3-windows) |
 
 安装后在「选择工作项目」中打开 Git 仓库或普通文件夹，进入项目后在「消息」里新建会话。选择群成员和主 Agent，再按需要调整每位成员的人格、模型与思考强度。外部 Agent 使用你在本机配置的凭据。
 

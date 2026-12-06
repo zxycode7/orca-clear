@@ -56,6 +56,26 @@ export function ConversationTabs({ runCount, agenda }: { runCount?: number; agen
           key={id}
           type="button"
           onClick={select}
+          onKeyDown={(event) => {
+            const siblings = Array.from(
+              event.currentTarget.parentElement?.querySelectorAll('button') ?? []
+            )
+            const index = siblings.indexOf(event.currentTarget)
+            const next =
+              event.key === 'Home'
+                ? siblings[0]
+                : event.key === 'End'
+                  ? siblings.at(-1)
+                  : event.key === 'ArrowRight'
+                    ? siblings[(index + 1) % siblings.length]
+                    : event.key === 'ArrowLeft'
+                      ? siblings[(index + siblings.length - 1) % siblings.length]
+                      : undefined
+            if (next) {
+              event.preventDefault()
+              next.focus()
+            }
+          }}
           aria-current={
             section === id || (id === 'messages' && (section === 'commit' || section === 'patch'))
               ? 'page'

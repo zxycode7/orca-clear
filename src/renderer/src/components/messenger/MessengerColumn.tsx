@@ -21,6 +21,13 @@ export function MessengerColumn({
   onResize: (width: number) => void
 }) {
   const sign = side === 'left' ? 1 : -1
+  const measureMaximum = (node: HTMLDivElement) => {
+    const region = side === 'left' ? node.closest('[data-messenger-shell]') : node.parentElement
+    return Math.max(
+      min,
+      Math.min(max, (region?.clientWidth ?? max) - (side === 'left' ? 380 : 300))
+    )
+  }
   const { containerRef, onResizeStart } = useSidebarResize<HTMLDivElement>({
     isOpen: true,
     width,
@@ -29,13 +36,7 @@ export function MessengerColumn({
     deltaSign: sign,
     setWidth: onResize,
     measureStartSize: (node) => node.clientWidth,
-    measureMaxSize: (node) => {
-      const region = side === 'left' ? node.closest('[data-messenger-shell]') : node.parentElement
-      return Math.max(
-        min,
-        Math.min(max, (region?.clientWidth ?? max) - (side === 'left' ? 380 : 300))
-      )
-    }
+    measureMaxSize: measureMaximum
   })
   return (
     <div ref={containerRef} className={className} data-messenger-column={side}>
@@ -51,17 +52,20 @@ export function MessengerColumn({
         className={`messenger-resize-seam ${side === 'left' ? 'right-0 translate-x-1/2' : 'left-0 -translate-x-1/2'}`}
         onMouseDown={onResizeStart}
         onKeyDown={(event) => {
-          if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-            event.preventDefault()
-            const step = event.key === 'ArrowRight' ? 16 : -16
-            onResize(
-              clampSidebarResizeWidth(
-                (containerRef.current?.clientWidth ?? width) + step * sign,
-                min,
-                max
-              )
-            )
+          const node = containerRef.current
+          if (!node || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+            return
           }
+          event.preventDefault()
+          const limit = measureMaximum(node)
+          const step = event.shiftKey ? 64 : 16
+          const next =
+            event.key === 'Home'
+              ? min
+              : event.key === 'End'
+                ? limit
+                : node.clientWidth + (event.key === 'ArrowRight' ? step : -step) * sign
+          onResize(clampSidebarResizeWidth(next, min, limit))
         }}
       />
     </div>

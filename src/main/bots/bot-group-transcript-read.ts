@@ -1,4 +1,4 @@
-import { roomAgendas } from './project-agenda-runtime'
+import { roomAgendas } from './room-agendas'
 import { activeProjectWorkerIds } from '../runtime/orchestration/db/bot-groups/project-task-worker-stops'
 import { botGroupPostedReply } from '../../shared/bots/bot-group-room-order'
 import type { BotGroupReplyRefresh } from '../../shared/bots/bot-group-command-schemas'

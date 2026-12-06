@@ -1,4 +1,4 @@
-import { pauseRoomAgendas } from './project-agenda-runtime'
+import { pauseRoomAgendas } from './room-agendas'
 import { reserveTaskWorkerStops } from '../runtime/orchestration/db/bot-groups/project-task-worker-stops'
 import { stopTaskWorkers } from './bot-task-worker-stop'
 import {

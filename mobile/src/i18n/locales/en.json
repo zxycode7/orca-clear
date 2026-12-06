@@ -7,7 +7,16 @@
     "receipts": "{{done}} / {{total}} reported",
     "confirm": "Confirm and assign",
     "empty": "Discuss the goal in chat, then ask the lead to draft the assignments here.",
-    "request": "Request a draft agenda"
+    "request": "Request a draft agenda",
+    "depends": "Requires {{items}}",
+    "memberUnavailable": "A participant is unavailable. Review the assignments.",
+    "reviewDecision": "The lead could not confirm delivery. Read the review before continuing.",
+    "limit": "The repair round is complete. Decide whether to accept the result or request more work.",
+    "dependencyFailure": "A prerequisite failed. Dependent work is paused.",
+    "draft": "Awaiting confirmation",
+    "working": "In progress",
+    "decision": "Needs your decision",
+    "delivered": "Delivered"
   },
   "settings": {
     "appearance": {

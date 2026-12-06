@@ -27,7 +27,7 @@ Orca Clear 以项目文件夹组织工作。用户在项目里与 Bot 单聊，�
 
 ## 试用与验收
 
-桌面预发布版提供 Apple 芯片、Intel Mac、Windows x64 和 Windows ARM64 安装包。下载页列有签名状态和每个文件的 SHA-256。[macOS 下载](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.2-macos) · [Windows 下载](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.2-windows)
+桌面预发布版提供 Apple 芯片、Intel Mac、Windows x64 和 Windows ARM64 安装包。下载页列有签名状态和每个文件的 SHA-256。[macOS 下载](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.3-macos) · [Windows 下载](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.3-windows)
 
 在开发机配置好项目依赖后，从仓库根目录运行 `pnpm dev`。在桌面先选择自己的 Git 仓库或普通文件夹，再在该项目的消息页新建单聊或群聊。已有的 Bot、终端、编辑器和插件继续从原工作台访问。
 

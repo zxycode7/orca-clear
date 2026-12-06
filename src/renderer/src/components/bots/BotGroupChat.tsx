@@ -1,3 +1,4 @@
+import { currentRoomAgenda } from '../../../../shared/bots/project-agenda'
 import { RoomAgendaBanner, RoomToolActions } from '@/components/messenger/ConversationActions'
 import { ConversationLibrary } from '@/components/messenger/ConversationLibrary'
 import { RoomNavigationContext } from '@/components/messenger/ConversationTabs'
@@ -295,7 +296,9 @@ export function BotGroupChat({
                 onChange={(next) => apply({ kind: 'group', group: next })}
               />
             )}
-            {!companion && !library && <RoomAgendaBanner plan={data?.agendas?.[0]?.agenda} />}
+            {!companion && !library && (
+              <RoomAgendaBanner entry={currentRoomAgenda(data?.agendas)} />
+            )}
             {group
               ? readers.map((turn) => (
                   <BotGroupSessionReader
