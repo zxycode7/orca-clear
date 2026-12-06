@@ -17,6 +17,7 @@ test('@golden opens a project before a conversation and keeps same-name projects
     process.platform === 'win32',
     'This journey makes repeated selections in a hidden Windows renderer.'
   )
+  await page.setViewportSize({ width: 1440, height: 900 })
   const fixtureHome = await electronApp.evaluate(() => process.env.ORCA_E2E_HOME_DIR)
   if (!fixtureHome) {
     throw new Error('The project journey requires its isolated home.')

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { z } from 'zod'
 
 export async function verifyProjectWorkbench(page: Page, workspaceId: string, fileText: string) {
+  await page.setViewportSize({ width: 1024, height: 768 })
   const panelPath = path.join(process.cwd(), 'examples/plugins/hello-components')
   const load = (approvalFingerprint?: string) =>
     page.evaluate(
@@ -58,8 +59,11 @@ export async function verifyProjectWorkbench(page: Page, workspaceId: string, fi
       `[Delivery file](./order-format.txt) · [Order preview](${url}) · [Format panel](#plugin:local.hello-components/todos)`
     )
     await composer.press('Enter')
-    const chats = page.getByRole('region', { name: 'Project chats' })
-    const reopen = () => chats.getByText('Folder export', { exact: true }).first().click()
+    const reopen = () =>
+      page
+        .locator('.messenger-workspace-heading')
+        .getByRole('button', { name: 'Close panel', exact: true })
+        .click()
     await composer.fill('Keep my workbench draft.')
     await room.getByRole('link', { name: 'Format panel' }).click()
     await expect(page.getByText('This plugin panel is unavailable.', { exact: true })).toBeVisible()
