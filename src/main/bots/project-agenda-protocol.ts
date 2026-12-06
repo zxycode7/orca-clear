@@ -7,6 +7,12 @@ export const proposalFormat =
 export const reviewFormat =
   'Review all receipts against the agreed acceptance criteria. Deliver the result to the person with evidence and list optional polish separately. End with a standalone **已交付** in Chinese or **Delivered** in English when every required outcome is acceptable. Only for a material missed requirement or a blocking defect, end with one line per affected item: "- [!] #1 | requirement | observed evidence and required fix" (category must be requirement / 需求未满足 or blocking-defect / 阻塞缺陷). Otherwise ask the person to decide. Only one automatic repair pass is available. Never delegate by mention or peer mail.'
 
+export function isAgendaHeading(line: string): boolean {
+  return line.startsWith('## Agenda · ') || line.startsWith('## 日程 · ')
+}
+
+const repairCategories = new Set(['requirement', 'blocking-defect', '需求未满足', '阻塞缺陷'])
+
 export function parseAgendaProposal(
   reply: string,
   room: BotGroup,
@@ -14,7 +20,7 @@ export function parseAgendaProposal(
   lead: BotGroupTurn
 ): ProjectAgenda | null {
   const lines = reply.trim().split(/\r?\n/u)
-  const heading = lines.findLastIndex((line) => /^## (?:Agenda|日程) · .+/u.test(line))
+  const heading = lines.findLastIndex(isAgendaHeading)
   if (heading === -1 || !lead.memberSessionId) {
     return null
   }
@@ -94,15 +100,18 @@ export function agendaReview(reply: string, plan: ProjectAgenda) {
   }
   const repairs = new Map<number, string>()
   for (const line of issues) {
-    const match =
-      /^- \[!\] #(\d+)\s*\|\s*(?:requirement|blocking-defect|需求未满足|阻塞缺陷)\s*\|\s*(.+)$/u.exec(
-        line
-      )
+    const match = /^- \[!\] #(\d+)\s*\|\s*([^|]+)\|\s*(.+)$/u.exec(line)
     const index = Number(match?.[1]) - 1
-    if (!match || !plan.items[index] || repairs.has(index) || match[2].length > 1200) {
+    if (
+      !match ||
+      !repairCategories.has(match[2].trim()) ||
+      !plan.items[index] ||
+      repairs.has(index) ||
+      match[3].length > 1200
+    ) {
       return 'decision'
     }
-    repairs.set(index, match[2])
+    repairs.set(index, match[3])
   }
   return repairs
 }

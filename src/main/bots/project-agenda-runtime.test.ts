@@ -107,7 +107,7 @@ it('collects twenty distinct assignments across restart, reviews once and bounds
     expect(review.turns.map((t) => t.botId)).toEqual(['Gemini'])
     expect(await finish(posted[19], 'replay')).toEqual([])
     const [repair] =
-      (await finish(review, '- [!] #7 | requirement | Field 7 is lost on import')) ?? []
+      (await finish(review, '- [!] #7 | 需求未满足 | Field 7 is lost on import')) ?? []
     expect(repair.agendaStep).toEqual({ plan: 'start', item: 6 })
     expect(repair.turns[0].botId).toBe('DeepSeek')
     const [finalReview] = (await finish(repair, 'Field now round-trips; @Gemini')) ?? []
@@ -129,7 +129,7 @@ it.each([true, false])(
       finishAgendaTurn(groups, room, post, post.turns[0], reply, bots)
     try {
       const rows = [
-        '## Agenda · Export',
+        '## 日程 · Export',
         '- [ ] @DeepSeek | Header | UTF-8',
         '- [ ] @Gemini | Rows | Newlines preserved',
         '- [ ] @DeepSeek | Combine | Imports correctly | after #1,#2'

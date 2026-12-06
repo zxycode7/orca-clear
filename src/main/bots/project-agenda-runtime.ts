@@ -3,7 +3,7 @@ import type { BotGroup, BotGroupMessage, BotGroupTurn } from '../../shared/bots/
 import type { ProjectAgenda } from '../../shared/bots/project-agenda'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
-import { agendaReview, parseAgendaProposal } from './project-agenda-protocol'
+import { agendaReview, isAgendaHeading, parseAgendaProposal } from './project-agenda-protocol'
 
 type Dispatch = { post: Omit<BotGroupMessage, 'sequence'>; contexts: Map<string, string> }
 
@@ -208,7 +208,7 @@ export async function finishAgendaTurn(
     if (proposal && available(room, bots, proposal.lead, message.sequence)) {
       return commitAgenda(groups, message, proposal, [], { id: message.id, op: turn.operationId })
     }
-    return message.agendaDraft || /^## (?:Agenda|日程) · /mu.test(reply) ? [] : null
+    return message.agendaDraft || reply.split(/\r?\n/u).some(isAgendaHeading) ? [] : null
   }
   const source = groups.store.message(step.plan)
   if (!source?.agenda || source.groupId !== room.id || source.threadId !== message.threadId) {
