@@ -112,6 +112,13 @@ async function handle({ id, method, params = {}, result }) {
   }
   notify('item/started', { item: user })
   notify('item/completed', { item: user })
+  const taskText = input.split(/\(message [^\n]+\):\n/u).at(-1)
+  const plan = taskText === 'Plan the concurrent review.'
+  const build = taskText === '@Builder Hold the concurrent review.'
+  const progress = taskText?.includes('Is the concurrent review running?')
+  if (build) {
+    await waitForFixture('release-review')
+  }
   const first = input.includes('Prepare the windowless fixture plan.')
   const delegated = input.includes('@Builder Execute the windowless fixture plan.')
   if (first) {
@@ -258,13 +265,21 @@ async function handle({ id, method, params = {}, result }) {
       JSON.stringify({ dispatchId, terminal, mode })
     )
   }
-  const text = terminalRequested
-    ? 'The format-check terminal has been created.'
-    : first
-      ? '@Builder Execute the windowless fixture plan.'
-      : delegated
-        ? `Windowless delivery finished. [Original request](#orca-message-${encodeURIComponent(originalId)})`
-        : 'Final handoff confirmed.'
+  const text = plan
+    ? '@Builder Hold the concurrent review.'
+    : build
+      ? 'Build released.'
+      : progress
+        ? input.includes('"botName":"Builder","state":"running"')
+          ? 'Builder is still running.'
+          : 'No active builder in context.'
+        : terminalRequested
+          ? 'The format-check terminal has been created.'
+          : first
+            ? '@Builder Execute the windowless fixture plan.'
+            : delegated
+              ? `Windowless delivery finished. [Original request](#orca-message-${encodeURIComponent(originalId)})`
+              : 'Final handoff confirmed.'
   const reply = { type: 'agentMessage', id: randomUUID(), phase: 'final_answer', text }
   notify('item/started', { item: { ...reply, text: '' } })
   notify('item/agentMessage/delta', { itemId: reply.id, delta: text })

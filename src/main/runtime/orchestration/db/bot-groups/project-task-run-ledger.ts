@@ -111,20 +111,32 @@ export function projectTaskHostHasWork(conn: OrchestrationDbConnection | null): 
     .get()
 }
 
+export function projectTaskWorkspaceBusy(
+  { db }: OrchestrationDbConnection,
+  groupId: string
+): boolean {
+  return !!db
+    .prepare(`SELECT 1 FROM project_task_runs WHERE group_id=? AND session_id NOT ${reader}
+    UNION ALL SELECT 1 FROM project_task_worker_stops WHERE group_id=? LIMIT 1`)
+    .get(groupId, groupId)
+}
+
 export function openProjectTaskRuns(
   conn: OrchestrationDbConnection,
   groupId: string
-): { sessionId: string; operationId: string; state: string }[] {
+): { sessionId: string; operationId: string; state: 'pending' | 'running' | 'unverified' }[] {
   return conn.db
     .prepare(
       'SELECT session_id, operation_id, state FROM project_task_runs WHERE group_id=? ORDER BY rowid'
     )
     .all(groupId)
-    .map((row) => ({
-      sessionId: String(row.session_id),
-      operationId: String(row.operation_id),
-      state: String(row.state)
-    }))
+    .map((row) => {
+      const { state } = row
+      if (state !== 'pending' && state !== 'running' && state !== 'unverified') {
+        throw new Error('Invalid project task run state.')
+      }
+      return { sessionId: String(row.session_id), operationId: String(row.operation_id), state }
+    })
 }
 
 export function projectTaskWriters(conn: OrchestrationDbConnection) {

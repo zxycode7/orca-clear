@@ -1,10 +1,28 @@
-import { useIntlLocale } from '@/i18n/use-translate'
+import { appRailAccount } from '@/components/app-rail/AppRailAccountMenu'
+import { useAppStore } from '@/store'
+import { UserRound } from 'lucide-react'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { BotGroupRoomRow } from '../../../../shared/bots/bot-group-room-order'
 import type { ComponentProps, ReactNode } from 'react'
 import type { BotGroup, BotGroupMessage, BotGroupTurn } from '../../../../shared/bots/bot-group'
 import { MessageRow } from '../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
 import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
+
+function OwnerAvatar() {
+  const t = useTranslate()
+  const you = t('messenger.you', 'You')
+  const initial = useAppStore((s) =>
+    s.orcaProfileAuthStatus?.state === 'connected'
+      ? appRailAccount(s.orcaProfileAuthStatus.cloud, you).initial
+      : null
+  )
+  return (
+    <span className="messenger-owner-avatar" role="img" aria-label={you}>
+      {initial ?? <UserRound className="size-5" />}
+    </span>
+  )
+}
 
 export function BotGroupPost({
   message,
@@ -37,13 +55,16 @@ export function BotGroupPost({
         </p>
       )}
       {owner ? (
-        <MessageRow
-          message={owner}
-          expandSignal={false}
-          structuredAttachments
-          runtimeContext={runtimeContext}
-          onScrollMessageToTop={onScrollMessageToTop}
-        />
+        <div className={group?.projectId ? 'messenger-owner-post' : undefined}>
+          <MessageRow
+            message={owner}
+            expandSignal={false}
+            structuredAttachments
+            runtimeContext={runtimeContext}
+            onScrollMessageToTop={onScrollMessageToTop}
+          />
+          {group?.projectId && <OwnerAvatar />}
+        </div>
       ) : (
         <BotGroupPeerRequestLine message={message} group={group} />
       )}

@@ -67,3 +67,34 @@ export function chatRoomDraftKey(roomId: string, hostId?: string): string {
     ? `bot-group:${encodeURIComponent(hostId)}:${roomId}`
     : `bot-group:${roomId}`
 }
+
+const foldKey = 'orca.messenger.foldReplies'
+const directoryKey = 'orca.messenger.directoryWidth'
+
+function savePreference(key: string, value: string): void {
+  write(key, value)
+  for (const listener of listeners) {
+    listener()
+  }
+}
+
+export function useFoldChatReplies(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => read(foldKey) !== 'false',
+    () => true
+  )
+}
+
+export const setFoldChatReplies = (fold: boolean): void => savePreference(foldKey, String(fold))
+
+export function useMessengerDirectoryWidth(): number {
+  return useSyncExternalStore(
+    subscribe,
+    () => Math.min(480, Math.max(224, Number(read(directoryKey)) || 288)),
+    () => 288
+  )
+}
+
+export const saveMessengerDirectoryWidth = (width: number): void =>
+  savePreference(directoryKey, String(width))

@@ -243,7 +243,7 @@ export function createOpenCombinedDiff(
                   }
                 : f
             ),
-            ...buildEditorActiveResult(s, placementId, id)
+            ...(options?.selection === 'none' ? {} : buildEditorActiveResult(s, placementId, id))
           }
         }
 
@@ -266,12 +266,22 @@ export function createOpenCombinedDiff(
         }
         return {
           openFiles: [...s.openFiles, newFile],
-          ...buildEditorActiveResult(s, placementId, id)
+          ...(options?.selection === 'none' ? {} : buildEditorActiveResult(s, placementId, id))
         }
       })
       intent.finish(() =>
-        openWorkspaceEditorItem(get(), id, placementId, label, 'diff', false, groupId)
+        openWorkspaceEditorItem(
+          get(),
+          id,
+          placementId,
+          label,
+          'diff',
+          false,
+          groupId,
+          options?.selection
+        )
       )
+      return id
     }
   }
 }

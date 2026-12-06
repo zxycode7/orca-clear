@@ -6,6 +6,10 @@ import {
 } from '../../shared/bots/bot-group'
 import type { Bot } from '../../shared/bot-types'
 import { mintAgentSessionOperationId } from '../runtime/orchestration/mailbox/structured-pointer/structured-pointer-operation-id'
+import { lookAroundSupported } from '../../shared/bots/bot-look-around'
+import { projectTaskWorkspaceBusy } from '../runtime/orchestration/db/bot-groups/project-task-run-ledger'
+import { activeProjectWorkerIds } from '../runtime/orchestration/db/bot-groups/project-task-worker-stops'
+import { readProjectRoomRuns } from './project-chat-room-runs'
 import { taskRunReservation } from './bot-task-turn'
 import { completedGroupReplies } from './bot-group-completed-replies'
 import type { BotGroupRuntime } from './bot-group-runtime'
@@ -20,7 +24,8 @@ export async function reserveGroupTurns(
   bots: readonly Bot[],
   botIds: readonly string[],
   /** A turn's own operation id, such as an automation run's derived message id. */
-  operationIdOf: (botId: string) => string | undefined = () => undefined
+  operationIdOf: (botId: string) => string | undefined = () => undefined,
+  whenBusy?: 'discuss'
 ): Promise<{
   turns: BotGroupTurn[]
   contexts: Map<string, string>
@@ -34,6 +39,26 @@ export async function reserveGroupTurns(
   // Remote answers are merged after that read, so one that arrived during it is in this context.
   const history = group.projectId ? [] : collectRemoteAnswers(groups, page)
   const contexts = new Map<string, string>()
+  const db =
+    whenBusy && group.projectId && group.conversationKind === 'task'
+      ? groups.runtime.getOrchestrationDb()
+      : undefined
+  const workers = db ? activeProjectWorkerIds(db, group.id, threadId).length : 0
+  const discussion =
+    db && (workers || projectTaskWorkspaceBusy(db, group.id))
+      ? {
+          runs: readProjectRoomRuns(groups, group, threadId)
+            .slice(-16)
+            .map(({ botName, state, assignment }) => ({ botName, state, assignment })),
+          workers,
+          history: (
+            await groups.runtime.readProjectChatHistory({ groupId: group.id, threadId })
+          ).entries
+            .slice(0, 6)
+            .toReversed()
+            .map(({ id, authorName, text }) => ({ id, authorName, text }))
+        }
+      : undefined
   const turns = botIds.flatMap((botId) => {
     const bot = bots.find((bot) => bot.id === botId)
     const member = group.members.find((member) => member.botId === botId)
@@ -42,7 +67,13 @@ export async function reserveGroupTurns(
     }
     const operationId = operationIdOf(botId) ?? mintAgentSessionOperationId(Date.now())
     const taskRun = group.projectId
-      ? taskRunReservation(group, member, bots, operationId)
+      ? taskRunReservation(
+          group,
+          member,
+          bots,
+          operationId,
+          lookAroundSupported(member.profile?.agent ?? bot.agent) ? discussion : undefined
+        )
       : undefined
     contexts.set(operationId, taskRun?.context ?? botGroupContext(history, completed, member))
     const { name: botName, avatar, avatarColor, avatarOutfit, agent } = bot
@@ -57,6 +88,7 @@ export async function reserveGroupTurns(
         agent: taskRun?.agent ?? agent,
         sessionId: taskRun?.sessionId ?? member.sessionId,
         ...(taskRun && {
+          ...(taskRun.discussion && { discussion: true as const }),
           memberSessionId: taskRun.memberSessionId,
           profileVersion: taskRun.profileVersion
         })

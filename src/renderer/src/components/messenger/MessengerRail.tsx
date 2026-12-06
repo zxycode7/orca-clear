@@ -1,9 +1,9 @@
+import { navigateFromRail } from '@/components/app-rail/app-rail-navigation'
 import { ContactRound, MessagesSquare, PanelsTopLeft, Settings } from 'lucide-react'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import type { useProjectChatDirectory } from '@/lib/project-chat-directory'
+import { WorkbenchMenu } from './WorkbenchMenu'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export type MessengerSection = 'messages' | 'contacts'
 
@@ -15,8 +15,8 @@ export function MessengerRail({
   onWorkbench
 }: {
   project: ReturnType<typeof useProjectChatDirectory>['projects'][number]
-  section: MessengerSection
-  onChange: (section: MessengerSection) => void
+  section: MessengerSection | 'workbench' | 'settings' | 'tools'
+  onChange: (section: MessengerSection | 'settings') => void
   onProjects: () => void
   onWorkbench: () => void
 }): React.JSX.Element {
@@ -24,14 +24,15 @@ export function MessengerRail({
   const settings = t('messenger.settings', 'Settings')
   return (
     <nav
+      data-messenger-rail=""
       aria-label={t('appRail.navigationLabel', 'App navigation')}
-      className="messenger-rail flex w-[72px] shrink-0 flex-col items-center px-1.5 py-3"
+      className="messenger-rail scrollbar-sleek flex w-[72px] overflow-y-auto overflow-x-hidden shrink-0 flex-col items-center px-1.5 py-3"
     >
       <button
         type="button"
         className="messenger-project-home"
         aria-label={t('messenger.projects', 'Projects')}
-        onClick={onProjects}
+        onClick={() => navigateFromRail(onProjects)}
       >
         <span className="messenger-workspace-mark">
           <RepoIconGlyph
@@ -48,7 +49,7 @@ export function MessengerRail({
         type="button"
         className="messenger-rail-item"
         aria-current={section === 'messages' ? 'page' : undefined}
-        onClick={() => onChange('messages')}
+        onClick={() => navigateFromRail(() => onChange('messages'))}
       >
         <MessagesSquare />
         <span>{t('messenger.messages', 'Messages')}</span>
@@ -57,28 +58,30 @@ export function MessengerRail({
         type="button"
         className="messenger-rail-item"
         aria-current={section === 'contacts' ? 'page' : undefined}
-        onClick={() => onChange('contacts')}
+        onClick={() => navigateFromRail(() => onChange('contacts'))}
       >
         <ContactRound />
         <span>{t('messenger.contacts', 'Contacts')}</span>
       </button>
-      <button type="button" className="messenger-rail-item mt-auto" onClick={onWorkbench}>
+      <button
+        type="button"
+        className="messenger-rail-item"
+        aria-current={section === 'workbench' ? 'page' : undefined}
+        onClick={() => navigateFromRail(onWorkbench)}
+      >
         <PanelsTopLeft />
         <span>{t('messenger.workbench', 'Workbench')}</span>
       </button>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            className="mt-2 rounded-lg p-2"
-            aria-label={settings}
-            onClick={() => useAppStore.getState().openSettingsPage()}
-          >
-            <Settings className="size-5" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="right">{settings}</TooltipContent>
-      </Tooltip>
+      <WorkbenchMenu />
+      <button
+        type="button"
+        className="messenger-rail-item mt-auto"
+        aria-current={section === 'settings' ? 'page' : undefined}
+        onClick={() => navigateFromRail(() => onChange('settings'))}
+      >
+        <Settings />
+        <span>{settings}</span>
+      </button>
     </nav>
   )
 }

@@ -1,5 +1,6 @@
 import { chatRoomDraftKey } from '@/lib/project-chat-selection'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { ConversationInspectorContext } from '@/components/messenger/conversation-inspector-context'
 import { MessageSquareQuote } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { toast } from 'sonner'
@@ -28,6 +29,7 @@ export function ProjectChatReviewReply({
   workspaceId: string
   comments: readonly DiffComment[]
 }) {
+  const inspect = useContext(ConversationInspectorContext)
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
   const notes = comments.filter((note) => note.diffIdentity === `commit:${commit}`)
@@ -60,6 +62,7 @@ export function ProjectChatReviewReply({
     if (!readNativeChatDraftCache(scope).includes(body)) {
       appendNativeChatDraftCache(scope, body)
     }
+    inspect?.(null)
   }
   const quote = () => {
     setBusy(true)

@@ -87,7 +87,13 @@ function useTitlebarControlFocusHandoff(controlsRef: React.RefObject<TitlebarCon
 }
 
 /** Reuse left chrome across full-width and sidebar-width headers so controls/popovers stay consistent. */
-export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
+export function TitlebarLeftControls({
+  layout,
+  messengerRail
+}: {
+  layout: AppChromeLayout
+  messengerRail?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const toggleSidebar = useAppStore((s) => s.toggleSidebar)
   const updateSettings = useAppStore((s) => s.updateSettings)
@@ -145,11 +151,13 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     >
       <div className="flex h-full items-center">
         {hasMacTrafficLights && !isFullScreen ? (
-          <div className="titlebar-traffic-light-pad" />
+          messengerRail ? null : (
+            <div className="titlebar-traffic-light-pad" />
+          )
         ) : hasCustomTitleBar ? (
           /* Replace native Windows/Linux chrome with logo and application-menu access. */
           <>
-            <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            {!messengerRail && <img src={logo} alt="" aria-hidden className="titlebar-logo" />}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -170,7 +178,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         ) : (
           <div className="pl-2" />
         )}
-        {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
+        {!messengerRail && showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
               <div className="titlebar-app-name" aria-label={t('auto.App.5096cbbc86', 'Orca')}>
@@ -190,7 +198,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             ) : null}
           </ContextMenu>
         )}
-        {!isWebClientLocation() && (
+        {!messengerRail && !isWebClientLocation() && (
           <Tooltip>
             <TooltipTrigger asChild>
               <button

@@ -41,6 +41,7 @@ const BotGroupTurnSchema = lazyZodSchema(() =>
     agent: BotAgentReadSchema,
     sessionId: z.string(),
     memberSessionId: z.string().optional(),
+    discussion: z.literal(true).optional(),
     workspace: z.object({ workspaceId: z.string().min(1), path: z.string().min(1) }).optional(),
     profileVersion: z.number().int().positive().optional(),
     mailbox: z.literal(true).optional(),

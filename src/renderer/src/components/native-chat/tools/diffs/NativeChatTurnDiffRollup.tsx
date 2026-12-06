@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { ConversationInspectorContext } from '@/components/messenger/conversation-inspector-context'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -23,7 +25,7 @@ import {
 } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
 
-function TurnDiffFilePatches({ file }: { file: NativeChatTurnDiffFile }): React.JSX.Element {
+export function TurnDiffFilePatches({ file }: { file: NativeChatTurnDiffFile }): React.JSX.Element {
   return (
     <div className="pl-2">
       {file.edits.map((edit) => {
@@ -43,6 +45,7 @@ function TurnDiffFilePatches({ file }: { file: NativeChatTurnDiffFile }): React.
 
 function TurnDiffFileRow({ file }: { file: NativeChatTurnDiffFile }): React.JSX.Element {
   const t = useTranslate()
+  const inspect = useContext(ConversationInspectorContext)
   const name = nativeChatEditFileBaseName(file.path)
   const disclosureKey = `turn-diff:${file.edits[0]?.target.messageId}:${file.path}`
   const { open, setOpen } = useNativeChatDisclosure(disclosureKey, false)
@@ -80,7 +83,7 @@ function TurnDiffFileRow({ file }: { file: NativeChatTurnDiffFile }): React.JSX.
           aria-label={t('components.native-chat.turnDiff.showDiff', 'Show diff: {{path}}', {
             path: file.path
           })}
-          onClick={() => setOpen(!open)}
+          onClick={() => (inspect ? inspect({ kind: 'patch', file }) : setOpen(!open))}
         >
           <ChevronRight aria-hidden className={open ? 'size-3.5 rotate-90' : 'size-3.5'} />
         </Button>

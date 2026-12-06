@@ -4,6 +4,8 @@ import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual
 
 /** Agent rows here are a bot's answers where no bot owns the workspace: a group room's member
  *  turns, whose workspace is the room's home. */
+export const NativeChatAnswerFoldLines = createContext<number | undefined>(undefined)
+
 export const NativeChatBotAnswerContext = createContext(false)
 
 /** Whether agent rows here are a bot's answers: a bot owns the workspace, or a group room says so. */

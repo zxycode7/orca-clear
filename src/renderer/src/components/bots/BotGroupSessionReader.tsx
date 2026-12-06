@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useStructuredAgentSession } from '../native-chat/session/structured/use-structured-agent-session'
 import {
@@ -11,6 +11,27 @@ import { useBotGroupSessionHistoryPaging } from './use-bot-group-session-history
 
 export type BotGroupSession = ReturnType<typeof useStructuredAgentSession> & {
   groupTurnItems: ReturnType<typeof indexBotGroupJournal>
+}
+
+export function useBotGroupSessions() {
+  const [sessions, setSessions] = useState<ReadonlyMap<string, BotGroupSession>>(() => new Map())
+  const report = useCallback(
+    (sessionId: string, session: BotGroupSession | null) =>
+      setSessions((current) => {
+        if (session ? current.get(sessionId) === session : !current.has(sessionId)) {
+          return current
+        }
+        const next = new Map(current)
+        if (session) {
+          next.set(sessionId, session)
+        } else {
+          next.delete(sessionId)
+        }
+        return next
+      }),
+    []
+  )
+  return { sessions, report }
 }
 
 export const BotGroupSessionReader = memo(function BotGroupSessionReader({

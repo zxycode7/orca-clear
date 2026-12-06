@@ -31,6 +31,7 @@ import { ProjectConversationList } from './ProjectConversationList'
 import { ConversationPane } from './ConversationPane'
 import { MessengerRail, type MessengerSection } from './MessengerRail'
 
+const MessengerSettings = lazyWithRetry(() => import('./MessengerSettings'))
 const Members = lazyWithRetry(() =>
   import('@/components/bots/ProjectChatMembersDialog').then((m) => ({
     default: m.ProjectChatMembersDialog
@@ -40,7 +41,9 @@ const NewContact = lazyWithRetry(() =>
   import('@/components/bots/NewBotDialog').then((m) => ({ default: m.NewBotDialog }))
 )
 
-export default function MessagesDesktop(): React.JSX.Element {
+export default function MessagesDesktop(): React.JSX.Element | null {
+  const activeView = useAppStore((s) => s.activeView)
+  const inMessages = activeView === 'messages'
   const intent = useProjectChatIntent()
   const hydrated = useAppStore((state) => state.persistedUIReady)
   useEffect(() => {
@@ -63,7 +66,7 @@ export default function MessagesDesktop(): React.JSX.Element {
     rooms.find(
       (g) => g.id === tab.entityId || g.threads?.some((thread) => thread.id === tab.entityId)
     )
-  const [section, setSection] = useState<MessengerSection>('messages')
+  const [section, setSection] = useState<MessengerSection | 'settings'>('messages')
   const [invite, setInvite] = useState<{ id: string; agent?: BotAgent; draft?: string } | null>(
     null
   )
@@ -75,10 +78,14 @@ export default function MessagesDesktop(): React.JSX.Element {
   const openingDirect = useRef(false)
   const directMutation = useRef<{ key: string; id: string } | null>(null)
   const restored = useRef<string | null>(null)
+  const lastSeen = useRef<{ project: string; room: string; entity: string } | null>(null)
   const contact = contacts.find((bot) => bot.id === contactId)
-  const chooseSection = (next: MessengerSection) => {
+  const chooseSection = (next: MessengerSection | 'settings') => {
+    useAppStore.getState().setActiveView('messages')
+    setChoosingProject(false)
+    cancelBotGroupOpen()
     setSection(next)
-    setDetail(false)
+    setDetail(next === 'messages' && !inMessages && !!lastSeen.current)
   }
   const chooseProject = (key: string) => {
     const selection = projects.find((p) => p.key === key)
@@ -99,6 +106,8 @@ export default function MessagesDesktop(): React.JSX.Element {
         .catch((e: unknown) => toast.error(botErrorText(e)))
     }
     cancelBotGroupOpen()
+    useAppStore.getState().setActiveView('messages')
+    setSection('messages')
     selectChatProject(key)
     setChoosingProject(false)
     restored.current = null
@@ -142,10 +151,15 @@ export default function MessagesDesktop(): React.JSX.Element {
     }
   }, [project, supported, intent, choosingProject, rooms, open])
   useEffect(() => {
+    if (!inMessages) {
+      restored.current = null
+      return
+    }
     if (choosingProject || !project || section !== 'messages') {
       return
     }
-    if (room) {
+    if (room && tab) {
+      lastSeen.current = { project: project.key, room: room.id, entity: tab.entityId }
       restored.current = project.key
       return
     }
@@ -159,8 +173,15 @@ export default function MessagesDesktop(): React.JSX.Element {
       return
     }
     restored.current = project.key
-    void openBotGroup(resume).catch((e: unknown) => toast.error(botErrorText(e)))
-  }, [project, room, rooms, section, choosingProject])
+    const last = lastSeen.current
+    const entity =
+      last?.project === project.key &&
+      last.room === resume.id &&
+      resume.threads?.some((thread) => thread.id === last.entity)
+        ? last.entity
+        : resume.id
+    void openBotGroup(resume, entity).catch((e: unknown) => toast.error(botErrorText(e)))
+  }, [project, room, rooms, section, choosingProject, inMessages, tab])
   const messageContact = async (bot: Bot) => {
     if (!project || !supported || openingDirect.current) {
       return
@@ -203,27 +224,73 @@ export default function MessagesDesktop(): React.JSX.Element {
         setSending(false)
       })
   }
+  const windowBar = (
+    <MessengerWindowBar
+      project={choosingProject || intent?.kind === 'adopt' ? undefined : project}
+      onSettings={() => chooseSection('settings')}
+      projects={projects}
+      hosts={hosts}
+      adding={addProject.busy}
+      onChoose={chooseProject}
+      onAdd={() =>
+        void addProject.open().then((yes) => {
+          const key = selectedChatProjectKey()
+          if (yes && key) {
+            chooseProject(key)
+          }
+        })
+      }
+    />
+  )
+  const rail = project && (
+    <MessengerRail
+      project={project}
+      section={
+        inMessages
+          ? section
+          : activeView === 'settings'
+            ? 'settings'
+            : activeView === 'terminal'
+              ? 'workbench'
+              : 'tools'
+      }
+      onChange={chooseSection}
+      onProjects={() => {
+        cancelBotGroupOpen()
+        useAppStore.getState().setActiveView('messages')
+        setSection('messages')
+        setChoosingProject(true)
+      }}
+      onWorkbench={() =>
+        void openChatProjectWorkbench(
+          project,
+          room ?? rooms.find((g) => g.id === lastProjectRoom(project.key))
+        ).catch((e: unknown) => toast.error(botErrorText(e)))
+      }
+    />
+  )
+  if (!inMessages) {
+    return project ? (
+      <>
+        <div className="col-span-2 row-start-1">{windowBar}</div>
+        <div className="col-start-1 row-start-2 flex min-h-0">{rail}</div>
+      </>
+    ) : null
+  }
   return (
     <div
-      className="@container/messenger flex min-h-0 flex-1 flex-col bg-background"
+      className="@container/messenger col-span-2 row-span-2 flex min-h-0 min-w-0 flex-col bg-background"
       data-messenger=""
     >
-      <MessengerWindowBar
-        project={choosingProject || intent?.kind === 'adopt' ? undefined : project}
-        projects={projects}
-        hosts={hosts}
-        adding={addProject.busy}
-        onChoose={chooseProject}
-        onAdd={() =>
-          void addProject.open().then((yes) => {
-            const key = selectedChatProjectKey()
-            if (yes && key) {
-              chooseProject(key)
-            }
-          })
-        }
-      />
-      {!project || choosingProject || intent?.kind === 'adopt' ? (
+      {windowBar}
+      {section === 'settings' && !choosingProject && !intent ? (
+        <div className="flex min-h-0 flex-1">
+          {rail}
+          <Suspense fallback={null}>
+            <MessengerSettings onBack={() => chooseSection('messages')} />
+          </Suspense>
+        </div>
+      ) : !project || choosingProject || intent?.kind === 'adopt' ? (
         <ProjectEntry
           projects={
             intent?.kind === 'adopt'
@@ -252,25 +319,10 @@ export default function MessagesDesktop(): React.JSX.Element {
         />
       ) : (
         <div className="flex min-h-0 flex-1">
-          <div className={cn('flex', detail && '@max-[660px]/messenger:hidden')}>
-            <MessengerRail
-              project={project}
-              section={section}
-              onChange={chooseSection}
-              onProjects={() => {
-                cancelBotGroupOpen()
-                setChoosingProject(true)
-              }}
-              onWorkbench={() =>
-                void openChatProjectWorkbench(project, room ?? undefined).catch((e: unknown) =>
-                  toast.error(botErrorText(e))
-                )
-              }
-            />
-          </div>
+          <div className={cn('flex', detail && '@max-[660px]/messenger:hidden')}>{rail}</div>
           <ProjectConversationList
             project={project}
-            section={section}
+            section={section === 'contacts' ? 'contacts' : 'messages'}
             rooms={rooms}
             unassigned={groups.filter((g) => !g.projectId && g.hostId === project.hostId)}
             contacts={contacts}
@@ -290,7 +342,7 @@ export default function MessagesDesktop(): React.JSX.Element {
             }}
           />
           <ConversationPane
-            section={section}
+            section={section === 'contacts' ? 'contacts' : 'messages'}
             detail={detail}
             room={room}
             tab={tab}

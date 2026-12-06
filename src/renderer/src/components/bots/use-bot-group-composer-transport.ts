@@ -27,6 +27,7 @@ async function sendBotGroupPost({
   threadId,
   text,
   images,
+  whenBusy,
   setSending,
   onSent,
   onError
@@ -35,19 +36,21 @@ async function sendBotGroupPost({
   threadId: string | undefined
   text: string
   images: readonly string[]
+  whenBusy?: 'discuss'
   setSending: (sending: boolean) => void
   onSent: (message: BotGroupMessage) => void
   onError: (error: string | null) => void
 }): Promise<boolean> {
   setSending(true)
   const request = group.projectId
-    ? reserveProjectChatSend(group.hostId, threadId ?? group.id, text, images)
+    ? reserveProjectChatSend(group.hostId, threadId ?? group.id, text, images, whenBusy)
     : undefined
   try {
     const { message } = await callBotRpc<{ message: BotGroupMessage }>(group, 'bots.groups.send', {
       groupId: group.id,
       threadId,
       revision: group.revision,
+      ...(whenBusy && { whenBusy }),
       messageId: request?.id ?? createBrowserUuid(),
       text,
       ...(images.length > 0 ? { images } : {})
@@ -69,6 +72,7 @@ export function useBotGroupComposerTransport({
   threadId,
   group,
   chosen,
+  whenBusy,
   onSent,
   onError
 }: {
@@ -76,6 +80,7 @@ export function useBotGroupComposerTransport({
   threadId: string | undefined
   group: BotGroup | undefined
   chosen: BotGroupSession | undefined
+  whenBusy?: 'discuss'
   onSent: (message: BotGroupMessage) => void
   onError: (error: string | null) => void
 }): NativeChatStructuredComposerTransport {
@@ -127,6 +132,7 @@ export function useBotGroupComposerTransport({
         group,
         threadId,
         text,
+        whenBusy,
         images: attachments.map(({ path }) => path),
         setSending,
         onSent,

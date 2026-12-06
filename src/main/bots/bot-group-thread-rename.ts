@@ -1,5 +1,12 @@
+import { botGroupMessageSummary } from './bot-group-attachments'
+import { BOT_GROUP_THREAD_TITLE_MAX_LENGTH } from '../../shared/bots/bot-group-schema'
 import type { z } from 'zod'
-import { botGroupRoom, type BotGroup, type BotGroupRenameThread } from '../../shared/bots/bot-group'
+import {
+  botGroupRoom,
+  type BotGroupMessage,
+  type BotGroup,
+  type BotGroupRenameThread
+} from '../../shared/bots/bot-group'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
 import type { BotGroupRuntime } from './bot-group-runtime'
 
@@ -23,4 +30,25 @@ export function renameBotGroupThread(
     groups.changed(input.groupId)
     return group
   })
+}
+
+/** A thread is named by its first post, cut to one line, unless its owner named it first. */
+export function nameBotGroupThreadFromPost(
+  groups: BotGroupRuntime,
+  threadId: string,
+  message: BotGroupMessage
+): void {
+  const group = groups.store.get(message.groupId)
+  if (group.threads?.find((thread) => thread.id === threadId)?.title) {
+    return
+  }
+  const title = botGroupMessageSummary(message).slice(0, BOT_GROUP_THREAD_TITLE_MAX_LENGTH)
+  const titled = {
+    ...group,
+    threads: group.threads?.map((thread) =>
+      thread.id === threadId ? { ...thread, title } : thread
+    )
+  }
+  groups.store.put(titled)
+  groups.named(titled)
 }

@@ -46,14 +46,22 @@ export function cancelBotGroupOpen(): void {
 }
 
 /** Opens the group's home and focuses its room tab there, adding the tab the first time. */
-export async function openBotGroup(group: BotGroup): Promise<void> {
+export async function openBotGroup(group: BotGroup, roomId = group.id): Promise<void> {
   cancelPendingBotThreadOpen()
   cancelPendingChatOpen()
   pendingGroupOpen?.abort()
   const controller = new AbortController()
   pendingGroupOpen = controller
   try {
-    if (await openBotGroupRoom(group, group.id, group.name, undefined, controller.signal)) {
+    if (
+      await openBotGroupRoom(
+        group,
+        roomId,
+        botGroupRoomLabel(group, roomId === group.id ? undefined : roomId),
+        undefined,
+        controller.signal
+      )
+    ) {
       rememberProjectRoom(group)
     }
   } finally {

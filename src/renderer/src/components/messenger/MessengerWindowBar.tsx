@@ -1,5 +1,6 @@
 import { Check, ChevronRight, Copy, Folder, FolderPlus, Monitor, Settings } from 'lucide-react'
 import { useState } from 'react'
+import { navigateFromRail } from '@/components/app-rail/app-rail-navigation'
 import logo from '../../../../../resources/logo.svg'
 import { toast } from 'sonner'
 import { CLEAR_DESKTOP_NAME } from '../../../../shared/app-lifecycle/identity/clear-desktop-distribution'
@@ -14,7 +15,6 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
 import type { useProjectChatDirectory } from '@/lib/project-chat-directory'
 
 type Project = ReturnType<typeof useProjectChatDirectory>['projects'][number]
@@ -25,6 +25,7 @@ export function MessengerWindowBar({
   hosts,
   adding,
   onChoose,
+  onSettings,
   onAdd
 }: {
   project?: Project
@@ -32,6 +33,7 @@ export function MessengerWindowBar({
   hosts: ReadonlyMap<string, string>
   adding: boolean
   onChoose: (key: string) => void
+  onSettings: () => void
   onAdd: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -58,7 +60,10 @@ export function MessengerWindowBar({
       {project && (
         <>
           <ChevronRight aria-hidden className="messenger-breadcrumb-divider size-3.5 shrink-0" />
-          <Select value={project.key} onValueChange={onChoose}>
+          <Select
+            value={project.key}
+            onValueChange={(key) => navigateFromRail(() => onChoose(key))}
+          >
             <SelectTrigger
               surface="identity"
               size="sm"
@@ -88,7 +93,7 @@ export function MessengerWindowBar({
                 className="@max-[660px]/messenger:hidden"
                 aria-label={t('messenger.openFolder', 'Open a project folder')}
                 disabled={adding}
-                onClick={onAdd}
+                onClick={() => navigateFromRail(onAdd)}
               >
                 <FolderPlus />
               </Button>
@@ -148,7 +153,7 @@ export function MessengerWindowBar({
           size="icon-sm"
           className="ml-auto"
           aria-label={t('messenger.settings', 'Settings')}
-          onClick={() => useAppStore.getState().openSettingsPage()}
+          onClick={onSettings}
         >
           <Settings />
         </Button>

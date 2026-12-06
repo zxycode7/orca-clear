@@ -9,10 +9,11 @@ export function reserveProjectChatSend(
   hostId: string,
   roomId: string,
   text: string,
-  images: readonly string[]
+  images: readonly string[],
+  whenBusy?: 'discuss'
 ): { id: string; acknowledge: () => void } {
   const key = `orca.projectChats.pending:${JSON.stringify([hostId, roomId])}`
-  const body = JSON.stringify([text, images])
+  const body = JSON.stringify([text, images, ...(whenBusy ? [whenBusy] : [])])
   let request = pending.get(key)
   if (!request) {
     try {

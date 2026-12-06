@@ -346,7 +346,8 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
                     <TooltipContent>{t('messenger.mention', 'Mention a member')}</TooltipContent>
                   </Tooltip>
                 )
-              }
+              },
+              ...(roomReplies ? [{ id: 'room-replies', priority: 5, content: roomReplies }] : [])
             ]
           : left
       }

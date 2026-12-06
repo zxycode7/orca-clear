@@ -50,6 +50,7 @@ const noItems: never[] = []
 export const BotGroupTurn = memo(function BotGroupTurn({
   hostId,
   conversation = false,
+  queuedForWorkspace = false,
   turn,
   session,
   onStop,
@@ -64,6 +65,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
   /** The group's host, which runs its members. */
   hostId: ExecutionHostId
   conversation?: boolean
+  queuedForWorkspace?: boolean
   turn: Turn
   files: ReturnType<typeof useBotGroupFileContexts> extends Map<string, infer Context>
     ? Context | null
@@ -249,7 +251,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
     },
     actionablePromptIds: session?.hostWork?.actionablePromptIds
   }
-  const waiting = !lifecycle && !rejection
+  const waiting = !lifecycle && !rejection && turn.replyAt === undefined
   const membershipEnded = turn.revoked && lifecycle?.state !== 'completed'
   const unverified = turn.failure?.code === 'groupRunUnverified'
   const pendingLabel = membershipEnded
@@ -257,13 +259,15 @@ export const BotGroupTurn = memo(function BotGroupTurn({
     : unverified
       ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
       : waiting
-        ? queued
-          ? t('components.native-chat.queuedMessages.queued', 'Queued')
-          : submission?.dispatchState === 'unknown'
-            ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
-            : submission?.handoverRecorded && !submission.handedOverAt
-              ? t('components.native-chat.queuedMessages.queued', 'Queued')
-              : t('bots.groups.starting', 'Starting…')
+        ? queuedForWorkspace
+          ? t('messenger.waitingWorkspace', 'Queued for workspace')
+          : queued
+            ? t('components.native-chat.queuedMessages.queued', 'Queued')
+            : submission?.dispatchState === 'unknown'
+              ? t('bots.groups.deliveryUnconfirmed', 'Delivery unconfirmed')
+              : submission?.handoverRecorded && !submission.handedOverAt
+                ? t('components.native-chat.queuedMessages.queued', 'Queued')
+                : t('bots.groups.starting', 'Starting…')
         : rejection
           ? t('bots.groups.notStarted', 'Not started')
           : undefined
@@ -292,7 +296,9 @@ export const BotGroupTurn = memo(function BotGroupTurn({
               expanded={expanded}
               status={
                 working
-                  ? t('messenger.typing', 'Typing…')
+                  ? turn.discussion
+                    ? t('messenger.typing', 'Typing…')
+                    : t('messenger.running', 'Running')
                   : turn.reply || turn.answer
                     ? undefined
                     : pendingLabel
@@ -354,7 +360,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
           <div
             className={
               conversation && rows.some((row) => row.kind === 'message' && row.drawsMessage)
-                ? 'ml-11 w-fit max-w-[calc(100%-2.75rem)] rounded-2xl rounded-tl-sm bg-muted/70 px-4 py-2 text-chat-foreground'
+                ? 'ml-11 w-fit max-w-[min(calc(100%-2.75rem),var(--chat-content-max-width))] rounded-xl rounded-tl-sm bg-muted/70 px-3.5 py-2 text-chat-foreground'
                 : undefined
             }
           >

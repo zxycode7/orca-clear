@@ -7,6 +7,12 @@ export type BotGroupActiveSession = Pick<
   'botId' | 'agent' | 'operationId' | 'sessionId'
 > & { memberSessionId: string }
 
+export type ProjectChatRun = BotGroupActiveSession & {
+  botName: string
+  state: 'pending' | 'running' | 'unverified'
+  assignment: string
+}
+
 export type ProjectChatPostedMessage = { revision: number; message: BotGroupMessage }
 
 export type BotGroupTranscript = {
@@ -15,6 +21,7 @@ export type BotGroupTranscript = {
   /** Live sessions may belong to posts outside the visible page. Only recent reads refresh them. */
   activeSessions?: BotGroupActiveSession[]
   activeWorkerCount?: number
+  projectRuns?: ProjectChatRun[]
   /** Replies whose wakes are outside the page, and newly posted replies in retained history. */
   replies?: BotGroupPostedReply[]
   repliesNeedPruning?: boolean
@@ -136,6 +143,7 @@ export function reduceBotGroupTranscript(
             messages: upsert(current.messages, page.messages),
             ...mergeReplies(current, action),
             activeSessions: page.activeSessions,
+            projectRuns: page.projectRuns,
             activeWorkerCount: page.activeWorkerCount,
             replyCursor: page.replyCursor
           }

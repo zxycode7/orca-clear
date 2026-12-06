@@ -1,3 +1,10 @@
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { Users } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -20,7 +27,9 @@ export function useBotGroupComposerRoom(
   draftScope: string,
   group: BotGroup | undefined,
   bots: readonly Bot[],
-  onGroupChange: (group: BotGroup) => void
+  onGroupChange: (group: BotGroup) => void,
+  queueWrites: boolean | undefined,
+  onQueueWritesChange: (queue: boolean) => void
 ): {
   room: NativeChatComposerRoom | undefined
   mentionNames: string[]
@@ -61,9 +70,32 @@ export function useBotGroupComposerRoom(
     () =>
       group && {
         conversation: Boolean(group.projectId),
-        replies: group.projectId
-          ? undefined
-          : (draft) => <BotGroupReplyPicker group={group} draft={draft} onChange={changeGroup} />,
+        replies:
+          group.conversationKind === 'task' && queueWrites !== undefined
+            ? () => (
+                <Select
+                  value={queueWrites ? 'work' : 'chat'}
+                  onValueChange={(value) => onQueueWritesChange(value === 'work')}
+                >
+                  <SelectTrigger
+                    size="xs"
+                    surface="identity"
+                    density="compact"
+                    aria-label={t('messenger.sendMode', 'Message mode')}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="chat">{t('messenger.discuss', 'Chat')}</SelectItem>
+                    <SelectItem value="work">{t('messenger.assign', 'Assign task')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              )
+            : group.projectId
+              ? undefined
+              : (draft) => (
+                  <BotGroupReplyPicker group={group} draft={draft} onChange={changeGroup} />
+                ),
         ...(group.projectId && {
           token: (value: string) => {
             const selected = memberBots.find((bot) => bot.id === value)
@@ -94,7 +126,7 @@ export function useBotGroupComposerRoom(
               ? t('messenger.groupPlaceholder', 'Write a message, @ to mention someone')
               : t('bots.groups.composerPlaceholder', 'Message the group, @ to mention a bot')
       },
-    [changeGroup, group, memberBots, t]
+    [changeGroup, group, memberBots, t, queueWrites, onQueueWritesChange]
   )
   return { room, mentionNames, recipientId }
 }

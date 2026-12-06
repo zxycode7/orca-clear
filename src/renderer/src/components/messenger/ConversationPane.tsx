@@ -76,6 +76,7 @@ export function ConversationPane({
         ) : section === 'messages' && room && tab ? (
           <Room
             key={tab.id}
+            messenger
             roomId={tab.entityId}
             hostId={room.hostId}
             tabId={tab.id}

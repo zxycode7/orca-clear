@@ -1,7 +1,8 @@
 import { getEffectiveKeybindingsForAction } from '../../../src/shared/keybindings/effective'
 import { z } from 'zod'
 import path from 'node:path'
-import { mkdir, mkdtemp } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { seedTaskProject } from '../fixtures/project-chat-provider/task-project'
 import { expect } from '@stablyai/playwright-test'
 import { test } from '../desktop/electron-fixtures/orca-app'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
@@ -173,10 +174,111 @@ test('@golden opens a project before a conversation and keeps same-name projects
     [ids[0], 'direct'],
     [ids[1], 'task']
   ])
+  await editor.fill('Review the boundary before editing.')
+  const rail = page.locator('[data-messenger-rail]')
+  await rail.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('switch', { name: 'Fold long bot replies' })).toBeVisible()
+  await rail.getByRole('button', { name: 'Messages' }).click()
+  await expect(editor).toHaveText('Review the boundary before editing.')
   await page.getByRole('button', { name: 'Workbench', exact: true }).click()
   await expect
     .poll(() => page.evaluate(() => window.__store?.getState().activeWorktreeId))
     .toContain(ids[1])
+  await rail.getByRole('button', { name: 'Messages' }).click()
+  await expect(room).toHaveAttribute('data-bot-group', secondRoom!)
+  await expect(editor).toHaveText('Review the boundary before editing.')
   await selectChatProject(page, first)
   await expect(editor).toHaveText('Keep this draft in the north project.')
+})
+
+test('@golden a group member can report on another member before its write assignment finishes', async ({
+  orcaPage: page,
+  electronApp
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const home = await electronApp.evaluate(() => process.env.ORCA_E2E_HOME_DIR)
+  if (!home) {
+    throw new Error('Missing isolated home')
+  }
+  const scratch = await mkdtemp(path.join(home, 'concurrent-room-'))
+  const { project, provider } = await seedTaskProject(scratch)
+  await waitForSessionReady(page)
+  try {
+    const setup = await page.evaluate(
+      async ({ project, provider }) => {
+        const state = window.__store!.getState()
+        await state.updateSettings({ uiLanguage: 'en', agentCmdOverrides: { codex: provider } })
+        const repo = await window.api.repos.add({ path: project, kind: 'git' })
+        if ('error' in repo) {
+          throw new Error(repo.error)
+        }
+        const created: unknown[] = []
+        for (const name of ['Planner', 'Builder']) {
+          const result = await window.api.runtime.call({
+            method: 'bots.create',
+            params: { name, agent: 'codex', takingOver: true }
+          })
+          if (!result.ok) {
+            throw new Error(result.error.message)
+          }
+          created.push(result.result)
+        }
+        return { projectId: repo.repo.id, created }
+      },
+      { project, provider }
+    )
+    const botIds = z
+      .array(z.object({ bot: z.object({ id: z.string() }) }))
+      .parse(setup.created)
+      .map(({ bot }) => bot.id)
+    await page.evaluate(
+      async ({ projectId, botIds }) => {
+        const result = await window.api.runtime.call({
+          method: 'bots.groups.create',
+          params: {
+            projectId,
+            conversationKind: 'task',
+            name: 'Delivery team',
+            botIds,
+            replyMode: { kind: 'bot', botId: botIds[0] }
+          }
+        })
+        if (!result.ok) {
+          throw new Error(result.error.message)
+        }
+        const state = window.__store!.getState()
+        await state.fetchRepos({ runtimeEnvironmentId: null })
+        state.setActiveView('messages')
+      },
+      { projectId: setup.projectId, botIds }
+    )
+    await selectChatProject(page, project)
+    const room = page.locator('[data-bot-group]:visible')
+    const composer = room.locator('[contenteditable=true]').last()
+    await composer.fill('Plan the concurrent review.')
+    await composer.press('Enter')
+    await room.getByRole('button', { name: 'Tasks and context' }).click()
+    const inspector = page.getByRole('complementary', { name: 'Tasks and context' })
+    const builder = inspector
+      .getByText('@Builder Hold the concurrent review.', { exact: true })
+      .locator('..')
+    await expect(builder.getByText('Running', { exact: true })).toBeVisible()
+    await inspector.getByRole('button', { name: 'Close' }).click()
+    await composer.fill('@Planner Is the concurrent review running?')
+    await composer.press('Enter')
+    await expect(room.getByText('Builder is still running.', { exact: true }).last()).toBeVisible({
+      timeout: 30000
+    })
+    await room.getByRole('combobox', { name: 'Message mode' }).click()
+    await page.getByRole('option', { name: 'Assign task' }).click()
+    await composer.fill('@Planner Queue the next write.')
+    await composer.press('Enter')
+    await expect(room.getByText('Queued for workspace', { exact: true })).toBeVisible()
+    await writeFile(path.join(scratch, 'release-review'), '')
+    await expect(room.getByText('Build released.', { exact: true }).last()).toBeVisible({
+      timeout: 30000
+    })
+  } finally {
+    await writeFile(path.join(scratch, 'release-review'), '')
+  }
 })

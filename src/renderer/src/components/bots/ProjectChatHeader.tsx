@@ -8,7 +8,16 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useState } from 'react'
-import { Archive, FolderOpen, Search, Users, MoreHorizontal, ListTree } from 'lucide-react'
+import {
+  Square,
+  Activity,
+  Archive,
+  FolderOpen,
+  Search,
+  Users,
+  MoreHorizontal,
+  ListTree
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -29,10 +38,20 @@ import { refreshBotHostGroups } from '@/lib/bot-group-list'
 export function ProjectChatHeader({
   group,
   offline,
+  onActivity,
+  activityOpen,
+  runCount,
+  threadId,
+  onStop,
   onChange
 }: {
   group: BotGroup
   offline: boolean
+  onActivity?: () => void
+  activityOpen?: boolean
+  runCount?: number
+  threadId?: string
+  onStop?: () => void
   onChange: (group: BotGroup) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -86,6 +105,7 @@ export function ProjectChatHeader({
           variant="ghost"
           size="icon-sm"
           aria-label={label}
+          className={onActivity ? '@max-[420px]/room:hidden' : undefined}
           onClick={run}
           disabled={busy || offline}
         >
@@ -141,6 +161,20 @@ export function ProjectChatHeader({
           )}
         </p>
       </div>
+      {onActivity && (
+        <Button
+          variant={activityOpen ? 'secondary' : 'ghost'}
+          size="sm"
+          className="shrink-0"
+          onClick={onActivity}
+          aria-label={t('messenger.roomActivity', 'Tasks and context')}
+          aria-expanded={!!activityOpen}
+        >
+          <Activity />
+          <span className="@max-[480px]/room:hidden">{t('messenger.tasks', 'Tasks')}</span>
+          {!!runCount && <span className="text-xs tabular-nums">{runCount}</span>}
+        </Button>
+      )}
       {action(t('projectChats.history', 'Chat history'), <Search />, () => setPanel('history'))}
       {!group.archived &&
         action(t('bots.groups.panel.settings', 'Group settings…'), <Users />, () =>
@@ -153,6 +187,26 @@ export function ProjectChatHeader({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {onActivity && (
+            <>
+              <DropdownMenuItem disabled={busy || offline} onSelect={() => setPanel('history')}>
+                <Search />
+                {t('projectChats.history', 'Chat history')}
+              </DropdownMenuItem>
+              {!group.archived && (
+                <DropdownMenuItem disabled={busy || offline} onSelect={() => setPanel('members')}>
+                  <Users />
+                  {t('bots.groups.panel.settings', 'Group settings…')}
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
+          {onStop && (
+            <DropdownMenuItem disabled={busy || offline} onSelect={onStop}>
+              <Square />
+              {t('components.native-chat.backgroundTasks.stopAll', 'Stop background tasks')}
+            </DropdownMenuItem>
+          )}
           {ws && (
             <DropdownMenuItem
               disabled={busy || offline}
@@ -192,7 +246,9 @@ export function ProjectChatHeader({
           onClose={() => setPanel(null)}
         />
       )}
-      {panel === 'history' && <ProjectChatHistory group={group} onClose={() => setPanel(null)} />}
+      {panel === 'history' && (
+        <ProjectChatHistory group={group} threadId={threadId} onClose={() => setPanel(null)} />
+      )}
       {panel === 'changes' && (
         <Dialog
           open

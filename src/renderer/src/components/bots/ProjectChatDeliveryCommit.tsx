@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { ConversationInspectorContext } from '@/components/messenger/conversation-inspector-context'
+import { useContext, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -25,6 +26,7 @@ export function ProjectChatDeliveryCommit({
   roomId: string
 }) {
   const t = useTranslate()
+  const inspect = useContext(ConversationInspectorContext)
   const alive = useRef(false)
   useEffect(() => {
     alive.current = true
@@ -55,8 +57,10 @@ export function ProjectChatDeliveryCommit({
           throw new Error(compare.summary.errorMessage ?? commitDiffErrorMessage())
         }
         const state = useAppStore.getState()
-        state.setActiveView('terminal')
-        state.openCommitAllDiffs(
+        if (!inspect) {
+          state.setActiveView('terminal')
+        }
+        const fileId = state.openCommitAllDiffs(
           workspace.workspaceId,
           workspace.path,
           compare.summary,
@@ -65,11 +69,14 @@ export function ProjectChatDeliveryCommit({
           undefined,
           {
             taskChatReview: { hostId: group.hostId, groupId: group.id, roomId, deliveryId },
-            placementWorkspaceId: folderWorkspaceKey(group.folderWorkspaceId),
+            ...(inspect
+              ? { selection: 'none' as const }
+              : { placementWorkspaceId: folderWorkspaceKey(group.folderWorkspaceId) }),
             executionHostId: group.hostId,
             runtimeEnvironmentId: runtimeTargetEnvironmentId(target)
           }
         )
+        inspect?.({ kind: 'commit', fileId })
       },
       (error) => toast.error(commitDiffErrorMessage(error))
     )
