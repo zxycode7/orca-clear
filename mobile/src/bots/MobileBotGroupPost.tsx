@@ -62,7 +62,9 @@ export function MobileBotGroupPost({
           </View>
         </>
       ) : message ? (
-        <MobileBotGroupPeerRequestLine message={message} />
+        <MobileBotGroupPeerRequestLine
+          message={row.kind === 'post' ? (row.sourceMessage ?? message) : message}
+        />
       ) : null}
       {botGroupRoomRowTurns(row).map((turn) => (
         <MobileBotGroupTurn

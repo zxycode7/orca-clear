@@ -47,12 +47,24 @@ export async function reserveGroupTurns(
   const discussion =
     db && (workers || projectTaskWorkspaceBusy(db, group.id))
       ? {
+          asOf: Date.now(),
           runs: readProjectRoomRuns(groups, group, threadId)
             .slice(-16)
-            .map(({ botName, state, assignment }) => ({ botName, state, assignment })),
+            .map(({ botName, state, assignment, source, post }) => ({
+              botName,
+              state,
+              assignment,
+              sourceId: source?.id,
+              assignmentId: post?.id,
+              assignedBy: post?.from ?? undefined
+            })),
           workers,
           history: (
-            await groups.runtime.readProjectChatHistory({ groupId: group.id, threadId })
+            await groups.runtime.readProjectChatHistory({
+              groupId: group.id,
+              threadId,
+              category: 'message'
+            })
           ).entries
             .slice(0, 6)
             .toReversed()

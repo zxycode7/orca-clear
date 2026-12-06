@@ -1,3 +1,4 @@
+import { useActiveConversationWorkspace } from '@/lib/conversation-workspace-origin'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { projectChatKey, useSelectedChatProject } from '@/lib/project-chat-selection'
 import { isWebClientLocation } from './platform/web-client-location'
@@ -180,6 +181,7 @@ export function AppWorkspaceShell(props: {
 }): React.JSX.Element {
   const t = useTranslate()
   const { layout, floatingWorkspace } = props
+  const conversationWorkspace = useActiveConversationWorkspace()
   const projectKey = useSelectedChatProject()
   const hasProject = useAppStore(
     (state) =>
@@ -189,6 +191,8 @@ export function AppWorkspaceShell(props: {
       )
   )
   const messenger = layout.activeView === 'messages' || (hasProject && !isWebClientLocation())
+  const nativeChrome =
+    !conversationWorkspace && !(hasProject && messenger && layout.activeView === 'settings')
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} messengerRail={messenger} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -218,6 +222,7 @@ export function AppWorkspaceShell(props: {
       )}
     >
       <div
+        data-conversation-workspace={conversationWorkspace ? '' : undefined}
         data-messenger-shell={messenger ? '' : undefined}
         className="@container/messenger grid min-h-0 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]"
       >
@@ -227,13 +232,16 @@ export function AppWorkspaceShell(props: {
           </Suspense>
         )}
         <div
+          data-native-page=""
           className={`col-start-2 row-start-2 min-w-0 flex-row flex-1 min-h-0 overflow-hidden ${layout.activeView === 'messages' ? 'hidden' : 'flex'}`}
           data-rail-page-active={layout.listHiddenByRailPage ? '' : undefined}
         >
           {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
           <div className="flex flex-col flex-1 min-w-0 min-h-0">
             {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
-            {layout.activeView !== 'messages' && !layout.leftTitlebarChromeLayout.shouldMount ? (
+            {nativeChrome &&
+            layout.activeView !== 'messages' &&
+            !layout.leftTitlebarChromeLayout.shouldMount ? (
               <div className="titlebar">
                 <div
                   className="flex items-center shrink-0 mr-2"
@@ -255,7 +263,7 @@ export function AppWorkspaceShell(props: {
               </div>
             ) : null}
             <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
-              {layout.activeView !== 'messages' && (
+              {nativeChrome && layout.activeView !== 'messages' && (
                 <AppShellLeftColumn
                   layout={messenger ? { ...layout, appRailVisible: false } : layout}
                   titlebarLeftControls={titlebarLeftControls}
@@ -273,25 +281,27 @@ export function AppWorkspaceShell(props: {
                 data-workspace-shell-content=""
               >
                 {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-                {layout.stackedSidebarOpen ? (
+                {layout.stackedSidebarOpen && nativeChrome ? (
                   <div className="titlebar">{titlebarMainStrip}</div>
                 ) : null}
                 <div className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
                   {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
-                  {layout.activeView !== 'messages' && showsFloatingRightSidebarToggle(layout) && (
-                    <div
-                      className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
-                      style={
-                        {
-                          // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.
-                          right: 'var(--window-controls-width)',
-                          WebkitAppRegion: 'no-drag'
-                        } as React.CSSProperties
-                      }
-                    >
-                      <RightSidebarToggle />
-                    </div>
-                  )}
+                  {nativeChrome &&
+                    layout.activeView !== 'messages' &&
+                    showsFloatingRightSidebarToggle(layout) && (
+                      <div
+                        className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
+                        style={
+                          {
+                            // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.
+                            right: 'var(--window-controls-width)',
+                            WebkitAppRegion: 'no-drag'
+                          } as React.CSSProperties
+                        }
+                      >
+                        <RightSidebarToggle />
+                      </div>
+                    )}
                   <div
                     ref={pageColumnRef}
                     data-app-page-column=""

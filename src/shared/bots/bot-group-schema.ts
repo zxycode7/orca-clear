@@ -1,3 +1,4 @@
+import { BotTaskRunWorkspace } from './bot-task-workspace'
 import * as z from 'zod'
 import { BotAgentReadSchema } from '../bot-types'
 import { BotAvatarColorSchema } from './bot-avatar-color'
@@ -42,7 +43,7 @@ const BotGroupTurnSchema = lazyZodSchema(() =>
     sessionId: z.string(),
     memberSessionId: z.string().optional(),
     discussion: z.literal(true).optional(),
-    workspace: z.object({ workspaceId: z.string().min(1), path: z.string().min(1) }).optional(),
+    workspace: BotTaskRunWorkspace.optional(),
     profileVersion: z.number().int().positive().optional(),
     mailbox: z.literal(true).optional(),
     /** Read from the worker relation, never stored on the message. */
@@ -134,6 +135,9 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
       .string()
       .regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)
       .optional(),
+    deliverySubject: z.string().optional(),
+    deliveryFiles: z.array(z.string()).optional(),
+    deliveryFileCount: z.number().int().nonnegative().optional(),
     requestFingerprint: z.string().optional(),
     parentOperationId: z.string().optional(),
     delegationDepth: z.number().int().nonnegative().optional(),

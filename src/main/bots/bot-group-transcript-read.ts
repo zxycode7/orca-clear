@@ -50,17 +50,25 @@ export function readBotGroup(
     group.projectId && beforeSequence === undefined
       ? readProjectRoomRuns(groups, group, threadId)
       : undefined
+  const activeWorkerIds = projectRuns
+    ? activeProjectWorkerIds(groups.runtime.getOrchestrationDb(), group.id, threadId)
+    : undefined
   return {
     group,
     ...(projectRuns
       ? {
           projectRuns,
-          activeSessions: projectRuns.filter((run) => run.state === 'running'),
-          activeWorkerCount: activeProjectWorkerIds(
-            groups.runtime.getOrchestrationDb(),
-            group.id,
-            threadId
-          ).length
+          activeSessions: projectRuns
+            .filter((run) => run.state === 'running')
+            .map(({ botId, agent, operationId, sessionId, memberSessionId }) => ({
+              botId,
+              agent,
+              operationId,
+              sessionId,
+              memberSessionId
+            })),
+          activeWorkerIds,
+          activeWorkerCount: activeWorkerIds?.length
         }
       : {}),
     // Saved replies feed later posts' context only; the room renders each turn from its chat.

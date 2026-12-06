@@ -23,7 +23,11 @@ import type { AppState } from '../store/types'
 import { selectFrontTab } from '../store/slices/tabs/active-tab-selection'
 
 /** The tab of one room in the group: the original room's, or a thread's. */
-function roomTab(state: AppState, group: Pick<BotGroup, 'folderWorkspaceId'>, roomId: string) {
+export function selectBotGroupRoomTab(
+  state: AppState,
+  group: Pick<BotGroup, 'folderWorkspaceId'>,
+  roomId: string
+) {
   return state.unifiedTabsByWorktree[folderWorkspaceKey(group.folderWorkspaceId)]?.find(
     (tab) => tab.contentType === 'room' && tab.entityId === roomId
   )
@@ -103,7 +107,7 @@ export async function openBotGroupRoom(
   const previous = useAppStore.getState()
   const warmRoom =
     group.projectId &&
-    roomTab(previous, group, roomId) &&
+    selectBotGroupRoomTab(previous, group, roomId) &&
     readBotHostState(group.hostId) === 'live' &&
     selectFolderWorkspaceOnHost(previous, group.folderWorkspaceId, group.hostId)
   if (!warmRoom) {
@@ -145,7 +149,7 @@ export async function openBotGroupRoom(
   }
   const workspace = folderWorkspaceKey(group.folderWorkspaceId)
   const state = useAppStore.getState()
-  const existing = roomTab(state, group, roomId)
+  const existing = selectBotGroupRoomTab(state, group, roomId)
   if (existing) {
     showRoomTab(workspace, existing.id)
     return true
@@ -189,7 +193,7 @@ export async function deleteBotGroup(group: BotGroup): Promise<void> {
   await callBotRpc(group, 'bots.groups.delete', { groupId: group.id })
   const state = useAppStore.getState()
   for (const roomId of [group.id, ...(group.threads ?? []).map((thread) => thread.id)]) {
-    const room = roomTab(state, group, roomId)
+    const room = selectBotGroupRoomTab(state, group, roomId)
     if (room) {
       state.closeUnifiedTab(room.id)
     }

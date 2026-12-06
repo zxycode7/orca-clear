@@ -11,6 +11,8 @@ export type ProjectChatRun = BotGroupActiveSession & {
   botName: string
   state: 'pending' | 'running' | 'unverified'
   assignment: string
+  source?: { id: string; text: string; at: number; author: string | null }
+  post?: { id: string; at: number; from: string | null }
 }
 
 export type ProjectChatPostedMessage = { revision: number; message: BotGroupMessage }
@@ -20,6 +22,7 @@ export type BotGroupTranscript = {
   messages: BotGroupMessage[]
   /** Live sessions may belong to posts outside the visible page. Only recent reads refresh them. */
   activeSessions?: BotGroupActiveSession[]
+  activeWorkerIds?: string[]
   activeWorkerCount?: number
   projectRuns?: ProjectChatRun[]
   /** Replies whose wakes are outside the page, and newly posted replies in retained history. */
@@ -145,6 +148,7 @@ export function reduceBotGroupTranscript(
             activeSessions: page.activeSessions,
             projectRuns: page.projectRuns,
             activeWorkerCount: page.activeWorkerCount,
+            activeWorkerIds: page.activeWorkerIds,
             replyCursor: page.replyCursor
           }
         : { ...page, ...mergeReplies({ ...page, replies: undefined }, action) }

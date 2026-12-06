@@ -1,3 +1,4 @@
+import { projectChatScanWindow, readProjectChatLibrary } from './project-chat-library'
 import type Database from '../sqlite/sync-database'
 import type {
   ProjectChatHistoryEntry,
@@ -119,6 +120,9 @@ export function readProjectChatHistory(
   threadId: string | undefined,
   query: ProjectChatHistoryQuery
 ): ProjectChatHistoryPage {
+  if (!query.messageId && (query.category || query.senderKind)) {
+    return readProjectChatLibrary(db, groupId, threadId, query, trigramDatabases.has(db))
+  }
   const room = [groupId, threadId ?? '']
   const where = 'group_id=? AND thread_id=?'
   const needle = query.query?.trim() ?? ''
@@ -151,11 +155,7 @@ export function readProjectChatHistory(
     rows = [...older, ...newer]
   } else {
     // Limit both the reply and the work per request, including no-match scans of long rooms.
-    const scanned = db
-      .prepare(`SELECT min(seq) AS floor,count(*) AS n FROM (
-      SELECT seq FROM project_chat_history WHERE ${where} AND seq<? ORDER BY seq DESC LIMIT 200)`)
-      .get(...room, before)
-    const floor = Number(scanned?.floor ?? 0)
+    const { floor, hasOlder } = projectChatScanWindow(db, groupId, threadId, before)
     const trigram = trigramDatabases.has(db) && [...needle].length >= 3 && !needle.includes('\0')
     const keywordIndex = trigram
       ? 'AND seq IN (SELECT rowid FROM project_chat_fts WHERE project_chat_fts MATCH ? AND rowid>=? AND rowid<?)'
@@ -182,7 +182,7 @@ export function readProjectChatHistory(
     if (rows.length > pageSize) {
       rows.pop()
       nextBefore = Number(rows.at(-1)?.seq)
-    } else if (Number(scanned?.n) === 200) {
+    } else if (hasOlder) {
       nextBefore = floor
     }
   }

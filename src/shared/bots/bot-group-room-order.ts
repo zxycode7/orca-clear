@@ -31,7 +31,7 @@ export function botGroupRoomOrder<T extends Line>(messages: readonly T[]): T[] {
 }
 
 export type BotGroupRoomRow =
-  | { kind: 'post'; message: BotGroupMessage }
+  | { kind: 'post'; message: BotGroupMessage; sourceMessage?: BotGroupMessage }
   | { kind: 'turn'; turn: BotGroupTurn; atWake: boolean }
 
 export function botGroupRoomRowTurns(row: BotGroupRoomRow): readonly BotGroupTurn[] {
@@ -57,13 +57,45 @@ export function botGroupRoomTimeline(
       posted.set(reply.turn.operationId, reply)
     }
   }
+  const conversation = messages.some((message) => message.taskId)
+  if (conversation) {
+    // Legacy and multi-recipient posts can have a completion time without a separate posting receipt.
+    const missing = messages
+      .flatMap((message) =>
+        message.turns.flatMap((turn) =>
+          turn.replyAt !== undefined && !posted.has(turn.operationId)
+            ? [{ turn, at: turn.replyAt, wake: message.sequence }]
+            : []
+        )
+      )
+      .sort((a, b) => a.at - b.at)
+    if (missing.length) {
+      const byTime = messages.toSorted((a, b) => a.createdAt - b.createdAt)
+      let index = 0
+      let after = 0
+      for (const event of missing) {
+        while (index < byTime.length && byTime[index].createdAt < event.at) {
+          after = Math.max(after, byTime[index].sequence)
+          index++
+        }
+        posted.set(event.turn.operationId, {
+          turn: event.turn,
+          order: { after: Math.max(after, event.wake), reply: event.at }
+        })
+      }
+    }
+  }
   const placed = [...posted.values()]
     .filter(({ order }) => loaded.has(order.after))
     .sort((a, b) => a.order.after - b.order.after || a.order.reply - b.order.reply)
   const rows: BotGroupRoomRow[] = []
   let next = 0
-  for (const message of botGroupRoomOrder(messages)) {
-    if (message.rootRequestId === undefined || message.rootRequestId === message.id) {
+  for (const message of conversation ? messages : botGroupRoomOrder(messages)) {
+    if (
+      conversation ||
+      message.rootRequestId === undefined ||
+      message.rootRequestId === message.id
+    ) {
       for (; next < placed.length && placed[next].order.after < message.sequence; next += 1) {
         rows.push({ kind: 'turn', turn: placed[next].turn, atWake: false })
       }
@@ -71,6 +103,7 @@ export function botGroupRoomTimeline(
     const inline = message.turns.filter((turn) => !posted.has(turn.operationId))
     rows.push({
       kind: 'post',
+      ...((message.requester || message.answeredBy) && { sourceMessage: message }),
       message:
         message.mailFollowUp || inline.length !== message.turns.length
           ? { ...message, turns: message.mailFollowUp ? [] : inline }

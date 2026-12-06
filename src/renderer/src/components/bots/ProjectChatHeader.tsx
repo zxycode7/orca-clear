@@ -1,3 +1,5 @@
+import { cn } from '@/lib/class-names'
+import { ConversationTabs, RoomNavigationContext } from '@/components/messenger/ConversationTabs'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { useBots } from '@/lib/bot-catalog'
 import { ConversationAvatar } from '@/components/messenger/ConversationAvatar'
@@ -7,17 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { useState } from 'react'
-import {
-  Square,
-  Activity,
-  Archive,
-  FolderOpen,
-  Search,
-  Users,
-  MoreHorizontal,
-  ListTree
-} from 'lucide-react'
+import { useContext, useState } from 'react'
+import { Square, Archive, FolderOpen, Search, Users, MoreHorizontal, ListTree } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -38,8 +31,6 @@ import { refreshBotHostGroups } from '@/lib/bot-group-list'
 export function ProjectChatHeader({
   group,
   offline,
-  onActivity,
-  activityOpen,
   runCount,
   threadId,
   onStop,
@@ -47,14 +38,14 @@ export function ProjectChatHeader({
 }: {
   group: BotGroup
   offline: boolean
-  onActivity?: () => void
-  activityOpen?: boolean
   runCount?: number
   threadId?: string
   onStop?: () => void
   onChange: (group: BotGroup) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const nav = useContext(RoomNavigationContext)
+  const openHistory = () => (nav ? nav.inspect({ kind: 'library' }) : setPanel('history'))
   const [panel, setPanel] = useState<'members' | 'history' | 'changes' | null>(null)
   const [folderChanges, setFolderChanges] = useState<BotTaskFolderChange[]>([])
   const [nextCursor, setNextCursor] = useState<string>()
@@ -105,7 +96,7 @@ export function ProjectChatHeader({
           variant="ghost"
           size="icon-sm"
           aria-label={label}
-          className={onActivity ? '@max-[420px]/room:hidden' : undefined}
+          className={nav ? '@max-[420px]/room:hidden' : undefined}
           onClick={run}
           disabled={busy || offline}
         >
@@ -140,185 +131,182 @@ export function ProjectChatHeader({
       await refreshBotHostGroups(group.hostId)
     })
   return (
-    <header className="flex min-w-0 shrink-0 items-center gap-2 border-b bg-background px-5 py-3">
-      <ConversationAvatar group={group} members={members} className="mr-1 size-10" />
-      <div className="min-w-0 flex-1">
-        <h2 className="truncate text-base font-semibold text-foreground">{group.name}</h2>
-        <p className="truncate text-xs text-muted-foreground" role={offline ? 'status' : undefined}>
-          {offline ? (
-            t('projectChats.hostOffline', '{{host}} is offline. Reconnect to send.', {
-              host: place.computer
-            })
-          ) : group.conversationKind === 'direct' ? (
-            t('projectChats.direct', 'Direct chat')
-          ) : (
-            <>
-              {t('messenger.memberCount', 'Members · {{count}}', {
-                count: group.members.length + (group.remoteMembers?.length ?? 0)
-              })}
-              {lead && <> · {t('messenger.lead', 'Led by {{name}}', { name: lead.name })}</>}
-            </>
-          )}
-        </p>
-      </div>
-      {onActivity && (
-        <Button
-          variant={activityOpen ? 'secondary' : 'ghost'}
-          size="sm"
-          className="shrink-0"
-          onClick={onActivity}
-          aria-label={t('messenger.roomActivity', 'Tasks and context')}
-          aria-expanded={!!activityOpen}
-        >
-          <Activity />
-          <span className="@max-[480px]/room:hidden">{t('messenger.tasks', 'Tasks')}</span>
-          {!!runCount && <span className="text-xs tabular-nums">{runCount}</span>}
-        </Button>
-      )}
-      {action(t('projectChats.history', 'Chat history'), <Search />, () => setPanel('history'))}
-      {!group.archived &&
-        action(t('bots.groups.panel.settings', 'Group settings…'), <Users />, () =>
-          setPanel('members')
+    <>
+      <header
+        className={cn(
+          'flex min-w-0 shrink-0 items-center gap-2 bg-background px-5',
+          nav ? 'pb-1.5 pt-4' : 'border-b py-3'
         )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={t('messenger.more', 'More options')}>
-            <MoreHorizontal />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {onActivity && (
-            <>
-              <DropdownMenuItem disabled={busy || offline} onSelect={() => setPanel('history')}>
-                <Search />
-                {t('projectChats.history', 'Chat history')}
-              </DropdownMenuItem>
-              {!group.archived && (
-                <DropdownMenuItem disabled={busy || offline} onSelect={() => setPanel('members')}>
-                  <Users />
-                  {t('bots.groups.panel.settings', 'Group settings…')}
+      >
+        <ConversationAvatar group={group} members={members} className="mr-1 size-10" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-semibold text-foreground">{group.name}</h2>
+          <p
+            className="truncate text-xs text-muted-foreground"
+            role={offline ? 'status' : undefined}
+          >
+            {offline ? (
+              t('projectChats.hostOffline', '{{host}} is offline. Reconnect to send.', {
+                host: place.computer
+              })
+            ) : group.conversationKind === 'direct' ? (
+              t('projectChats.direct', 'Direct chat')
+            ) : (
+              <>
+                {t('messenger.memberCount', 'Members · {{count}}', {
+                  count: group.members.length + (group.remoteMembers?.length ?? 0)
+                })}
+                {lead && <> · {t('messenger.lead', 'Led by {{name}}', { name: lead.name })}</>}
+              </>
+            )}
+          </p>
+        </div>
+        {action(t('projectChats.history', 'Chat history'), <Search />, openHistory)}
+        {!group.archived &&
+          action(t('bots.groups.panel.settings', 'Group settings…'), <Users />, () =>
+            setPanel('members')
+          )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={t('messenger.more', 'More options')}>
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {nav && (
+              <>
+                <DropdownMenuItem disabled={busy || offline} onSelect={openHistory}>
+                  <Search />
+                  {t('projectChats.history', 'Chat history')}
                 </DropdownMenuItem>
-              )}
-            </>
-          )}
-          {onStop && (
-            <DropdownMenuItem disabled={busy || offline} onSelect={onStop}>
-              <Square />
-              {t('components.native-chat.backgroundTasks.stopAll', 'Stop background tasks')}
+                {!group.archived && (
+                  <DropdownMenuItem disabled={busy || offline} onSelect={() => setPanel('members')}>
+                    <Users />
+                    {t('bots.groups.panel.settings', 'Group settings…')}
+                  </DropdownMenuItem>
+                )}
+              </>
+            )}
+            {onStop && (
+              <DropdownMenuItem disabled={busy || offline} onSelect={onStop}>
+                <Square />
+                {t('components.native-chat.backgroundTasks.stopAll', 'Stop background tasks')}
+              </DropdownMenuItem>
+            )}
+            {ws && (
+              <DropdownMenuItem
+                disabled={busy || offline}
+                onSelect={nav ? nav.openWorkspace : () => void operate(openWorkspace)}
+              >
+                <FolderOpen />
+                {t('projectChats.openWorkspace', 'Open task workspace')}
+              </DropdownMenuItem>
+            )}
+            {ws?.kind === 'folder' && (
+              <DropdownMenuItem
+                disabled={busy || offline}
+                onSelect={() => void operate(() => loadChanges())}
+              >
+                <ListTree />
+                {t('projectChats.folderChanges', 'Folder changes')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem disabled={busy || offline} onSelect={archiveRoom}>
+              <Archive />
+              {group.archived
+                ? t('projectChats.restore', 'Restore {{name}}', { name: group.name })
+                : t('projectChats.archive', 'Archive chat')}
             </DropdownMenuItem>
-          )}
-          {ws && (
-            <DropdownMenuItem
-              disabled={busy || offline}
-              onSelect={() => void operate(openWorkspace)}
-            >
-              <FolderOpen />
-              {t('projectChats.openWorkspace', 'Open task workspace')}
-            </DropdownMenuItem>
-          )}
-          {ws?.kind === 'folder' && (
-            <DropdownMenuItem
-              disabled={busy || offline}
-              onSelect={() => void operate(() => loadChanges())}
-            >
-              <ListTree />
-              {t('projectChats.folderChanges', 'Folder changes')}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem disabled={busy || offline} onSelect={archiveRoom}>
-            <Archive />
-            {group.archived
-              ? t('projectChats.restore', 'Restore {{name}}', { name: group.name })
-              : t('projectChats.archive', 'Archive chat')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {panel === 'members' && group.projectId && (
-        <ProjectChatMembersDialog
-          project={{
-            id: group.projectId,
-            name: project?.displayName ?? group.name,
-            hostId: group.hostId
-          }}
-          kind={group.conversationKind ?? 'task'}
-          group={group}
-          onUpdated={onChange}
-          onClose={() => setPanel(null)}
-        />
-      )}
-      {panel === 'history' && (
-        <ProjectChatHistory group={group} threadId={threadId} onClose={() => setPanel(null)} />
-      )}
-      {panel === 'changes' && (
-        <Dialog
-          open
-          onOpenChange={(v) => {
-            if (!v) {
-              setPanel(null)
-            }
-          }}
-        >
-          <DialogContent scrollable aria-describedby={undefined}>
-            <DialogHeader>
-              <DialogTitle>{t('projectChats.folderChanges', 'Folder changes')}</DialogTitle>
-            </DialogHeader>
-            <div className="scrollbar-sleek max-h-80 overflow-y-auto">
-              {folderChanges.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {t('projectChats.clean', 'No changed files')}
-                </p>
-              ) : (
-                folderChanges.map((change) => (
-                  <div className="flex min-w-0 gap-2 py-1 text-sm" key={change.path}>
-                    <span className="min-w-0 flex-1 break-all font-mono">{change.path}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {change.kind === 'added'
-                        ? t('projectChats.added', 'Added')
-                        : change.kind === 'deleted'
-                          ? t('projectChats.deleted', 'Deleted')
-                          : t('projectChats.modified', 'Modified')}
-                    </span>
-                    {change.applyRevision && !change.conflict && (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() =>
-                          void operate(async () => {
-                            await callBotRpc(group, 'bots.groups.applyFolderChange', {
-                              groupId: group.id,
-                              path: change.path,
-                              revision: change.applyRevision
-                            })
-                            await loadChanges()
-                          })
-                        }
-                      >
-                        {t('projectChats.applyChange', 'Apply to project')}
-                      </Button>
-                    )}
-                    {change.conflict && (
-                      <span className="text-xs text-destructive">
-                        {t('projectChats.conflict', 'Conflict')}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {panel === 'members' && group.projectId && (
+          <ProjectChatMembersDialog
+            project={{
+              id: group.projectId,
+              name: project?.displayName ?? group.name,
+              hostId: group.hostId
+            }}
+            kind={group.conversationKind ?? 'task'}
+            group={group}
+            onUpdated={onChange}
+            onClose={() => setPanel(null)}
+          />
+        )}
+        {panel === 'history' && (
+          <ProjectChatHistory group={group} threadId={threadId} onClose={() => setPanel(null)} />
+        )}
+        {panel === 'changes' && (
+          <Dialog
+            open
+            onOpenChange={(v) => {
+              if (!v) {
+                setPanel(null)
+              }
+            }}
+          >
+            <DialogContent scrollable aria-describedby={undefined}>
+              <DialogHeader>
+                <DialogTitle>{t('projectChats.folderChanges', 'Folder changes')}</DialogTitle>
+              </DialogHeader>
+              <div className="scrollbar-sleek max-h-80 overflow-y-auto">
+                {folderChanges.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t('projectChats.clean', 'No changed files')}
+                  </p>
+                ) : (
+                  folderChanges.map((change) => (
+                    <div className="flex min-w-0 gap-2 py-1 text-sm" key={change.path}>
+                      <span className="min-w-0 flex-1 break-all font-mono">{change.path}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {change.kind === 'added'
+                          ? t('projectChats.added', 'Added')
+                          : change.kind === 'deleted'
+                            ? t('projectChats.deleted', 'Deleted')
+                            : t('projectChats.modified', 'Modified')}
                       </span>
-                    )}
-                  </div>
-                ))
-              )}
-              {nextCursor && (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => void operate(() => loadChanges(nextCursor))}
-                >
-                  {t('projectChats.moreChanges', 'Load more changes')}
-                </Button>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-    </header>
+                      {change.applyRevision && !change.conflict && (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() =>
+                            void operate(async () => {
+                              await callBotRpc(group, 'bots.groups.applyFolderChange', {
+                                groupId: group.id,
+                                path: change.path,
+                                revision: change.applyRevision
+                              })
+                              await loadChanges()
+                            })
+                          }
+                        >
+                          {t('projectChats.applyChange', 'Apply to project')}
+                        </Button>
+                      )}
+                      {change.conflict && (
+                        <span className="text-xs text-destructive">
+                          {t('projectChats.conflict', 'Conflict')}
+                        </span>
+                      )}
+                    </div>
+                  ))
+                )}
+                {nextCursor && (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => void operate(() => loadChanges(nextCursor))}
+                  >
+                    {t('projectChats.moreChanges', 'Load more changes')}
+                  </Button>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+      </header>
+      <ConversationTabs runCount={runCount} />
+    </>
   )
 }

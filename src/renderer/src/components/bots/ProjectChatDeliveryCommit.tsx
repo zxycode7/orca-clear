@@ -2,7 +2,7 @@ import { ConversationInspectorContext } from '@/components/messenger/conversatio
 import { useContext, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '@/components/ui/button'
+import { ChevronRight, GitCommitHorizontal } from 'lucide-react'
 import { botTarget } from '@/lib/bot-hosts'
 import { getRuntimeGitCommitCompare } from '@/runtime/source-control/git/runtime-git-diff-client'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -18,12 +18,20 @@ export function ProjectChatDeliveryCommit({
   group,
   commit,
   deliveryId,
-  roomId
+  roomId,
+  path,
+  files,
+  count,
+  subject
 }: {
   group: BotGroup
   commit: string
   deliveryId: string
   roomId: string
+  path?: string
+  files?: string[]
+  subject?: string
+  count?: number
 }) {
   const t = useTranslate()
   const inspect = useContext(ConversationInspectorContext)
@@ -65,7 +73,7 @@ export function ProjectChatDeliveryCommit({
           workspace.path,
           compare.summary,
           compare.entries,
-          undefined,
+          subject,
           undefined,
           {
             taskChatReview: { hostId: group.hostId, groupId: group.id, roomId, deliveryId },
@@ -76,19 +84,53 @@ export function ProjectChatDeliveryCommit({
             runtimeEnvironmentId: runtimeTargetEnvironmentId(target)
           }
         )
-        inspect?.({ kind: 'commit', fileId })
+        inspect?.({ kind: 'commit', fileId, path })
       },
       (error) => toast.error(commitDiffErrorMessage(error))
     )
+  if (path) {
+    return (
+      <button
+        type="button"
+        className="room-resource-link"
+        aria-label={t('room.reviewPath', 'Review changes to {{path}}', { path })}
+        title={path}
+        onClick={() => void open()}
+      >
+        <GitCommitHorizontal className="size-4" />
+        {t('room.codeReview', 'Code review')}
+        <ChevronRight className="size-3.5" />
+      </button>
+    )
+  }
   return (
-    <Button
-      variant="link"
-      size="sm"
-      className="max-w-full"
+    <button
+      type="button"
+      className="room-delivery"
       title={commit}
+      aria-label={t('projectChats.reviewCommit', 'Review commit {{sha}}', {
+        sha: commit.slice(0, 12)
+      })}
       onClick={() => void open()}
     >
-      {t('projectChats.reviewCommit', 'Review commit {{sha}}', { sha: commit.slice(0, 12) })}
-    </Button>
+      <span className="room-delivery-icon">
+        <GitCommitHorizontal />
+      </span>
+      <span className="min-w-0 flex-1 text-left">
+        <strong className="block text-sm font-medium">
+          {subject || t('room.reviewDelivery', 'Review delivered changes')}
+        </strong>
+        <span className="block truncate font-mono text-xs text-muted-foreground">
+          {files?.[0] ?? commit.slice(0, 12)}
+        </span>
+        {count !== undefined && (
+          <span className="block text-xs text-muted-foreground">
+            {t('room.changedFiles', 'Changed files · {{count}}', { count })} ·{' '}
+            <code>{commit.slice(0, 8)}</code>
+          </span>
+        )}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
   )
 }

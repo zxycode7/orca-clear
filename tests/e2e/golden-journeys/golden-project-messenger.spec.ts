@@ -180,7 +180,11 @@ test('@golden opens a project before a conversation and keeps same-name projects
   await expect(page.getByRole('switch', { name: 'Fold long bot replies' })).toBeVisible()
   await rail.getByRole('button', { name: 'Messages' }).click()
   await expect(editor).toHaveText('Review the boundary before editing.')
-  await page.getByRole('button', { name: 'Workbench', exact: true }).click()
+  await room.getByRole('button', { name: 'Workspace', exact: true }).click()
+  await expect(
+    page.locator('.messenger-workspace-heading').getByRole('heading', { name: 'South review' })
+  ).toBeVisible()
+  await expect(directory).toBeVisible()
   await expect
     .poll(() => page.evaluate(() => window.__store?.getState().activeWorktreeId))
     .toContain(ids[1])
@@ -257,10 +261,10 @@ test('@golden a group member can report on another member before its write assig
     const composer = room.locator('[contenteditable=true]').last()
     await composer.fill('Plan the concurrent review.')
     await composer.press('Enter')
-    await room.getByRole('button', { name: 'Tasks and context' }).click()
-    const inspector = page.getByRole('complementary', { name: 'Tasks and context' })
+    await room.getByRole('button', { name: /^Progress/ }).click()
+    const inspector = page.getByRole('complementary', { name: 'Work progress' })
     const builder = inspector
-      .getByText('@Builder Hold the concurrent review.', { exact: true })
+      .getByRole('heading', { name: 'Hold the concurrent review.', exact: true })
       .locator('..')
     await expect(builder.getByText('Running', { exact: true })).toBeVisible()
     await inspector.getByRole('button', { name: 'Close' }).click()

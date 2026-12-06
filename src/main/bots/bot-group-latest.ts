@@ -116,7 +116,9 @@ async function settleReplyIntent(
     : null
   const alreadyPosted = message.postedReply?.operationId === operationId
   const postedReply =
-    finished && message.mailFollowUp && !alreadyPosted
+    finished &&
+    (message.mailFollowUp || (message.taskId && message.turns.length === 1)) &&
+    !alreadyPosted
       ? {
           after: groups.store.roomMessages(groupId, threadId, 1, after + 1)[0]?.sequence ?? 0,
           reply

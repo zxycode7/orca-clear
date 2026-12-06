@@ -3,7 +3,8 @@ import type { NativeChatTurnDiffFile } from '../../../../shared/native-chat/tool
 
 export type ConversationInspectorPage =
   | { kind: 'activity' }
-  | { kind: 'commit'; fileId: string }
+  | { kind: 'library' }
+  | { kind: 'commit'; fileId: string; path?: string }
   | { kind: 'patch'; file: NativeChatTurnDiffFile }
 
 export const ConversationInspectorContext = createContext<

@@ -29,8 +29,13 @@ export function MessengerColumn({
     deltaSign: sign,
     setWidth: onResize,
     measureStartSize: (node) => node.clientWidth,
-    measureMaxSize: (node) =>
-      Math.min(max, (node.parentElement?.clientWidth ?? max) - (side === 'left' ? 380 : 300))
+    measureMaxSize: (node) => {
+      const region = side === 'left' ? node.closest('[data-messenger-shell]') : node.parentElement
+      return Math.max(
+        min,
+        Math.min(max, (region?.clientWidth ?? max) - (side === 'left' ? 380 : 300))
+      )
+    }
   })
   return (
     <div ref={containerRef} className={className} data-messenger-column={side}>

@@ -48,11 +48,13 @@ export async function projectChatHistoryForCaller(
   context: RpcContext
 ) {
   const scope = historyScope(params, context)
-  const { query, author, since, until, before, messageId, offset } = params
+  const { query, author, category, senderKind, since, until, before, messageId, offset } = params
   const page = await context.runtime.readProjectChatHistory({
     ...scope,
     query,
     author,
+    category,
+    senderKind,
     since,
     until,
     before,
@@ -63,6 +65,9 @@ export async function projectChatHistoryForCaller(
   const current = historyScope(params, context)
   if (current.groupId !== scope.groupId || current.threadId !== scope.threadId) {
     throw new InvalidArgumentError('Project chat membership changed.')
+  }
+  if (context.caller?.kind === 'local-cli' && page.entries.some((entry) => entry.workspace)) {
+    return { ...page, entries: page.entries.map(({ workspace: _workspace, ...entry }) => entry) }
   }
   return page
 }

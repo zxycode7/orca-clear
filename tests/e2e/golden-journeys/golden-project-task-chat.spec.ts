@@ -177,13 +177,26 @@ test('@golden creates, configures and recovers a project task chat', async ({
   await expect(dialog.getByRole('combobox', { name: 'Lead contact' })).toContainText('Architect')
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await room.getByRole('button', { name: 'Chat history' }).click()
-  await dialog.getByRole('textbox', { name: 'Search messages' }).fill('CSV')
-  await dialog.getByRole('button', { name: 'Search', exact: true }).click()
-  await dialog.getByRole('button', { name: /Use the approved CSV columns/ }).click()
+  const library = room.locator('[data-room-library]')
+  await library.getByRole('searchbox', { name: 'Search messages' }).fill('CSV')
+  const result = library
+    .getByRole('article')
+    .filter({ hasText: 'Use the approved CSV columns.' })
+    .first()
+  await result.getByRole('button').first().click()
+  await library
+    .getByRole('button', { name: 'View source message' })
+    .filter({ visible: true })
+    .first()
+    .click()
   await expect(
     dialog.getByRole('article').filter({ hasText: 'Use the approved CSV columns.' })
   ).toBeVisible()
   await page.keyboard.press('Escape')
+  await room
+    .getByRole('navigation', { name: 'Conversation views' })
+    .getByRole('button', { name: 'Messages', exact: true })
+    .click()
 
   await room.getByRole('button', { name: 'More options' }).click()
   await page.getByRole('menuitem', { name: 'Archive chat' }).click()

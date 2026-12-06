@@ -1,12 +1,14 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 
+export const BotTaskRunWorkspace = lazyZodSchema(() =>
+  z.object({ workspaceId: z.string().min(1), path: z.string().min(1) })
+)
+
 export const BotTaskWorkspaceSchema = lazyZodSchema(() => {
-  const binding = z.object({
-    workspaceId: z.string().min(1),
+  const binding = BotTaskRunWorkspace.extend({
     repoId: z.string().min(1),
-    hostId: z.string().min(1),
-    path: z.string().min(1)
+    hostId: z.string().min(1)
   })
   return z.discriminatedUnion('kind', [
     binding.extend({

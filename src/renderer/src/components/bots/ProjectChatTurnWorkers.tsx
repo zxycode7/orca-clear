@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { RoomNavigationContext } from '@/components/messenger/ConversationTabs'
+import { useContext, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTranslate } from '@/i18n/use-translate'
@@ -18,13 +19,16 @@ import { WorkerActivityRow } from './WorkerActivityRow'
 export function ProjectChatTurnWorkers({
   turn,
   hostId,
-  visible
+  visible,
+  initialOpen = false
 }: {
   turn: BotGroupTurn
   hostId: ExecutionHostId
   visible: boolean
+  initialOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initialOpen)
+  const nav = useContext(RoomNavigationContext)
   const t = useTranslate()
   const offline = useBotHostOffline(hostId)
   const reading = open && visible && !offline
@@ -61,7 +65,12 @@ export function ProjectChatTurnWorkers({
               canStop={!offline && !!worker && !turn.revoked && canStopOrchestrationWorker(target)}
               onOpen={
                 !offline && worker && !sessionWorkerNeverStarted(worker)
-                  ? () => openOrchestrationWorker(worker, target)
+                  ? () => {
+                      if (worker.host !== 'remote' && worker.worktreeId) {
+                        nav?.includeWorkspace(worker.worktreeId)
+                      }
+                      return openOrchestrationWorker(worker, target)
+                    }
                   : undefined
               }
             />

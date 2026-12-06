@@ -114,16 +114,13 @@ export function ProjectConversationList({
           <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">{title}</h1>
           {section === 'messages' ? (
             <>
-              <Button
-                variant="messenger-primary"
-                size="sm"
-                aria-label={t('projectChats.newDirect', 'New direct chat')}
+              <Action
+                label={t('projectChats.newDirect', 'New direct chat')}
                 disabled={!supported}
                 onClick={() => onCreate('direct')}
               >
                 <SquarePen />
-                {t('messenger.compose', 'New chat')}
-              </Button>
+              </Action>
               <Action
                 label={t('projectChats.newTask', 'New group chat')}
                 disabled={!supported}

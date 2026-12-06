@@ -1,14 +1,16 @@
 import { MessengerWindowBar } from './MessengerWindowBar'
 import { appendNativeChatDraftCache } from '@/components/native-chat/drafts/native-chat-draft-views'
 import { clearProjectChatIntent, useProjectChatIntent } from '@/lib/project-chat-intent'
-import { openChatProjectWorkbench } from '@/lib/project-chat-workspace'
+import { useConversationNavigation } from './use-conversation-navigation'
+import { RoomNavigationContext } from './ConversationTabs'
+import { ConversationWorkspaceHeader } from './ConversationWorkspaceHeader'
 import { ProjectEntry } from './ProjectEntry'
 import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
 import { useBots } from '@/lib/bot-catalog'
-import { useBotGroups, refreshBotHostGroups } from '@/lib/bot-group-list'
+import { useBotGroups } from '@/lib/bot-group-list'
 import { cancelBotGroupOpen, openBotGroup } from '@/lib/bot-group-catalog'
 import { useProjectChatDirectory } from '@/lib/project-chat-directory'
 import {
@@ -18,20 +20,19 @@ import {
   selectedChatProjectKey,
   markProjectHomeUsed
 } from '@/lib/project-chat-selection'
-import { adoptProjectChat, createProjectChat } from '@/lib/project-chat-create'
+import { adoptProjectChat } from '@/lib/project-chat-create'
 import { cn } from '@/lib/class-names'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { botErrorText } from '@/components/bots/bot-presentation'
 import { useBotHostLabels } from '@/components/bots/use-bot-host-label'
 import { useOpenChatProject } from './use-open-chat-project'
-import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
-import type { Bot, BotAgent } from '../../../../shared/bot-types'
+import { useDirectConversation, directConversationWith } from './use-direct-conversation'
+import type { BotAgent } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { ProjectConversationList } from './ProjectConversationList'
 import { ConversationPane } from './ConversationPane'
 import { MessengerRail, type MessengerSection } from './MessengerRail'
 
-const MessengerSettings = lazyWithRetry(() => import('./MessengerSettings'))
 const Members = lazyWithRetry(() =>
   import('@/components/bots/ProjectChatMembersDialog').then((m) => ({
     default: m.ProjectChatMembersDialog
@@ -66,7 +67,7 @@ export default function MessagesDesktop(): React.JSX.Element | null {
     rooms.find(
       (g) => g.id === tab.entityId || g.threads?.some((thread) => thread.id === tab.entityId)
     )
-  const [section, setSection] = useState<MessengerSection | 'settings'>('messages')
+  const [section, setSection] = useState<MessengerSection>('messages')
   const [invite, setInvite] = useState<{ id: string; agent?: BotAgent; draft?: string } | null>(
     null
   )
@@ -74,13 +75,30 @@ export default function MessagesDesktop(): React.JSX.Element | null {
   const [creating, setCreating] = useState<'direct' | 'task' | 'contact' | null>(null)
   const [detail, setDetail] = useState(false)
   const [choosingProject, setChoosingProject] = useState(false)
-  const [sending, setSending] = useState(false)
-  const openingDirect = useRef(false)
-  const directMutation = useRef<{ key: string; id: string } | null>(null)
+  const {
+    navigation,
+    origin,
+    room: currentRoom,
+    roomId
+  } = useConversationNavigation(
+    project,
+    rooms,
+    section === 'messages' && !choosingProject ? room : null,
+    tab?.entityId
+  )
   const restored = useRef<string | null>(null)
   const lastSeen = useRef<{ project: string; room: string; entity: string } | null>(null)
   const contact = contacts.find((bot) => bot.id === contactId)
   const chooseSection = (next: MessengerSection | 'settings') => {
+    if (next === 'settings') {
+      const state = useAppStore.getState()
+      state.openSettingsPage()
+      state.openSettingsTarget({ pane: 'chat', repoId: null })
+      return
+    }
+    if (next === 'messages') {
+      navigation?.inspect(null)
+    }
     useAppStore.getState().setActiveView('messages')
     setChoosingProject(false)
     cancelBotGroupOpen()
@@ -126,16 +144,7 @@ export default function MessagesDesktop(): React.JSX.Element | null {
       return
     }
     if (project && supported && intent && intent.kind !== 'adopt' && !choosingProject) {
-      const existing =
-        intent.resume &&
-        intent.bot &&
-        rooms.find(
-          (g) =>
-            !g.archived &&
-            g.conversationKind === 'direct' &&
-            g.members.length === 1 &&
-            g.members[0].botId === intent.bot?.id
-        )
+      const existing = intent.resume && intent.bot && directConversationWith(rooms, intent.bot.id)
       if (existing) {
         if (intent.draft) {
           appendNativeChatDraftCache(chatRoomDraftKey(existing.id, existing.hostId), intent.draft)
@@ -182,48 +191,7 @@ export default function MessagesDesktop(): React.JSX.Element | null {
         : resume.id
     void openBotGroup(resume, entity).catch((e: unknown) => toast.error(botErrorText(e)))
   }, [project, room, rooms, section, choosingProject, inMessages, tab])
-  const messageContact = async (bot: Bot) => {
-    if (!project || !supported || openingDirect.current) {
-      return
-    }
-    const existing = rooms.find(
-      (g) =>
-        !g.archived &&
-        g.conversationKind === 'direct' &&
-        g.members.length === 1 &&
-        g.members[0].botId === bot.id
-    )
-    if (existing) {
-      open(existing)
-      return
-    }
-    openingDirect.current = true
-    setSending(true)
-    const keyOfProject = project.key
-    const key = JSON.stringify([project.key, bot.id])
-    if (directMutation.current?.key !== key) {
-      directMutation.current = { key, id: createNonSecureContextUuid() }
-    }
-    await createProjectChat(project, 'direct', directMutation.current.id, {
-      name: bot.name,
-      botIds: [bot.id],
-      replyMode: { kind: 'bot', botId: bot.id }
-    })
-      .then(async ({ group }) => {
-        await refreshBotHostGroups(project.hostId)
-        if (
-          selectedChatProjectKey() === keyOfProject &&
-          useAppStore.getState().activeView === 'messages'
-        ) {
-          open(group)
-        }
-      })
-      .catch((error: unknown) => toast.error(botErrorText(error)))
-      .finally(() => {
-        openingDirect.current = false
-        setSending(false)
-      })
-  }
+  const { sending, messageContact } = useDirectConversation(project, rooms, supported, open)
   const windowBar = (
     <MessengerWindowBar
       project={choosingProject || intent?.kind === 'adopt' ? undefined : project}
@@ -261,20 +229,51 @@ export default function MessagesDesktop(): React.JSX.Element | null {
         setSection('messages')
         setChoosingProject(true)
       }}
-      onWorkbench={() =>
-        void openChatProjectWorkbench(
-          project,
-          room ?? rooms.find((g) => g.id === lastProjectRoom(project.key))
-        ).catch((e: unknown) => toast.error(botErrorText(e)))
-      }
+    />
+  )
+  const directory = project && (
+    <ProjectConversationList
+      project={project}
+      section={section}
+      rooms={rooms}
+      unassigned={groups.filter((g) => !g.projectId && g.hostId === project.hostId)}
+      contacts={contacts}
+      activeRoom={currentRoom?.id}
+      contact={contact}
+      supported={supported}
+      detail={!!origin || detail}
+      onCreate={(kind) => {
+        useAppStore.getState().setActiveView('messages')
+        setInvite(null)
+        setCreating(kind)
+      }}
+      onOpen={open}
+      onReveal={() => {
+        useAppStore.getState().setActiveView('messages')
+        setDetail(false)
+      }}
+      onContact={(bot) => {
+        setContactId(bot.id)
+        setDetail(true)
+      }}
     />
   )
   if (!inMessages) {
     return project ? (
-      <>
-        <div className="col-span-2 row-start-1">{windowBar}</div>
-        <div className="col-start-1 row-start-2 flex min-h-0">{rail}</div>
-      </>
+      <RoomNavigationContext value={navigation}>
+        <div className="messenger-native-title">{windowBar}</div>
+        <div className="messenger-native-rail">{rail}</div>
+        {origin && currentRoom && roomId && (
+          <>
+            <div className="messenger-workspace-directory">{directory}</div>
+            <ConversationWorkspaceHeader
+              group={currentRoom}
+              roomId={roomId}
+              projectIsGit={!!project.hasGit}
+            />
+          </>
+        )}
+      </RoomNavigationContext>
     ) : null
   }
   return (
@@ -283,14 +282,7 @@ export default function MessagesDesktop(): React.JSX.Element | null {
       data-messenger=""
     >
       {windowBar}
-      {section === 'settings' && !choosingProject && !intent ? (
-        <div className="flex min-h-0 flex-1">
-          {rail}
-          <Suspense fallback={null}>
-            <MessengerSettings onBack={() => chooseSection('messages')} />
-          </Suspense>
-        </div>
-      ) : !project || choosingProject || intent?.kind === 'adopt' ? (
+      {!project || choosingProject || intent?.kind === 'adopt' ? (
         <ProjectEntry
           projects={
             intent?.kind === 'adopt'
@@ -318,47 +310,29 @@ export default function MessagesDesktop(): React.JSX.Element | null {
           }}
         />
       ) : (
-        <div className="flex min-h-0 flex-1">
+        <div className="messenger-desktop-body flex min-h-0 flex-1">
           <div className={cn('flex', detail && '@max-[660px]/messenger:hidden')}>{rail}</div>
-          <ProjectConversationList
-            project={project}
-            section={section === 'contacts' ? 'contacts' : 'messages'}
-            rooms={rooms}
-            unassigned={groups.filter((g) => !g.projectId && g.hostId === project.hostId)}
-            contacts={contacts}
-            activeRoom={room?.id}
-            contact={contact}
-            supported={supported}
-            detail={detail}
-            onCreate={(kind) => {
-              setInvite(null)
-              setCreating(kind)
-            }}
-            onOpen={open}
-            onReveal={() => setDetail(false)}
-            onContact={(bot) => {
-              setContactId(bot.id)
-              setDetail(true)
-            }}
-          />
-          <ConversationPane
-            section={section === 'contacts' ? 'contacts' : 'messages'}
-            detail={detail}
-            room={room}
-            tab={tab}
-            contact={contact}
-            supported={supported}
-            sending={sending}
-            contacts={contacts}
-            rooms={rooms}
-            onRoom={open}
-            onBack={() => setDetail(false)}
-            onMessage={(bot) => void messageContact(bot)}
-            onCreate={(kind) => {
-              setInvite(null)
-              setCreating(kind)
-            }}
-          />
+          {directory}
+          <RoomNavigationContext value={navigation}>
+            <ConversationPane
+              section={section}
+              detail={detail}
+              room={room}
+              tab={tab}
+              contact={contact}
+              supported={supported}
+              sending={sending}
+              contacts={contacts}
+              rooms={rooms}
+              onRoom={open}
+              onBack={() => setDetail(false)}
+              onMessage={(bot) => void messageContact(bot)}
+              onCreate={(kind) => {
+                setInvite(null)
+                setCreating(kind)
+              }}
+            />
+          </RoomNavigationContext>
           <Suspense fallback={null}>
             {project && (creating === 'direct' || creating === 'task') && (
               <Members

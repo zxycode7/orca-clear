@@ -10,6 +10,10 @@ export const getChatBehaviorTitle = (t: Translate = translate): string =>
   t('components.settings.nativeChat.behaviorTitle', 'Behavior')
 
 export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
+  foldReplies: {
+    targetSectionId: 'chat-fold-room-replies',
+    title: translate('messenger.foldReplies', 'Fold long bot replies')
+  },
   resumeOnRestart: {
     targetSectionId: NATIVE_CHAT_RESUME_SETTING_SECTION_ID,
     title: translate(

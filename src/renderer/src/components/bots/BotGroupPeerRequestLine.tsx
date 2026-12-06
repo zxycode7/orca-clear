@@ -19,6 +19,9 @@ export function BotGroupPeerRequestLine({
       <ProjectChatDeliveryCommit
         group={group}
         commit={message.deliveryCommit}
+        subject={message.deliverySubject}
+        files={message.deliveryFiles}
+        count={message.deliveryFileCount}
         deliveryId={message.id}
         roomId={message.threadId ?? group.id}
       />
@@ -26,7 +29,12 @@ export function BotGroupPeerRequestLine({
   }
   const line = botGroupPeerLine(message)
   return (
-    <p data-group-peer-request className="text-center text-xs text-chat-foreground-faint">
+    <p
+      data-group-peer-request
+      className={
+        group?.projectId ? 'room-handoff' : 'text-center text-xs text-chat-foreground-faint'
+      }
+    >
       {line.kind === 'assigned'
         ? t('bots.groups.peerAssigned', '{{from}} assigned this to {{to}}', line)
         : line.kind === 'asked'

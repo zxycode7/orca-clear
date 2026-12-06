@@ -139,6 +139,7 @@ export function SettingsSidebar({
   onOpenSearchResult
 }: SettingsSidebarProps): React.JSX.Element {
   const t = useTranslate()
+  const fromChat = useAppStore((s) => s.previousViewBeforeSettings === 'messages')
   const searchQuery = useAppStore((state) => state.settingsSearchInputQuery)
   const setSearchQuery = useAppStore((state) => state.setSettingsSearchQuery)
   const navScrollRef = useRef<HTMLDivElement>(null)
@@ -254,7 +255,9 @@ export function SettingsSidebar({
           className="w-full justify-start gap-2 text-[13px] text-muted-foreground"
         >
           <ArrowLeft className="size-4" />
-          {t('auto.components.settings.SettingsSidebar.60f8a673a7', 'Back to app')}
+          {fromChat
+            ? t('room.backChat', 'Back to conversation')
+            : t('auto.components.settings.SettingsSidebar.60f8a673a7', 'Back to app')}
         </Button>
       </div>
 

@@ -24,11 +24,29 @@ export function readProjectRoomRuns(
     ) {
       return []
     }
+    const root =
+      post.rootRequestId && post.rootRequestId !== post.id
+        ? groups.store.message(post.rootRequestId)
+        : post
+    const source = root?.groupId === group.id && root.threadId === threadId ? root : post
+    const mention = post.mentioned ? post.text.lastIndexOf(`@${turn.botName}`) : -1
+    const assignment = mention >= 0 ? post.text.slice(mention).split('\n')[0] : post.text
     return [
       {
         botId: turn.botId,
         botName: turn.botName,
-        assignment: post.text.slice(0, 240),
+        assignment: assignment.slice(0, 240),
+        source: {
+          id: source.id,
+          text: source.text.slice(0, 240),
+          at: source.createdAt,
+          author: source.author.kind === 'bot' ? source.author.name : null
+        },
+        post: {
+          id: post.id,
+          at: post.createdAt,
+          from: post.author.kind === 'bot' ? post.author.name : null
+        },
         state: run.state,
         agent: turn.agent,
         operationId: turn.operationId,

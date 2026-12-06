@@ -100,6 +100,11 @@ export async function verifyProjectChatTerminal(page: Page, groupId: string, scr
   const worker = room.getByRole('button', { name: /Check format/ }).first()
   await worker.click()
   await waitForTerminalOutput(page, 'GOLDEN_STUB_AGENT_READY', 20_000)
+  await expect(
+    page
+      .locator('.messenger-workspace-heading')
+      .getByRole('heading', { name: 'Windowless handoff' })
+  ).toBeVisible()
   await reopen()
   await expect(composer).toHaveText('Keep this note while I inspect the terminal.')
   if (!(await worker.isVisible())) {

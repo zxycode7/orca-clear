@@ -190,7 +190,16 @@ test('@golden finishes the next project assignment with no window or phone conne
         .filter({ hasText: 'Prepare the windowless fixture plan.' })
     ).toBeVisible()
     await restored.page.keyboard.press('Escape')
-    await room.getByRole('button', { name: `Review commit ${commit.slice(0, 12)}` }).click()
+    await room.getByRole('button', { name: 'Shared items', exact: true }).click()
+    const library = room.locator('[data-room-library]')
+    await library.getByRole('button', { name: 'Files', exact: true }).click()
+    await library.getByRole('searchbox').fill('delivery.txt')
+    await library
+      .getByRole('button', { name: 'Review changes to delivery.txt', exact: true })
+      .filter({ visible: true })
+      .first()
+      .click()
+    await expect(restored.page.getByRole('complementary', { name: 'Code review' })).toBeVisible()
     await expect(
       restored.page
         .locator('[data-combined-diff-section-row]')

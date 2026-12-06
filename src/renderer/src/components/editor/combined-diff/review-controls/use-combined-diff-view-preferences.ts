@@ -22,6 +22,7 @@ export type CombinedDiffViewPreferences = {
 }
 
 export function useCombinedDiffViewPreferences({
+  roomReview,
   combinedDiffFileTreeVisibleByDefault,
   diffDefaultView,
   diffShowWhitespace,
@@ -30,6 +31,7 @@ export function useCombinedDiffViewPreferences({
   setSections,
   updateSettings
 }: {
+  roomReview?: 'compact' | 'wide'
   combinedDiffFileTreeVisibleByDefault: boolean | undefined
   diffDefaultView: DiffViewSettings['diffDefaultView'] | undefined
   diffShowWhitespace: boolean | undefined
@@ -93,10 +95,13 @@ export function useCombinedDiffViewPreferences({
     void updateSettings({ diffShowWhitespace: diffShowWhitespace !== true })
   }, [diffShowWhitespace, updateSettings])
 
+  const [roomTreeHidden, setRoomTreeHidden] = useState<boolean | null>(null)
   return {
-    fileTreeCollapsed,
+    fileTreeCollapsed: roomReview
+      ? (roomTreeHidden ?? roomReview === 'compact')
+      : fileTreeCollapsed,
     setAllSectionsCollapsed,
-    setFileTreeCollapsed,
+    setFileTreeCollapsed: roomReview ? setRoomTreeHidden : setFileTreeCollapsed,
     sideBySide,
     toggleDiffShowWhitespace,
     toggleDiffWordWrap,

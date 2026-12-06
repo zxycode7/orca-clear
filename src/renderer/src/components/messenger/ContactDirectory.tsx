@@ -1,3 +1,5 @@
+import { useBotHostLabel } from '@/components/bots/use-bot-host-label'
+import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useBotPurposes, useKnownBotPurposes } from '@/components/bots/use-bot-purposes'
 import { botRefKey } from '@/lib/bot-hosts'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -8,7 +10,15 @@ import { ConversationAvatar } from './ConversationAvatar'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { ChevronRight, MessageCircle, SlidersHorizontal, UserRound } from 'lucide-react'
+import {
+  ChevronRight,
+  MessageCircle,
+  SlidersHorizontal,
+  UserRound,
+  Cpu,
+  Monitor,
+  PauseCircle
+} from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { BotAvatar } from '@/components/bots/BotAvatar'
@@ -125,6 +135,8 @@ export function ContactProfile({
         .catch(console.error)
     }
   }, [bot, home])
+  const hostName = useBotHostLabel(bot.hostId)
+  const offline = useBotHostOffline(bot.hostId)
   const knownPurposes = useKnownBotPurposes()
   const liveDescription = useBotSoulDescription(home ? { bot, folderPath: home.folderPath } : null)
   const description = liveDescription ?? knownPurposes.get(botRefKey(bot))
@@ -133,9 +145,9 @@ export function ContactProfile({
       !g.archived && g.conversationKind !== 'direct' && g.members.some((m) => m.botId === bot.id)
   )
   return (
-    <div className="messenger-contact-surface scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-8 sm:py-12">
-      <article className="mx-auto w-full max-w-md overflow-hidden rounded-xl border bg-background shadow-xs">
-        <div className="p-5 sm:p-6">
+    <div className="messenger-contact-surface scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">
+      <article className="mx-auto w-full max-w-2xl overflow-hidden rounded-xl border bg-background">
+        <div className="room-profile-heading">
           <div className="flex items-center gap-4">
             <BotAvatar bot={bot} size="large" className="size-16 rounded-2xl text-xl" />
             <div className="min-w-0">
@@ -158,6 +170,37 @@ export function ContactProfile({
             </Button>
           </div>
         </div>
+        <section className="grid gap-4 border-t p-5 sm:grid-cols-2">
+          <div className="flex items-start gap-3">
+            <Cpu className="mt-0.5 size-4 text-muted-foreground" />
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {t('room.provider', 'Agent and model')}
+              </p>
+              <p className="mt-1 text-sm">
+                {bot.agent}
+                {bot.launch?.model && (
+                  <span className="ml-2 font-mono text-xs">{bot.launch.model}</span>
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <Monitor className="mt-0.5 size-4 text-muted-foreground" />
+            <div>
+              <p className="text-xs text-muted-foreground">{t('room.host', 'Execution host')}</p>
+              <p className="mt-1 text-sm">
+                {hostName ?? t('bots.groups.thisComputer', 'This computer')}
+              </p>
+            </div>
+          </div>
+          {(offline || bot.paused) && (
+            <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+              <PauseCircle className="size-4" />
+              {offline ? t('room.offline', 'Host offline') : t('room.paused', 'Paused')}
+            </p>
+          )}
+        </section>
         {shared.length > 0 && (
           <section className="border-t p-3">
             <h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">
@@ -175,7 +218,19 @@ export function ContactProfile({
                   members={contacts.filter((c) => g.members.some((m) => m.botId === c.id))}
                   className="size-8"
                 />
-                <span className="min-w-0 flex-1 truncate text-sm">{g.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{g.name}</span>
+                  {g.latest && (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {g.latest.authorName ?? t('bots.groups.you', 'You')} · {g.latest.text}
+                    </span>
+                  )}
+                </span>
+                {g.replyMode.kind === 'bot' && g.replyMode.botId === bot.id && (
+                  <span className="text-xs text-muted-foreground">
+                    {t('projectChats.lead', 'Lead contact')}
+                  </span>
+                )}
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
             ))}

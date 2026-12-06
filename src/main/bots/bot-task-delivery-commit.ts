@@ -10,11 +10,11 @@ import { requireRepoLocalGitRoute } from '../workspaces/execution-host/repo-exec
 const oid = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
 
 /** A delivery trailer names a Git artifact. It does not establish that the provider finished its turn. */
-export async function findTaskDeliveryCommit(
+async function findTaskDeliveryCommit(
   runtime: OrcaRuntimeService,
   workspace: BotTaskWorkspace | undefined,
   turn: BotGroupTurn
-): Promise<string | undefined> {
+): Promise<{ commit: string; subject?: string } | undefined> {
   if (workspace?.kind !== 'git' || isReadOnlyProjectChatSession(turn.sessionId)) {
     return
   }
@@ -65,7 +65,10 @@ export async function findTaskDeliveryCommit(
   }
   if (matches.length === 1) {
     await git(['merge-base', '--is-ancestor', workspace.baseCommit, matches[0]])
-    return matches[0]
+    const subject = await git(['show', '-s', '--format=%s', matches[0], '--'])
+      .then(({ stdout }) => stdout.trim().slice(0, 320))
+      .catch(() => undefined)
+    return { commit: matches[0], subject }
   }
   return undefined
 }
@@ -92,13 +95,23 @@ export async function recordTaskDeliveryCommit(
     return 'absent'
   }
   const workspace = groups.store.get(groupId).taskWorkspace
-  let commit: string | undefined
+  let delivery: Awaited<ReturnType<typeof findTaskDeliveryCommit>>
   try {
-    commit = await findTaskDeliveryCommit(groups.runtime, workspace, turn)
+    delivery = await findTaskDeliveryCommit(groups.runtime, workspace, turn)
   } catch {
     return 'unavailable'
   }
-  if (!commit || !isCurrent() || !groups.store.memberOf(turn.sessionId)) {
+  if (!delivery || !isCurrent() || !groups.store.memberOf(turn.sessionId)) {
+    return 'absent'
+  }
+  const { commit, subject } = delivery
+  const compare =
+    workspace?.kind === 'git'
+      ? await groups.runtime
+          .getRuntimeGitCommitCompare(`id:${workspace.workspaceId}`, commit)
+          .catch(() => null)
+      : null
+  if (!isCurrent() || !groups.store.memberOf(turn.sessionId)) {
     return 'absent'
   }
   if (!groups.store.message(receiptId)) {
@@ -112,6 +125,12 @@ export async function recordTaskDeliveryCommit(
       rootSequence: message.rootSequence ?? message.sequence,
       author: { kind: 'bot', id: turn.botId, name: turn.botName },
       deliveryCommit: commit,
+      ...(subject && { deliverySubject: subject }),
+      ...(compare?.summary.status === 'ready' &&
+        compare.summary.commitOid === commit && {
+          deliveryFileCount: compare.summary.changedFiles,
+          deliveryFiles: compare.entries.slice(0, 128).map((entry) => entry.path)
+        }),
       text: `Git commit ${commit}`,
       createdAt: Date.now(),
       turns: []

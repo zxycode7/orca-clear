@@ -10,7 +10,10 @@ import { activateAndRevealWorkspaceWithOutcome } from './workspace/activation/wo
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { BotGroup } from '../../../shared/bots/bot-group'
 
-export async function revealProjectChatWorkspace(group: BotGroup): Promise<boolean> {
+export async function revealProjectChatWorkspace(
+  group: BotGroup,
+  current?: () => boolean
+): Promise<boolean> {
   const workspace = group.taskWorkspace
   if (!workspace) {
     throw new Error(translate('projectChats.missingWorkspace', 'This workspace is unavailable.'))
@@ -21,6 +24,9 @@ export async function revealProjectChatWorkspace(group: BotGroup): Promise<boole
     : state.fetchFolderWorkspaces({
         runtimeEnvironmentId: runtimeTargetEnvironmentId(botTarget(group))
       }))
+  if (current && !current()) {
+    return false
+  }
   const outcome = activateAndRevealWorkspaceWithOutcome(workspace.workspaceId, {
     executionHostId: group.hostId
   })
@@ -58,10 +64,11 @@ export async function revealProjectChatPanel(
 
 export async function openChatProjectWorkbench(
   project: { id: string; hostId: ExecutionHostId },
-  room?: BotGroup
+  room?: BotGroup,
+  current?: () => boolean
 ): Promise<void> {
   if (room?.projectId === project.id && room.hostId === project.hostId && room.taskWorkspace) {
-    await revealProjectChatWorkspace(room)
+    await revealProjectChatWorkspace(room, current)
     return
   }
   const state = useAppStore.getState()
@@ -72,6 +79,9 @@ export async function openChatProjectWorkbench(
     throw new Error(translate('projectChats.missingWorkspace', 'This workspace is unavailable.'))
   }
   await state.fetchWorktrees(repo.id, { executionHostId: project.hostId })
+  if (current && !current()) {
+    return
+  }
   const result = activateAndRevealWorkspaceWithOutcome(getRepoMainWorktreeId(repo), {
     executionHostId: project.hostId,
     navigationIntent: 'user-open'

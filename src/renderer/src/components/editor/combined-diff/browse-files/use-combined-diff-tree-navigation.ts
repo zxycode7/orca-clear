@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import type { GitBranchChangeEntry } from '../../../../../../shared/git/diff/git-diff-compare-types'
 import type { GitStatusEntry } from '../../../../../../shared/git/status/git-status-types'
 import type { DiffSection } from '../../diff/sections/diff-section-types'
@@ -16,6 +16,8 @@ export type CombinedDiffTreeNavigation = {
 
 // Inject navigation targets to keep this module a leaf of the tree folder.
 export function useCombinedDiffTreeNavigation({
+  initialPath,
+  entries,
   ensureSectionLoaded,
   entrySignature,
   markDirectScrollInput,
@@ -26,6 +28,8 @@ export function useCombinedDiffTreeNavigation({
   toggleSection,
   treeMode
 }: {
+  initialPath?: string
+  entries?: readonly (GitBranchChangeEntry | GitStatusEntry)[]
   ensureSectionLoaded: (index: number) => void
   entrySignature: string
   markDirectScrollInput: () => void
@@ -137,6 +141,18 @@ export function useCombinedDiffTreeNavigation({
       treeMode
     ]
   )
+
+  const openedPath = useRef<string | null>(null)
+  useEffect(() => {
+    if (!initialPath || openedPath.current === initialPath || !sections.length) {
+      return
+    }
+    const entry = entries?.find((item) => item.path === initialPath)
+    if (entry) {
+      openedPath.current = initialPath
+      handleTreeNavigate(entry)
+    }
+  }, [initialPath, entries, sections.length, handleTreeNavigate])
 
   return {
     activeTreeSectionKey,

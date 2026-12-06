@@ -1,3 +1,9 @@
+import {
+  useFoldChatReplies,
+  setFoldChatReplies,
+  useSelectedChatProject
+} from '@/lib/project-chat-selection'
+import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import { AppearanceChatSection } from '../appearance/chat/AppearanceChatSection'
 import { ChatBehaviorSetting } from './ChatBehaviorSetting'
@@ -13,7 +19,7 @@ import { useAppStore } from '../../../store/index'
 import { getChatAppearanceSearchEntries } from '../appearance/chat/chat-appearance-search'
 import { ChatTurnActivitySetting } from './ChatTurnActivitySetting'
 import { getChatTurnActivityTitle } from './chat-turn-activity-search'
-import { getChatBehaviorTitle } from './chat-behavior-search'
+import { getChatBehaviorTitle, getChatBehaviorEntriesByKey } from './chat-behavior-search'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
 import { ChatAgentLaunchSettings } from './ChatAgentLaunchSettings'
 import { getChatLaunchEntriesByKey } from './chat-launch-search'
@@ -48,6 +54,8 @@ export function ChatSettingsSection({
   isMounted: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const fold = useFoldChatReplies()
+  const inProject = useSelectedChatProject() !== null
   const query = useAppStore((state) => state.settingsSearchQuery)
   const title = t('settings.appearance.chat.title', 'Chat UI')
   const appearanceTitle = t('auto.components.settings.Settings.2b4474780a', 'Appearance')
@@ -66,26 +74,19 @@ export function ChatSettingsSection({
     >
       {isMounted ? (
         <>
-          {showDesktopOnlySettings ? (
-            <>
-              <SearchableSetting
-                {...launchEntries.default}
-                id={launchEntries.default.targetSectionId}
-                className="max-w-none"
-                forceVisible={matchesSettingsSearch(query, [{ title }])}
-              >
-                <AgentDefaultSurfaceSection settings={settings} presentation="switch" />
-              </SearchableSetting>
-              <SearchableSetting
-                {...launchEntries.agents}
-                id={launchEntries.agents.targetSectionId}
-                className="max-w-none"
-                forceVisible={matchesSettingsSearch(query, [{ title }])}
-              >
-                <ChatAgentLaunchSettings settings={settings} updateSettings={updateSettings} />
-              </SearchableSetting>
-            </>
-          ) : null}
+          <SearchableSetting
+            id="chat-fold-room-replies"
+            {...getChatBehaviorEntriesByKey().foldReplies}
+            forceVisible={showAllBehavior}
+          >
+            <SettingsGroup title={t('messenger.messages', 'Messages')}>
+              <SettingsSwitchRow
+                label={t('messenger.foldReplies', 'Fold long bot replies')}
+                checked={fold}
+                onChange={() => setFoldChatReplies(!fold)}
+              />
+            </SettingsGroup>
+          </SearchableSetting>
           {matchesSettingsSearch(query, [{ title }, ...getChatAppearanceSearchEntries(t)]) ? (
             <SettingsGroup id="chat-appearance" title={appearanceTitle}>
               <AppearanceChatSection
@@ -99,6 +100,29 @@ export function ChatSettingsSection({
                 ])}
               />
             </SettingsGroup>
+          ) : null}
+          {showDesktopOnlySettings ? (
+            <>
+              <SearchableSetting
+                {...launchEntries.default}
+                id={launchEntries.default.targetSectionId}
+                className="max-w-none"
+                forceVisible={matchesSettingsSearch(query, [{ title }])}
+              >
+                <AgentDefaultSurfaceSection
+                  settings={settings}
+                  presentation={inProject ? 'room' : 'switch'}
+                />
+              </SearchableSetting>
+              <SearchableSetting
+                {...launchEntries.agents}
+                id={launchEntries.agents.targetSectionId}
+                className="max-w-none"
+                forceVisible={matchesSettingsSearch(query, [{ title }])}
+              >
+                <ChatAgentLaunchSettings settings={settings} updateSettings={updateSettings} />
+              </SearchableSetting>
+            </>
           ) : null}
           <ChatTurnActivitySetting
             settings={settings}

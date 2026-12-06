@@ -1,19 +1,17 @@
+import { ConversationLibrary } from '@/components/messenger/ConversationLibrary'
+import { RoomNavigationContext } from '@/components/messenger/ConversationTabs'
 import { ConversationInspector } from '@/components/messenger/ConversationInspector'
-import {
-  ConversationInspectorContext,
-  type ConversationInspectorPage
-} from '@/components/messenger/conversation-inspector-context'
+import { ConversationInspectorContext } from '@/components/messenger/conversation-inspector-context'
 import { NativeChatAnswerFoldLines } from '../native-chat/messages/rows/native-chat-bot-answer-context'
 import { chatRoomDraftKey, useFoldChatReplies } from '@/lib/project-chat-selection'
 import { ProjectChatAccessNotice } from './ProjectChatAccessNotice'
 import { useBotHostOffline } from '@/lib/bot-host-views'
-import { botTarget, callBotRpc } from '@/lib/bot-hosts'
+import { botTarget } from '@/lib/bot-hosts'
 import { botGroupReplyDraft } from '../../../../shared/bots/bot-group-mentions'
 import { BotGroupTranscriptOwner, useBotGroupFileContexts } from './BotGroupTranscriptOwner'
-import { translate } from '@/i18n/i18n'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { stopBotGroupWork } from '@/lib/bot-group-rpc'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '@/store'
-import { toast } from 'sonner'
 import { useBots } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { botGroupRoomLabel } from '@/lib/bot-group-room-label'
@@ -65,6 +63,7 @@ const EMPTY_MESSAGES: BotGroupMessage[] = []
 export function BotGroupChat({
   roomId,
   messenger = false,
+  companion = false,
   hostId,
   tabId,
   isVisible,
@@ -72,6 +71,7 @@ export function BotGroupChat({
 }: {
   /** The room tab's entity: the group's id, or one of its threads'. */
   roomId: string
+  companion?: boolean
   messenger?: boolean
   hostId?: string
   tabId: string
@@ -79,7 +79,10 @@ export function BotGroupChat({
   isFocusedGroup: boolean
 }): React.JSX.Element {
   const groups = useBotGroups()
-  const [inspector, setInspector] = useState<ConversationInspectorPage | null>(null)
+  const navigation = useContext(RoomNavigationContext)
+  const inspector = navigation?.panel
+  const library = !companion && messenger && inspector?.kind === 'library'
+  const setInspector = navigation?.inspect
   const fold = useFoldChatReplies()
   const [queueWrites, setQueueWrites] = useState(false)
   const place = findBotGroupRoom(groups, roomId, hostId)
@@ -110,7 +113,7 @@ export function BotGroupChat({
   )
   const group = data?.group ?? found
   const offline = useBotHostOffline(group?.hostId ?? 'local')
-  useBotGroupRoomRead(group?.folderWorkspaceId, isVisible)
+  useBotGroupRoomRead(group?.folderWorkspaceId, isVisible && !library)
   const loaded = data?.messages ?? EMPTY_MESSAGES
   const timeline = useMemo(
     () => botGroupRoomTimeline(loaded, data?.replies),
@@ -203,22 +206,7 @@ export function BotGroupChat({
       if (!group) {
         return
       }
-      void callBotRpc<{ results: { ok: boolean; refusal?: { message: string } }[] }>(
-        group,
-        'bots.groups.stop',
-        { groupId: group.id, botId, threadId }
-      )
-        .then(({ results }) => {
-          for (const result of results) {
-            if (!result.ok) {
-              toast.error(
-                result.refusal?.message ??
-                  translate('bots.groups.stopCouldNotBeConfirmed', 'Stop could not be confirmed.')
-              )
-            }
-          }
-        })
-        .catch((error: unknown) => toast.error(String(error)))
+      stopBotGroupWork(group, threadId, botId)
     },
     [group, threadId]
   )
@@ -279,7 +267,7 @@ export function BotGroupChat({
   const notice = sendError ?? error
   return (
     <NativeChatPaneFileDropSurface className="@container/room relative flex h-full min-h-0 min-w-0 w-full">
-      <ConversationInspectorContext value={messenger ? setInspector : null}>
+      <ConversationInspectorContext value={messenger ? (setInspector ?? null) : null}>
         <NativeChatAnswerFoldLines value={messenger && fold ? 8 : undefined}>
           <NativeChatSurface
             className="min-w-0 flex-1"
@@ -296,18 +284,11 @@ export function BotGroupChat({
                 onClose={() => setReference(null)}
               />
             )}
-            {group?.projectId && (
+            {group?.projectId && !companion && (
               <ProjectChatHeader
                 key={group.id}
                 group={group}
                 offline={offline}
-                onActivity={
-                  messenger
-                    ? () =>
-                        setInspector(inspector?.kind === 'activity' ? null : { kind: 'activity' })
-                    : undefined
-                }
-                activityOpen={inspector?.kind === 'activity'}
                 runCount={data?.projectRuns?.length}
                 threadId={threadId}
                 onStop={
@@ -327,76 +308,88 @@ export function BotGroupChat({
                   />
                 ))
               : null}
-            <NativeChatMentionNamesContext.Provider value={mentionNames}>
-              <NativeChatTranscriptViewport
-                scrollRef={scrollRef}
-                scrollerProps={scrollerProps}
-                toolRunScroll={toolRunScroll}
-                forwardedGesture={forwardedGesture}
-                showJump={showJump}
-                onJump={jumpToLatest}
-                overlays={<NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />}
-              >
-                <BotGroupTranscriptOwner
-                  context={roomContext}
-                  sessionId={null}
-                  tabId={tabId}
-                  isVisible={isVisible}
-                >
-                  <NativeChatTranscriptColumn
-                    ref={contentRef}
-                    className={
-                      group?.projectId
-                        ? 'gap-4 overflow-x-clip py-4'
-                        : 'space-y-6 overflow-x-clip py-6'
-                    }
-                  >
-                    <BotGroupTimeline
-                      group={group}
-                      timeline={timeline}
-                      ownerRows={ownerRows}
-                      loading={!data}
-                      hasEarlier={data?.hasEarlier}
-                      loadEarlier={loadEarlier}
-                      renderTurn={renderTurn}
-                      runtimeContext={roomContext?.runtimeContext ?? null}
-                      onScrollMessageToTop={scrollMessageToTop}
-                    />
-                  </NativeChatTranscriptColumn>
-                </BotGroupTranscriptOwner>
-              </NativeChatTranscriptViewport>
-            </NativeChatMentionNamesContext.Provider>
-            {group ? (
-              <BotGroupApprovalDock group={group} readers={readers} sessions={sessions} />
-            ) : null}
-            {group && (!group.projectId || group.archived) ? (
-              <ProjectChatAccessNotice group={group} />
-            ) : (
-              <NativeChatComposer
-                ref={composerRef}
-                terminalTabId={tabId}
-                paneKey={`bot-group:${roomId}`}
-                draftScopeKey={draftKey}
-                targetPtyId={null}
-                agent={readers.find((reader) => reader.sessionId === chosenId)?.agent ?? 'claude'}
-                structuredTransport={transport}
-                room={room}
-                isWorking={messenger ? false : working}
-                canSend={Boolean(group) && !offline}
-                onStop={() => stop()}
-                notices={notice ? [{ key: 'bot-group-error', kind: 'error', text: notice }] : []}
+            {library && group && (
+              <ConversationLibrary
+                group={group}
+                threadId={threadId}
+                onRead={setReference}
+                links={roomLinks}
+                tabId={tabId}
               />
             )}
+            <div className={library ? 'hidden' : 'flex min-h-0 flex-1 flex-col'} inert={library}>
+              <NativeChatMentionNamesContext.Provider value={mentionNames}>
+                <NativeChatTranscriptViewport
+                  scrollRef={scrollRef}
+                  scrollerProps={scrollerProps}
+                  toolRunScroll={toolRunScroll}
+                  forwardedGesture={forwardedGesture}
+                  showJump={showJump}
+                  onJump={jumpToLatest}
+                  overlays={<NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />}
+                >
+                  <BotGroupTranscriptOwner
+                    context={roomContext}
+                    sessionId={null}
+                    tabId={tabId}
+                    isVisible={isVisible}
+                  >
+                    <NativeChatTranscriptColumn
+                      ref={contentRef}
+                      className={
+                        group?.projectId
+                          ? 'gap-4 overflow-x-clip py-4'
+                          : 'space-y-6 overflow-x-clip py-6'
+                      }
+                    >
+                      <BotGroupTimeline
+                        group={group}
+                        timeline={timeline}
+                        ownerRows={ownerRows}
+                        loading={!data}
+                        hasEarlier={data?.hasEarlier}
+                        loadEarlier={loadEarlier}
+                        renderTurn={renderTurn}
+                        runtimeContext={roomContext?.runtimeContext ?? null}
+                        onScrollMessageToTop={scrollMessageToTop}
+                      />
+                    </NativeChatTranscriptColumn>
+                  </BotGroupTranscriptOwner>
+                </NativeChatTranscriptViewport>
+              </NativeChatMentionNamesContext.Provider>
+              {group ? (
+                <BotGroupApprovalDock group={group} readers={readers} sessions={sessions} />
+              ) : null}
+              {group && (!group.projectId || group.archived) ? (
+                <ProjectChatAccessNotice group={group} />
+              ) : (
+                <NativeChatComposer
+                  ref={composerRef}
+                  terminalTabId={tabId}
+                  paneKey={`bot-group:${roomId}`}
+                  draftScopeKey={draftKey}
+                  targetPtyId={null}
+                  agent={readers.find((reader) => reader.sessionId === chosenId)?.agent ?? 'claude'}
+                  structuredTransport={transport}
+                  room={room}
+                  isWorking={messenger ? false : working}
+                  canSend={Boolean(group) && !offline}
+                  onStop={() => stop()}
+                  notices={notice ? [{ key: 'bot-group-error', kind: 'error', text: notice }] : []}
+                />
+              )}
+            </div>
           </NativeChatSurface>
         </NativeChatAnswerFoldLines>
-        {messenger && inspector && data && (
+        {messenger && !companion && inspector && inspector.kind !== 'library' && data && (
           <ConversationInspector
+            key={inspector.kind}
             threadId={threadId}
             onRead={setReference}
             page={inspector}
             data={data}
             sessions={sessions}
-            onClose={() => setInspector(null)}
+            onClose={() => setInspector?.(null)}
           />
         )}
       </ConversationInspectorContext>

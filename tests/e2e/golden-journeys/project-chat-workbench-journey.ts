@@ -70,6 +70,9 @@ export async function verifyProjectWorkbench(page: Page, workspaceId: string, fi
       .getByRole('dialog')
       .getByRole('button', { name: /^Open file/ })
       .click()
+    await expect(
+      page.locator('.messenger-workspace-heading').getByRole('heading', { name: 'Folder export' })
+    ).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Editor content' })).toBeVisible()
     await expect
       .poll(

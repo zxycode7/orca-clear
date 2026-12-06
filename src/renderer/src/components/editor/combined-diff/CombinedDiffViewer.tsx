@@ -29,7 +29,10 @@ import { useCombinedDiffVirtualizer } from './scroll-viewport/use-combined-diff-
 import { CombinedDiffSectionList } from './scroll-viewport/combined-diff-section-list'
 import { CombinedDiffFileTree } from './browse-files/combined-diff-file-tree'
 import { useCombinedDiffTreeNavigation } from './browse-files/use-combined-diff-tree-navigation'
-import { CombinedDiffCommitHeader } from './review-controls/combined-diff-commit-header'
+import {
+  CombinedDiffCommitHeader,
+  CombinedDiffFilePath
+} from './review-controls/combined-diff-commit-header'
 import { CombinedDiffToolbar } from './review-controls/combined-diff-toolbar'
 import {
   CombinedDiffNoChangesEmptyState,
@@ -43,11 +46,15 @@ import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 export default function CombinedDiffViewer({
   file,
   isVisible = true,
+  roomReview,
+  initialPath,
   viewStateKey,
   viewStateScopeId
 }: {
   file: OpenFile
   isVisible?: boolean
+  initialPath?: string
+  roomReview?: 'compact' | 'wide'
   viewStateKey: string
   viewStateScopeId?: string
 }): React.JSX.Element {
@@ -88,6 +95,7 @@ export default function CombinedDiffViewer({
     sectionsRef: registry.sectionsRef
   })
   const preferences = useCombinedDiffViewPreferences({
+    roomReview,
     combinedDiffFileTreeVisibleByDefault,
     diffDefaultView,
     diffShowWhitespace,
@@ -191,7 +199,9 @@ export default function CombinedDiffViewer({
     sections,
     sectionsRef: registry.sectionsRef,
     toggleSection,
-    treeMode: entrySet.treeMode
+    treeMode: entrySet.treeMode,
+    initialPath,
+    entries: entrySet.entries
   })
   const combinedGitStatusSignature = useCombinedDiffSectionRevalidation({
     file,
@@ -282,12 +292,15 @@ export default function CombinedDiffViewer({
   }, [file, viewStateScopeId, openConflictReview, skippedConflicts])
 
   const commitHeader =
-    entrySet.isCommitMode && entrySet.commitCompare ? (
+    entrySet.isCommitMode &&
+    entrySet.commitCompare &&
+    (!roomReview || entrySet.commitCompare.subject) ? (
       <CombinedDiffCommitHeader commitCompare={entrySet.commitCompare} />
     ) : null
 
   const toolbar = (
     <CombinedDiffToolbar
+      roomReview={!!roomReview}
       activeGroupId={activeGroupId}
       allSectionsCollapsed={sectionRowKeys.allSectionsCollapsed}
       branchCompare={entrySet.branchCompare}
@@ -337,6 +350,40 @@ export default function CombinedDiffViewer({
     />
   ) : null
 
+  const currentSection =
+    sections[treeNavigation.sectionIndexByKey.get(treeNavigation.activeTreeSectionKey ?? '') ?? 0]
+  const sectionList = (
+    <CombinedDiffSectionList
+      activeGroupId={activeGroupId}
+      canOpenWorkspaceFileBrowserForPath={canOpenWorkspaceFileBrowserForPath}
+      commentOwner={notesView.owner}
+      diffCommentsForWorktree={notesView.comments}
+      file={file}
+      handleSectionSaveRef={handleSectionSaveRef}
+      isAllMode={entrySet.isAllMode}
+      isBranchMode={entrySet.isBranchMode}
+      isCommitMode={entrySet.isCommitMode}
+      isDark={isDark}
+      loadSection={loadSection}
+      loadDeferredSection={loadDeferredSection}
+      markDirectScrollInput={markDirectScrollInput}
+      modifiedEditorsRef={modifiedEditorsRef}
+      onScrollbarPointerDown={handleScrollbarPointerDown}
+      openSection={openSection}
+      openSectionPreview={openSectionPreview}
+      retrySection={retrySection}
+      scrollThumb={scrollThumb}
+      sectionHeights={sectionHeights}
+      sections={sections}
+      setScrollContainerRef={setScrollContainerRef}
+      setSectionHeights={setSectionHeights}
+      setSections={setSections}
+      sideBySide={preferences.sideBySide}
+      skippedConflictNotice={skippedConflictNotice}
+      toggleSection={toggleSection}
+      virtualizer={virtualizer}
+    />
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {toolbar}
@@ -355,36 +402,14 @@ export default function CombinedDiffViewer({
           onCollapsedChange={preferences.setFileTreeCollapsed}
           onNavigate={treeNavigation.handleTreeNavigate}
         />
-        <CombinedDiffSectionList
-          activeGroupId={activeGroupId}
-          canOpenWorkspaceFileBrowserForPath={canOpenWorkspaceFileBrowserForPath}
-          commentOwner={notesView.owner}
-          diffCommentsForWorktree={notesView.comments}
-          file={file}
-          handleSectionSaveRef={handleSectionSaveRef}
-          isAllMode={entrySet.isAllMode}
-          isBranchMode={entrySet.isBranchMode}
-          isCommitMode={entrySet.isCommitMode}
-          isDark={isDark}
-          loadSection={loadSection}
-          loadDeferredSection={loadDeferredSection}
-          markDirectScrollInput={markDirectScrollInput}
-          modifiedEditorsRef={modifiedEditorsRef}
-          onScrollbarPointerDown={handleScrollbarPointerDown}
-          openSection={openSection}
-          openSectionPreview={openSectionPreview}
-          retrySection={retrySection}
-          scrollThumb={scrollThumb}
-          sectionHeights={sectionHeights}
-          sections={sections}
-          setScrollContainerRef={setScrollContainerRef}
-          setSectionHeights={setSectionHeights}
-          setSections={setSections}
-          sideBySide={preferences.sideBySide}
-          skippedConflictNotice={skippedConflictNotice}
-          toggleSection={toggleSection}
-          virtualizer={virtualizer}
-        />
+        {roomReview ? (
+          <div className="flex min-w-0 flex-1 flex-col">
+            <CombinedDiffFilePath section={currentSection} />
+            {sectionList}
+          </div>
+        ) : (
+          sectionList
+        )}
       </div>
     </div>
   )

@@ -4,12 +4,17 @@ import {
   ProjectChatHistoryPageSchema,
   type ProjectChatHistoryQuery
 } from '../../shared/bots/project-chat-history'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { makeTestBot } from '../../shared/bots/bot.test-fixture'
-import { closeTestStores, createStore, testState } from '../persistence/persistence-test-harness'
+import {
+  closeTestStores,
+  createStore,
+  makeRepo,
+  testState
+} from '../persistence/persistence-test-harness'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { RpcDispatcher } from '../runtime/rpc/dispatcher'
@@ -44,6 +49,9 @@ it('returns one durable post across desktop and phone retries while refusing age
   try {
     testState.dir = directory
     const store = createStore()
+    const project = makeRepo({ id: 'repo', kind: 'folder', path: join(directory, 'project') })
+    await mkdir(project.path)
+    store.addRepo(project)
     const bot = makeTestBot()
     store.saveBot(bot)
     store.updateSettings({ botsEnabled: true })

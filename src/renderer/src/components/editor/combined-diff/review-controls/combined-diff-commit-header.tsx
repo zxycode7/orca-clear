@@ -1,3 +1,6 @@
+import { FileCode2 } from 'lucide-react'
+import { DiffLineCounts } from '@/components/right-sidebar/source-control/listing/diff-line-counts'
+import type { DiffSection } from '../../diff/sections/diff-section-types'
 import type React from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
@@ -41,4 +44,14 @@ export function CombinedDiffCommitHeader({
       </div>
     </div>
   )
+}
+
+export function CombinedDiffFilePath({ section }: { section: DiffSection | undefined }) {
+  return section ? (
+    <div className="room-file-breadcrumb" title={section.path}>
+      <FileCode2 className="size-3.5 shrink-0" />
+      <span className="truncate">{section.path}</span>
+      <DiffLineCounts added={section.added} removed={section.removed} />
+    </div>
+  ) : null
 }

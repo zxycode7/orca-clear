@@ -17,7 +17,7 @@ import {
   TerminalSurfacePreview
 } from '../../../agent/launch-settings/AgentDefaultSurfacePreviews'
 import { AGENT_DEFAULT_SURFACE_SECTION_ID } from '../agents-search'
-import { SettingsRow } from '../../form-controls/SettingsFormControls'
+import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { Button } from '../../../ui/button'
 import { saveAgentDefaultSurface } from '../../../../lib/agent-session/launch/native-chat-provider-choice'
@@ -127,7 +127,7 @@ export function AgentDefaultSurfaceSection({
   settings: GlobalSettings
   /** A server's value only decides the agents that server starts itself. */
   hostScope?: SettingsHostScope
-  presentation?: 'tiles' | 'switch'
+  presentation?: 'tiles' | 'switch' | 'room'
 }): JSX.Element {
   const t = useTranslate()
   const name = useId()
@@ -169,6 +169,34 @@ export function AgentDefaultSurfaceSection({
       },
       onError: agentSettingsSaveFailed
     })
+  }
+  if (presentation === 'room') {
+    return (
+      <SettingsGroup title={t('room.workspaceAgents', 'Workspace agents')}>
+        <SettingsRow
+          label={title}
+          description={t(
+            'room.launchScope',
+            'Choose the interface for new agents started from a workspace.'
+          )}
+          control={
+            <SettingsSegmentedControl<AgentDefaultSurface>
+              value={surface ?? 'terminal'}
+              onChange={choose}
+              ariaLabel={title}
+              options={[
+                { value: 'chat', label: t('messenger.discuss', 'Chat'), disabled: pending },
+                {
+                  value: 'terminal',
+                  label: t('settings.chat.providers.searchCli', 'CLI'),
+                  disabled: pending
+                }
+              ]}
+            />
+          }
+        />
+      </SettingsGroup>
+    )
   }
   if (presentation === 'switch') {
     return (

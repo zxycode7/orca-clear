@@ -1,3 +1,5 @@
+import { isFolderRepo } from '../../../shared/repository/repo-kind'
+import { getRepoMainWorktreeId } from '../../../shared/worktree/id'
 import { formatRuntimePathForDisplay } from '../../../shared/file-access/cross-platform-path'
 import { useMemo } from 'react'
 import { useAppStore } from '@/store'
@@ -19,6 +21,8 @@ export function useProjectChatDirectory(groups: readonly BotGroup[]) {
         const hostId = getRepoExecutionHostId(repo)
         return {
           id: repo.id,
+          workspaceId: getRepoMainWorktreeId(repo),
+          hasGit: !isFolderRepo(repo),
           hostId,
           name: repo.displayName,
           icon: repo.repoIcon,

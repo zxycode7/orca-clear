@@ -63,6 +63,7 @@ export function BotGroupTimeline({
           return (
             <BotGroupPost
               key={message.id}
+              sourceMessage={row.sourceMessage}
               message={message}
               group={group}
               owner={ownerRows.get(message.id)}

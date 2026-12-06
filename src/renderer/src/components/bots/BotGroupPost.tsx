@@ -26,6 +26,7 @@ function OwnerAvatar() {
 
 export function BotGroupPost({
   message,
+  sourceMessage,
   group,
   owner,
   date,
@@ -35,6 +36,7 @@ export function BotGroupPost({
   renderTurn
 }: {
   message: BotGroupMessage
+  sourceMessage?: BotGroupMessage
   group?: BotGroup
   owner?: ComponentProps<typeof MessageRow>['message']
   date: boolean
@@ -66,7 +68,7 @@ export function BotGroupPost({
           {group?.projectId && <OwnerAvatar />}
         </div>
       ) : (
-        <BotGroupPeerRequestLine message={message} group={group} />
+        <BotGroupPeerRequestLine message={sourceMessage ?? message} group={group} />
       )}
       {message.turns.map(renderTurn)}
       {message.remoteAsks?.map((ask) => (
