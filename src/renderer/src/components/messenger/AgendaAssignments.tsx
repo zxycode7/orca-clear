@@ -93,18 +93,16 @@ export function AgendaAssignments({
                   <span>{item.owner.name}</span>
                   <span className="ml-auto">{state}</span>
                 </div>
-                <details className="room-agenda-item">
+                <details className="room-agenda-item" open={plan.phase === 'draft'}>
                   <summary>
                     <span>{item.task}</span>
                     <ChevronDown className="size-3.5 shrink-0" />
                   </summary>
                   <div className="mt-2 space-y-2 text-xs leading-relaxed">
-                    {plan.phase !== 'draft' && (
-                      <p>
-                        <strong>{t('agenda.acceptance', 'Acceptance')}</strong> · {item.accept}
-                      </p>
-                    )}
-                    {plan.phase !== 'draft' && !!item.after?.length && (
+                    <p>
+                      <strong>{t('agenda.acceptance', 'Acceptance')}</strong> · {item.accept}
+                    </p>
+                    {!!item.after?.length && (
                       <p>
                         {t('agenda.depends', 'Requires {{items}}', {
                           items: item.after.map((n) => `#${n}`).join(', ')
@@ -126,18 +124,6 @@ export function AgendaAssignments({
                     )}
                   </div>
                 </details>
-                {plan.phase === 'draft' && (
-                  <div className="text-xs text-muted-foreground">
-                    {item.accept}
-                    {!!item.after?.length && (
-                      <p>
-                        {t('agenda.depends', 'Requires {{items}}', {
-                          items: item.after.map((n) => `#${n}`).join(', ')
-                        })}
-                      </p>
-                    )}
-                  </div>
-                )}
                 {report && (
                   <Button
                     size="inlineText"
