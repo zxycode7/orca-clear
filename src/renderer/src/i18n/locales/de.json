@@ -31224,6 +31224,23 @@
     "toDate": "Enddatum",
     "unavailable": "Projektchats sind auf diesem Host nicht verfügbar."
   },
+  "agenda": {
+    "title": "Arbeitsplan",
+    "confirmPost": "Ich bestätige Aufgaben und Abnahmekriterien für {{title}}.",
+    "requestPost": "Erstelle aus unserem Gespräch einen Plan mit Zuständigkeit und Abnahmekriterium je Aufgabe.",
+    "draft": "Bestätigung ausstehend",
+    "working": "In Arbeit",
+    "review": "Abschlussprüfung",
+    "delivered": "Geliefert",
+    "decision": "Entscheidung erforderlich",
+    "receipts": "{{done}} / {{total}} gemeldet",
+    "failed": "Fehlgeschlagen",
+    "receipt": "Bericht öffnen",
+    "queued": "Eingereiht",
+    "confirm": "Bestätigen und zuweisen",
+    "empty": "Besprecht das Ziel im Chat und lasst die Leitung den Plan entwerfen.",
+    "request": "Planentwurf anfordern"
+  },
   "room": {
     "workspaceAgents": "Arbeitsbereichs-Agenten",
     "launchScope": "Oberfläche für neue Agenten aus einem Arbeitsbereich auswählen.",
@@ -31265,7 +31282,6 @@
     "source": "Ursprüngliche Nachricht anzeigen",
     "views": "Gesprächsansichten",
     "workProgress": "Arbeitsfortschritt",
-    "workspace": "Arbeitsbereich",
     "details": "Details"
   },
   "messenger": {

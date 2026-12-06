@@ -11,6 +11,9 @@ import type { BotGroup } from '../../shared/bots/bot-group'
  */
 const KEPT_FIELDS = [
   ['bot_groups', 'remoteMembers'],
+  ['bot_group_messages', 'agenda'],
+  ['bot_group_messages', 'agendaDraft'],
+  ['bot_group_messages', 'agendaStep'],
   ['bot_group_messages', 'images'],
   ['bot_group_messages', 'remoteAsks']
 ] as const
@@ -91,6 +94,9 @@ export function createBotGroupTables(db: Database): boolean {
     -- Same expression as roomMessages, so a room page reads only its own thread's rows; any build's writes keep it current.
     CREATE INDEX IF NOT EXISTS bot_group_messages_thread
       ON bot_group_messages(group_id, coalesce(json_extract(record, '$.threadId'), ''), sequence);
+    CREATE INDEX IF NOT EXISTS bot_group_agendas ON bot_group_messages(
+      group_id, coalesce(json_extract(record, '$.threadId'), ''), sequence)
+      WHERE json_type(record, '$.agenda') = 'object';
     CREATE TABLE IF NOT EXISTS bot_group_sidebar (group_id TEXT PRIMARY KEY, sidebar_order INTEGER, latest TEXT);
     -- The post each remote question went with, so its answer's mail finds it without reading rooms.
     CREATE TABLE IF NOT EXISTS bot_group_remote_asks (request_id TEXT PRIMARY KEY, message_id TEXT NOT NULL);

@@ -32152,6 +32152,23 @@
     "toDate": "Data final",
     "unavailable": "As conversas do projeto estão indisponíveis neste host."
   },
+  "agenda": {
+    "title": "Plano de trabalho",
+    "confirmPost": "Confirmo as tarefas e os critérios de aceitação de {{title}}.",
+    "requestPost": "Prepare um plano da nossa conversa com um responsável e um critério de aceitação por tarefa.",
+    "draft": "Aguardando confirmação",
+    "working": "Em andamento",
+    "review": "Revisão final",
+    "delivered": "Entregue",
+    "decision": "Aguardando sua decisão",
+    "receipts": "{{done}} / {{total}} relatadas",
+    "failed": "Falhou",
+    "receipt": "Ver relatório",
+    "queued": "Na fila",
+    "confirm": "Confirmar e atribuir",
+    "empty": "Discuta o objetivo no chat e peça ao responsável um plano das tarefas.",
+    "request": "Solicitar rascunho"
+  },
   "room": {
     "workspaceAgents": "Agentes do espaço de trabalho",
     "launchScope": "Escolha a interface dos novos agentes iniciados em um espaço de trabalho.",
@@ -32193,7 +32210,6 @@
     "source": "Ver mensagem original",
     "views": "Visualizações da conversa",
     "workProgress": "Progresso do trabalho",
-    "workspace": "Espaço de trabalho",
     "details": "Detalhes"
   },
   "messenger": {

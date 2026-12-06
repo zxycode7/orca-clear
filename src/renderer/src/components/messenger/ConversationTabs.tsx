@@ -1,5 +1,5 @@
 import { useContext, createContext } from 'react'
-import { FolderCode, ListChecks, MessageCircle, Files } from 'lucide-react'
+import { CalendarDays, ListChecks, MessageCircle, Files } from 'lucide-react'
 import type { ConversationInspectorPage } from './conversation-inspector-context'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -8,11 +8,11 @@ export type RoomNavigation = {
   panel: ConversationInspectorPage | null
   inspect: (page: ConversationInspectorPage | null) => void
   includeWorkspace: (id: string) => void
-  openWorkspace: () => void
+  openWorkspace: (tool?: 'explorer' | 'terminal') => void
 }
 export const RoomNavigationContext = createContext<RoomNavigation | null>(null)
 
-export function ConversationTabs({ runCount }: { runCount?: number }) {
+export function ConversationTabs({ runCount, agenda }: { runCount?: number; agenda?: boolean }) {
   const nav = useContext(RoomNavigationContext)
   const t = useTranslate()
   if (!nav) {
@@ -38,12 +38,16 @@ export function ConversationTabs({ runCount }: { runCount?: number }) {
       icon: Files,
       select: () => nav.inspect({ kind: 'library' })
     },
-    {
-      id: 'workspace',
-      label: t('room.workspace', 'Workspace'),
-      icon: FolderCode,
-      select: nav.openWorkspace
-    }
+    ...(agenda
+      ? [
+          {
+            id: 'agenda',
+            label: t('agenda.title', 'Agenda'),
+            icon: CalendarDays,
+            select: () => nav.inspect({ kind: 'agenda' })
+          }
+        ]
+      : [])
   ]
   return (
     <nav className="messenger-room-tabs" aria-label={t('room.views', 'Conversation views')}>

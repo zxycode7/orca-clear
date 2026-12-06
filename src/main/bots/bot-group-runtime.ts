@@ -26,12 +26,8 @@ import {
   removeBotFromGroups,
   updateBotGroup
 } from './bot-group-membership'
-import {
-  assertGroupQueuedMessageAllowed,
-  resumePendingGroupDeliveries,
-  sendBotGroupMessage,
-  type SendBotGroupMessageOptions
-} from './bot-group-delivery'
+import { assertGroupQueuedMessageAllowed, resumePendingGroupDeliveries } from './bot-group-delivery'
+import { sendBotGroupMessage, type SendBotGroupMessageOptions } from './bot-group-send'
 import { publicGroupPost, readBotGroup } from './bot-group-transcript-read'
 import { stopBotGroup } from './bot-group-stop'
 import { renameBotGroupThread } from './bot-group-thread-rename'

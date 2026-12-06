@@ -44,6 +44,18 @@ export function assertTurnActive(
 ): void {
   assertBotRunWanted(run)
   const group = groups.store.room(message.groupId, message.threadId)
+  if (message.agendaStep) {
+    const plan = groups.store.message(message.agendaStep.plan)?.agenda
+    const i = message.agendaStep.item
+    if (
+      group.archived ||
+      (i === undefined
+        ? plan?.phase !== 'review' || plan.reviewId !== message.id
+        : plan?.phase !== 'working' || plan.items[i]?.dispatch !== message.id)
+    ) {
+      throw new BotFailureError('groupTurnInactive')
+    }
+  }
   if (
     !group.members.some(
       (member) =>

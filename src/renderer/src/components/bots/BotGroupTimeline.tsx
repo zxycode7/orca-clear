@@ -79,3 +79,20 @@ export function BotGroupTimeline({
     </>
   )
 }
+
+export function isPublicAgendaRow(row: BotGroupRoomRow) {
+  return row.kind === 'turn' ? !row.turn.agendaItem : row.message.agendaStep?.item === undefined
+}
+
+export function roomTimelineItemCount(timeline: readonly BotGroupRoomRow[]) {
+  return timeline.reduce(
+    (count, row) =>
+      count +
+      1 +
+      (row.kind === 'post'
+        ? row.message.turns.length +
+          (row.message.remoteAsks?.filter((ask) => ask.reply).length ?? 0)
+        : 0),
+    0
+  )
+}

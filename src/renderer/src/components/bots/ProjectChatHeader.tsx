@@ -32,12 +32,14 @@ export function ProjectChatHeader({
   group,
   offline,
   runCount,
+  hasAgenda,
   threadId,
   onStop,
   onChange
 }: {
   group: BotGroup
   offline: boolean
+  hasAgenda?: boolean
   runCount?: number
   threadId?: string
   onStop?: () => void
@@ -196,7 +198,7 @@ export function ProjectChatHeader({
             {ws && (
               <DropdownMenuItem
                 disabled={busy || offline}
-                onSelect={nav ? nav.openWorkspace : () => void operate(openWorkspace)}
+                onSelect={nav ? () => nav.openWorkspace() : () => void operate(openWorkspace)}
               >
                 <FolderOpen />
                 {t('projectChats.openWorkspace', 'Open task workspace')}
@@ -306,7 +308,7 @@ export function ProjectChatHeader({
           </Dialog>
         )}
       </header>
-      <ConversationTabs runCount={runCount} />
+      <ConversationTabs agenda={hasAgenda} runCount={runCount} />
     </>
   )
 }

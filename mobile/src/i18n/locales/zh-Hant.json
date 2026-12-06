@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "協作日程",
+    "confirmPost": "我確認「{{title}}」的分工和驗收條件，可以開始執行。",
+    "requestPost": "請根據剛才的討論擬定日程，逐項說明負責人、交付內容和驗收條件。",
+    "review": "負責人總審",
+    "receipts": "已回報 {{done}} / {{total}} 項",
+    "confirm": "確認並分派",
+    "empty": "先在群組中討論目標，再請主 Agent 整理分工與驗收條件。",
+    "request": "請主 Agent 擬定日程"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用代理程式本身的登入資訊",

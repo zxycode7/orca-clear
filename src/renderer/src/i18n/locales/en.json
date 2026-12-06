@@ -32429,6 +32429,23 @@
     "toDate": "To date",
     "unavailable": "Project chats are unavailable on this host."
   },
+  "agenda": {
+    "title": "Agenda",
+    "confirmPost": "I confirm the assignments and acceptance criteria for {{title}}.",
+    "requestPost": "Draft an agenda from our discussion, with an owner and acceptance criterion for each item.",
+    "draft": "Awaiting confirmation",
+    "working": "In progress",
+    "review": "Lead review",
+    "delivered": "Delivered",
+    "decision": "Needs your decision",
+    "receipts": "{{done}} / {{total}} reported",
+    "failed": "Failed",
+    "receipt": "View report",
+    "queued": "Queued",
+    "confirm": "Confirm and assign",
+    "empty": "Discuss the goal in chat, then ask the lead to draft the assignments here.",
+    "request": "Request a draft agenda"
+  },
   "room": {
     "workspaceAgents": "Workspace agents",
     "launchScope": "Choose the interface for new agents started from a workspace.",
@@ -32470,7 +32487,6 @@
     "source": "View source message",
     "views": "Conversation views",
     "workProgress": "Work progress",
-    "workspace": "Workspace",
     "details": "Item details"
   },
   "messenger": {

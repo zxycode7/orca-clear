@@ -80,6 +80,12 @@ export const BotGroupSend = lazyZodSchema(() =>
   Revision.extend({
     threadId: Room.shape.threadId,
     messageId: z.string().uuid(),
+    agendaAction: z
+      .discriminatedUnion('kind', [
+        z.object({ kind: z.literal('draft') }),
+        z.object({ kind: z.literal('approve'), plan: z.string().min(1) })
+      ])
+      .optional(),
     whenBusy: z.literal('discuss').optional(),
     text: z.string().trim().max(100_000),
     images: z

@@ -1,7 +1,8 @@
+import { RoomNavigationContext } from './ConversationTabs'
 import { SidebarModalHost } from '@/components/sidebar/SidebarModalHost'
 import { useWorktreeMetaWorkspace } from '@/components/sidebar/workspace-card/metadata/use-worktree-meta-workspace'
-import { useState, Suspense } from 'react'
-import { FolderTree, GitBranch, MessageCircle, SquareTerminal, Folder } from 'lucide-react'
+import { useState, Suspense, useContext } from 'react'
+import { FolderTree, GitBranch, MessageCircle, SquareTerminal, Folder, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -30,6 +31,7 @@ export function ConversationWorkspaceHeader({
   roomId: string
   projectIsGit: boolean
 }) {
+  const nav = useContext(RoomNavigationContext)
   const t = useTranslate()
   const offline = useBotHostOffline(group.hostId)
   const origin = useActiveConversationWorkspace()
@@ -46,7 +48,7 @@ export function ConversationWorkspaceHeader({
   const right = useAppStore((s) => s.rightSidebarOpen)
   const selected = useAppStore((s) => s.rightSidebarTab)
   const tab = useAppStore((s) => selectBotGroupRoomTab(s, group, roomId))
-  const roomy = useMediaQuery('(min-width: 1280px)')
+  const roomy = useMediaQuery('(min-width: 900px)')
   const [chatOpen, setChatOpen] = useState(true)
   const thread = roomId === group.id ? undefined : roomId
   const toggle = (key: 'explorer' | 'source-control') => {
@@ -70,6 +72,7 @@ export function ConversationWorkspaceHeader({
         <ProjectChatHeader
           group={botGroupRoom(group, thread)}
           threadId={thread}
+          hasAgenda={group.conversationKind === 'task'}
           offline={offline}
           onChange={() =>
             void refreshBotHostGroups(group.hostId).catch((e: unknown) =>
@@ -115,11 +118,20 @@ export function ConversationWorkspaceHeader({
               {t('room.terminal', 'New terminal')}
             </Button>
           )}
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="ml-auto"
+            aria-label={t('room.closePanel', 'Close panel')}
+            onClick={() => nav?.inspect(null)}
+          >
+            <X />
+          </Button>
           {worktree && (
             <Button
               size="xs"
               variant="ghost"
-              className="ml-auto min-w-0 max-w-[40%]"
+              className="min-w-0 max-w-[40%]"
               aria-label={t('workspace.links.details', 'Workspace details')}
               title={worktree.path}
               onClick={() =>

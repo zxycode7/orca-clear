@@ -1,4 +1,5 @@
 // A member's reply that names other members as @Name wakes them under the same person's post.
+import { finishAgendaTurn } from './project-agenda-runtime'
 import type { Nodes } from 'mdast'
 import {
   BOT_GROUP_CONTEXT_MAX,
@@ -9,7 +10,7 @@ import {
 import { botGroupReplyMentions } from '../../shared/bots/bot-group-mentions'
 import { startsBotGroupRequest } from '../../shared/bots/bot-group-schema'
 import { runKeyedSerializedOperation } from '../../shared/concurrency/keyed-serialized-operations'
-import { reportTaskResult } from './bot-task-result'
+import { reportTaskResult, taskDelegationAncestors } from './bot-task-result'
 import { deliverTurn } from './bot-group-delivery'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
 import type { BotGroupRuntime } from './bot-group-runtime'
@@ -113,12 +114,26 @@ export async function handOffGroupMentions(
       mailed.add(requester.id)
     }
     const bots = groups.runtime.bots.list()
-    const named = active(turn.botId, turn.memberSessionId ?? turn.sessionId)
-      ? botGroupReplyMentions(await blankMarkdownCode(reply.full), room, bots, turn.botId).filter(
-          ({ id }) =>
-            active(id) && !mailed.has(id) && bots.some((bot) => bot.id === id && !bot.paused)
-        )
-      : []
+    if (room.projectId) {
+      const agenda = await finishAgendaTurn(groups, room, message, speaking, reply.full, bots)
+      if (agenda !== null) {
+        markHandedOff(groups, message.id, turn.operationId, [])
+        groups.changed(groupId)
+        return agenda
+      }
+      // A receipt can name its reviewers, including its parent. Only the barrier wakes them.
+      for (const ancestor of taskDelegationAncestors(groups, message)) {
+        mailed.add(ancestor)
+      }
+    }
+    const named =
+      !(room.projectId && message.id.startsWith('task-result:')) &&
+      active(turn.botId, turn.memberSessionId ?? turn.sessionId)
+        ? botGroupReplyMentions(await blankMarkdownCode(reply.full), room, bots, turn.botId).filter(
+            ({ id }) =>
+              active(id) && !mailed.has(id) && bots.some((bot) => bot.id === id && !bot.paused)
+          )
+        : []
     const depth = (message.delegationDepth ?? 0) + 1
     if (room.projectId && depth > 32 && named.length > 0) {
       groups.store.transaction(() => {

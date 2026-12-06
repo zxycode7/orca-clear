@@ -31720,6 +31720,23 @@
     "toDate": "Date de fin",
     "unavailable": "Les discussions de projet sont indisponibles sur cet hôte."
   },
+  "agenda": {
+    "title": "Plan de travail",
+    "confirmPost": "Je confirme les tâches et critères de validation de {{title}}.",
+    "requestPost": "Prépare un plan issu de notre discussion avec un responsable et un critère de validation par tâche.",
+    "draft": "À confirmer",
+    "working": "En cours",
+    "review": "Revue finale",
+    "delivered": "Livré",
+    "decision": "Décision requise",
+    "receipts": "{{done}} / {{total}} comptes rendus",
+    "failed": "Échec",
+    "receipt": "Voir le compte rendu",
+    "queued": "En attente",
+    "confirm": "Confirmer et attribuer",
+    "empty": "Discutez de l’objectif dans le chat puis demandez un plan au responsable.",
+    "request": "Demander un projet de plan"
+  },
   "room": {
     "workspaceAgents": "Agents de l’espace de travail",
     "launchScope": "Choisissez l’interface des nouveaux agents lancés depuis un espace de travail.",
@@ -31761,7 +31778,6 @@
     "source": "Voir le message source",
     "views": "Vues de la discussion",
     "workProgress": "Avancement du travail",
-    "workspace": "Espace de travail",
     "details": "Détails"
   },
   "messenger": {

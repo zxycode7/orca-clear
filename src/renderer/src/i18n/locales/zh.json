@@ -31280,6 +31280,23 @@
     "toDate": "结束日期",
     "unavailable": "此主机暂不支持项目会话。"
   },
+  "agenda": {
+    "title": "协作日程",
+    "confirmPost": "我确认「{{title}}」的分工和验收条件，开始执行。",
+    "requestPost": "请根据刚才的讨论拟定日程，逐项写明负责人、交付内容和验收条件。",
+    "draft": "等你确认",
+    "working": "进行中",
+    "review": "负责人总审",
+    "delivered": "已交付",
+    "decision": "等你决定",
+    "receipts": "已回报 {{done}} / {{total}} 项",
+    "failed": "执行失败",
+    "receipt": "查看回报",
+    "queued": "已排队",
+    "confirm": "确认并分派",
+    "empty": "先在群里讨论目标，再请主 Agent 整理分工和验收条件。",
+    "request": "请主 Agent 拟定日程"
+  },
   "room": {
     "workspaceAgents": "工作空间里的 Agent",
     "launchScope": "选择从工作空间启动新 Agent 时使用的界面。",
@@ -31321,7 +31338,6 @@
     "source": "查看原消息",
     "views": "会话视图",
     "workProgress": "工作进展",
-    "workspace": "工作空间",
     "details": "资料详情"
   },
   "messenger": {

@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "Agenda",
+    "confirmPost": "I confirm the assignments and acceptance criteria for {{title}}.",
+    "requestPost": "Draft an agenda from our discussion, with an owner and acceptance criterion for each item.",
+    "review": "Lead review",
+    "receipts": "{{done}} / {{total}} reported",
+    "confirm": "Confirm and assign",
+    "empty": "Discuss the goal in chat, then ask the lead to draft the assignments here.",
+    "request": "Request a draft agenda"
+  },
   "settings": {
     "appearance": {
       "theme": {

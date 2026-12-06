@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "协作日程",
+    "confirmPost": "我确认「{{title}}」的分工和验收条件，开始执行。",
+    "requestPost": "请根据刚才的讨论拟定日程，逐项写明负责人、交付内容和验收条件。",
+    "review": "负责人总审",
+    "receipts": "已回报 {{done}} / {{total}} 项",
+    "confirm": "确认并分派",
+    "empty": "先在群里讨论目标，再请主 Agent 整理分工和验收条件。",
+    "request": "请主 Agent 拟定日程"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",

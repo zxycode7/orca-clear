@@ -1,3 +1,4 @@
+import { ProjectAgendaSchema } from '../../../src/shared/bots/project-agenda'
 import { BotAgentReadSchema } from '../../../src/shared/bot-types'
 import { ProjectChatHistoryPageSchema } from '../../../src/shared/bots/project-chat-history'
 import * as z from 'zod'
@@ -30,6 +31,7 @@ export const groupRead = bindDeferredRpcOperation(
         group: BotGroupSchema,
         messages: z.array(BotGroupMessageSchema),
         replies: z.array(BotGroupPostedReplySchema).optional(),
+        agendas: z.array(z.object({ id: z.string(), agenda: ProjectAgendaSchema })).optional(),
         activeWorkerCount: z.number().int().nonnegative().optional(),
         activeSessions: z
           .array(

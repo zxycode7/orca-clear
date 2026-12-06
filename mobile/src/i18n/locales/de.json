@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "Arbeitsplan",
+    "confirmPost": "Ich bestätige Aufgaben und Abnahmekriterien für {{title}}.",
+    "requestPost": "Erstelle aus unserem Gespräch einen Plan mit Zuständigkeit und Abnahmekriterium je Aufgabe.",
+    "review": "Abschlussprüfung",
+    "receipts": "{{done}} / {{total}} gemeldet",
+    "confirm": "Bestätigen und zuweisen",
+    "empty": "Besprecht das Ziel im Chat und lasst die Leitung den Plan entwerfen.",
+    "request": "Planentwurf anfordern"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agenteneigene Anmeldung verwenden",

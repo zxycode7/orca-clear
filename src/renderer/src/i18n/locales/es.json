@@ -31730,6 +31730,23 @@
     "toDate": "Hasta",
     "unavailable": "Los chats de proyecto no están disponibles en este equipo."
   },
+  "agenda": {
+    "title": "Plan de trabajo",
+    "confirmPost": "Confirmo las tareas y los criterios de aceptación de {{title}}.",
+    "requestPost": "Prepara un plan de lo acordado con un responsable y un criterio de aceptación por tarea.",
+    "draft": "Pendiente de confirmación",
+    "working": "En curso",
+    "review": "Revisión final",
+    "delivered": "Entregado",
+    "decision": "Requiere tu decisión",
+    "receipts": "{{done}} / {{total}} informadas",
+    "failed": "Error",
+    "receipt": "Ver informe",
+    "queued": "En cola",
+    "confirm": "Confirmar y asignar",
+    "empty": "Comenta el objetivo en el chat y pide al responsable que organice las tareas.",
+    "request": "Solicitar borrador"
+  },
   "room": {
     "workspaceAgents": "Agentes del espacio de trabajo",
     "launchScope": "Elige la interfaz de los nuevos agentes iniciados desde un espacio de trabajo.",
@@ -31771,7 +31788,6 @@
     "source": "Ver mensaje original",
     "views": "Vistas de conversación",
     "workProgress": "Progreso del trabajo",
-    "workspace": "Espacio de trabajo",
     "details": "Detalles"
   },
   "messenger": {

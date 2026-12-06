@@ -30819,6 +30819,23 @@
     "toDate": "結束日期",
     "unavailable": "此主機目前無法使用專案對話。"
   },
+  "agenda": {
+    "title": "協作日程",
+    "confirmPost": "我確認「{{title}}」的分工和驗收條件，可以開始執行。",
+    "requestPost": "請根據剛才的討論擬定日程，逐項說明負責人、交付內容和驗收條件。",
+    "draft": "等你確認",
+    "working": "進行中",
+    "review": "負責人總審",
+    "delivered": "已交付",
+    "decision": "等你決定",
+    "receipts": "已回報 {{done}} / {{total}} 項",
+    "failed": "執行失敗",
+    "receipt": "查看回報",
+    "queued": "已排隊",
+    "confirm": "確認並分派",
+    "empty": "先在群組中討論目標，再請主 Agent 整理分工與驗收條件。",
+    "request": "請主 Agent 擬定日程"
+  },
   "room": {
     "workspaceAgents": "工作空間中的 Agent",
     "launchScope": "選擇從工作空間啟動新 Agent 時使用的介面。",
@@ -30860,7 +30877,6 @@
     "source": "檢視原始訊息",
     "views": "對話檢視",
     "workProgress": "工作進度",
-    "workspace": "工作空間",
     "details": "資料詳情"
   },
   "messenger": {

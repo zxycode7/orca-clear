@@ -145,9 +145,9 @@ it('hands off twice and resumes each direct parent without a client or a second 
     const path = [
       ['PM', '@Architect design it'],
       ['Architect', '@Engineer implement it'],
-      ['Engineer', 'The code is ready'],
+      ['Engineer', 'The code is ready @Architect'],
       ['Architect', 'Design verified'],
-      ['PM', 'Delivered']
+      ['PM', 'Delivered. Thanks @Architect']
     ]
     for (const [i, [botId, answer]] of path.entries()) {
       const dispatch = await sent[i].promise

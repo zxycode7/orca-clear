@@ -1,0 +1,96 @@
+import type { Bot } from '../../shared/bot-types'
+import type { BotGroup, BotGroupTurn } from '../../shared/bots/bot-group'
+import type { ProjectAgenda } from '../../shared/bots/project-agenda'
+
+export const proposalFormat =
+  'Discuss the outcome with the person. For multi-member work with several deliverables, propose a room agenda before delegating. To propose it, end the reply with a Markdown heading "## Agenda · <title>" (or "## 日程 · <title>") followed only by one line per task: "- [ ] @Exact member name | deliverable | observable acceptance criterion". Use the person’s language. Use plain text in each field. The host waits for the person to confirm.'
+export const reviewFormat =
+  'Review all receipts against the agreed acceptance criteria. Deliver the result to the person with evidence and list optional polish separately. End with a standalone **已交付** in Chinese or **Delivered** in English when every required outcome is acceptable. Only for a material missed requirement or a blocking defect, end with one line per affected item: "- [!] #1 | requirement | observed evidence and required fix" (category must be requirement / 需求未满足 or blocking-defect / 阻塞缺陷). Otherwise ask the person to decide. Only one automatic repair pass is available. Never delegate by mention or peer mail.'
+
+export function parseAgendaProposal(
+  reply: string,
+  room: BotGroup,
+  bots: readonly Bot[],
+  lead: BotGroupTurn
+): ProjectAgenda | null {
+  const lines = reply.trim().split(/\r?\n/u)
+  const heading = lines.findLastIndex((line) => /^## (?:Agenda|日程) · .+/u.test(line))
+  if (heading === -1 || !lead.memberSessionId) {
+    return null
+  }
+  const title = lines[heading].slice(lines[heading].indexOf(' · ') + 3).trim()
+  const rows = lines.slice(heading + 1).filter((line) => line.trim())
+  if (!title || title.length > 160 || !rows.length || rows.length > 64) {
+    return null
+  }
+  const items: ProjectAgenda['items'] = []
+  for (const line of rows) {
+    const fields = /^- \[ \] @([^|]+)\|([^|]+)\|([^|]+)$/u.exec(line.trim())
+    if (!fields) {
+      return null
+    }
+    const [, name, task, accept] = fields.map((value) => value.trim())
+    const matches = bots.filter(
+      (bot) => bot.name === name && !bot.paused && room.members.some((m) => m.botId === bot.id)
+    )
+    const bot = matches[0]
+    const member = room.members.find((m) => m.botId === bot?.id)
+    if (
+      matches.length !== 1 ||
+      !member?.profile ||
+      !task ||
+      !accept ||
+      task.length > 600 ||
+      accept.length > 600
+    ) {
+      return null
+    }
+    items.push({
+      id: `item-${items.length + 1}`,
+      owner: { id: member.botId, name, session: member.sessionId },
+      task,
+      accept
+    })
+  }
+  return {
+    title,
+    summary: lines.slice(0, heading).join('\n').trim().slice(0, 900) || undefined,
+    lead: { id: lead.botId, name: lead.botName, session: lead.memberSessionId },
+    phase: 'draft',
+    round: 0,
+    items
+  }
+}
+
+export function agendaReview(reply: string, plan: ProjectAgenda) {
+  const lines = reply
+    .trim()
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+  const delivered = (line: string) => ['**已交付**', '**Delivered**', '[DELIVER]'].includes(line)
+  const issues = lines.filter((line) => line.startsWith('- [!]'))
+  if (
+    !issues.length &&
+    delivered(lines.at(-1) ?? '') &&
+    lines.slice(0, -1).some(Boolean) &&
+    plan.items.every((item) => !item.failed)
+  ) {
+    return 'deliver'
+  }
+  if (!issues.length || plan.round || lines.some(delivered)) {
+    return 'decision'
+  }
+  const repairs = new Map<number, string>()
+  for (const line of issues) {
+    const match =
+      /^- \[!\] #(\d+)\s*\|\s*(?:requirement|blocking-defect|需求未满足|阻塞缺陷)\s*\|\s*(.+)$/u.exec(
+        line
+      )
+    const index = Number(match?.[1]) - 1
+    if (!match || !plan.items[index] || repairs.has(index) || match[2].length > 1200) {
+      return 'decision'
+    }
+    repairs.set(index, match[2])
+  }
+  return repairs
+}

@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "Çalışma planı",
+    "confirmPost": "{{title}} için görevleri ve kabul ölçütlerini onaylıyorum.",
+    "requestPost": "Görüşmemize göre her görev için sorumlu ve kabul ölçütü içeren bir plan hazırla.",
+    "review": "Son inceleme",
+    "receipts": "{{done}} / {{total}} rapor geldi",
+    "confirm": "Onayla ve ata",
+    "empty": "Hedefi sohbette konuşup sorumludan bir plan isteyin.",
+    "request": "Taslak plan iste"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Ajanın kendi oturum açma bilgilerini kullan",

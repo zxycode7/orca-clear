@@ -1,3 +1,4 @@
+import { RoomAgendaBanner, RoomToolActions } from '@/components/messenger/ConversationActions'
 import { ConversationLibrary } from '@/components/messenger/ConversationLibrary'
 import { RoomNavigationContext } from '@/components/messenger/ConversationTabs'
 import { ConversationInspector } from '@/components/messenger/ConversationInspector'
@@ -30,7 +31,7 @@ import { useBotGroupComposerTransport } from './use-bot-group-composer-transport
 import { useBotTranscriptFollow } from './use-bot-transcript-follow'
 import { NativeChatMentionNamesContext } from '../native-chat/native-chat-markdown-mentions'
 import { botGroupRoomTimeline } from '../../../../shared/bots/bot-group-room-order'
-import { BotGroupTimeline } from './BotGroupTimeline'
+import { BotGroupTimeline, roomTimelineItemCount, isPublicAgendaRow } from './BotGroupTimeline'
 import { NativeChatTranscriptColumn } from '../native-chat/NativeChatTranscriptColumn'
 import { NativeChatTranscriptViewport } from '../native-chat/NativeChatTranscriptViewport'
 import { useNativeChatSurface } from '../native-chat/use-native-chat-surface'
@@ -119,6 +120,8 @@ export function BotGroupChat({
     () => botGroupRoomTimeline(loaded, data?.replies),
     [loaded, data?.replies]
   )
+  const displayedTimeline =
+    messenger && data?.agendas ? timeline.filter(isPublicAgendaRow) : timeline
   const fileContexts = useBotGroupFileContexts(bots, group, tabId, timeline)
   const roomContext = (group && fileContexts.get(group.id)) ?? null
   const readers = useMemo(
@@ -162,16 +165,7 @@ export function BotGroupChat({
   } = useBotTranscriptFollow({
     followContentResizeOnly: Boolean(group?.projectId),
     messageCopyText: rows.messageCopyText,
-    itemCount: timeline.reduce(
-      (count, row) =>
-        count +
-        1 +
-        (row.kind === 'post'
-          ? row.message.turns.length +
-            (row.message.remoteAsks?.filter((ask) => ask.reply).length ?? 0)
-          : 0),
-      0
-    ),
+    itemCount: roomTimelineItemCount(displayedTimeline),
     isWorking: working,
     isVisible
   })
@@ -250,6 +244,9 @@ export function BotGroupChat({
       hostId={data!.group.hostId}
       conversation={Boolean(group?.projectId)}
       turn={turn}
+      agenda={
+        messenger ? data?.agendas?.find((a) => a.operationId === turn.operationId) : undefined
+      }
       queuedForWorkspace={data?.projectRuns?.some(
         (run) => run.operationId === turn.operationId && run.state === 'pending'
       )}
@@ -289,6 +286,7 @@ export function BotGroupChat({
                 key={group.id}
                 group={group}
                 offline={offline}
+                hasAgenda={group.conversationKind === 'task' && !!data?.agendas}
                 runCount={data?.projectRuns?.length}
                 threadId={threadId}
                 onStop={
@@ -297,6 +295,7 @@ export function BotGroupChat({
                 onChange={(next) => apply({ kind: 'group', group: next })}
               />
             )}
+            {!companion && !library && <RoomAgendaBanner plan={data?.agendas?.[0]?.agenda} />}
             {group
               ? readers.map((turn) => (
                   <BotGroupSessionReader
@@ -344,7 +343,7 @@ export function BotGroupChat({
                     >
                       <BotGroupTimeline
                         group={group}
-                        timeline={timeline}
+                        timeline={displayedTimeline}
                         ownerRows={ownerRows}
                         loading={!data}
                         hasEarlier={data?.hasEarlier}
@@ -357,6 +356,9 @@ export function BotGroupChat({
                   </BotGroupTranscriptOwner>
                 </NativeChatTranscriptViewport>
               </NativeChatMentionNamesContext.Provider>
+              {navigation && !companion && !group?.archived && (
+                <RoomToolActions offline={offline} />
+              )}
               {group ? (
                 <BotGroupApprovalDock group={group} readers={readers} sessions={sessions} />
               ) : null}

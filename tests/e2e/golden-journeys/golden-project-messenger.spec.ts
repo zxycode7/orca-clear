@@ -180,7 +180,7 @@ test('@golden opens a project before a conversation and keeps same-name projects
   await expect(page.getByRole('switch', { name: 'Fold long bot replies' })).toBeVisible()
   await rail.getByRole('button', { name: 'Messages' }).click()
   await expect(editor).toHaveText('Review the boundary before editing.')
-  await room.getByRole('button', { name: 'Workspace', exact: true }).click()
+  await room.getByRole('button', { name: 'Files', exact: true }).click()
   await expect(
     page.locator('.messenger-workspace-heading').getByRole('heading', { name: 'South review' })
   ).toBeVisible()

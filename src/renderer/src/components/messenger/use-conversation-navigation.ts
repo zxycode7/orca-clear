@@ -10,7 +10,10 @@ import {
 } from '@/lib/conversation-workspace-origin'
 import { selectedChatProjectKey } from '@/lib/project-chat-selection'
 import type { useProjectChatDirectory } from '@/lib/project-chat-directory'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import {
+  folderWorkspaceKey,
+  getActiveSidebarWorkspaceId
+} from '../../../../shared/workspace/identity/workspace-scope'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { botErrorText } from '@/components/bots/bot-presentation'
 import type { ConversationInspectorPage } from './conversation-inspector-context'
@@ -71,7 +74,7 @@ export function useConversationNavigation(
           includeWorkspace: (id) => {
             includeConversationWorkspace(project.key, roomId, id)
           },
-          openWorkspace: () => {
+          openWorkspace: (tool) => {
             if (origin) {
               return
             }
@@ -83,9 +86,31 @@ export function useConversationNavigation(
               (useAppStore.getState().activeWorkspaceKey ??
                 useAppStore.getState().activeWorktreeId) ===
                 folderWorkspaceKey(room.folderWorkspaceId)
-            void openChatProjectWorkbench(project, room, current).catch((e: unknown) =>
-              toast.error(botErrorText(e))
-            )
+            void openChatProjectWorkbench(project, room, current)
+              .then(async () => {
+                const s = useAppStore.getState()
+                const id = getActiveSidebarWorkspaceId(s.activeWorkspaceKey, s.activeWorktreeId)
+                if (
+                  !tool ||
+                  ticket !== epoch.current ||
+                  !id ||
+                  selectedChatProjectKey() !== project.key ||
+                  id !== workspace ||
+                  (s.activeWorkspaceExecutionHostId ?? 'local') !== project.hostId ||
+                  s.activeView !== 'terminal'
+                ) {
+                  return
+                }
+                if (tool === 'explorer') {
+                  s.setRightSidebarTab('explorer')
+                  s.setRightSidebarOpen(true)
+                } else {
+                  s.setRightSidebarOpen(false)
+                  const target = s.activeGroupIdByWorktree[id] ?? s.ensureWorktreeRootGroup(id)
+                  await s.openNewTerminalTabInActiveWorkspace(target)
+                }
+              })
+              .catch((e: unknown) => toast.error(botErrorText(e)))
           }
         }
       : null

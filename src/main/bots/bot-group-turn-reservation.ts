@@ -25,7 +25,8 @@ export async function reserveGroupTurns(
   botIds: readonly string[],
   /** A turn's own operation id, such as an automation run's derived message id. */
   operationIdOf: (botId: string) => string | undefined = () => undefined,
-  whenBusy?: 'discuss'
+  whenBusy?: 'discuss',
+  planning = false
 ): Promise<{
   turns: BotGroupTurn[]
   contexts: Map<string, string>
@@ -84,7 +85,8 @@ export async function reserveGroupTurns(
           member,
           bots,
           operationId,
-          lookAroundSupported(member.profile?.agent ?? bot.agent) ? discussion : undefined
+          lookAroundSupported(member.profile?.agent ?? bot.agent) ? discussion : undefined,
+          planning && lookAroundSupported(member.profile?.agent ?? bot.agent)
         )
       : undefined
     contexts.set(operationId, taskRun?.context ?? botGroupContext(history, completed, member))

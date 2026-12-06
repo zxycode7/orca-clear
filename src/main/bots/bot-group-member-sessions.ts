@@ -1,3 +1,4 @@
+import { pauseRoomAgendas } from './project-agenda-runtime'
 import { closeStructuredAgentSessionChild } from '../runtime/agent-session/lifecycle/structured-agent-session-close'
 import {
   settleProjectTaskRun,
@@ -43,8 +44,21 @@ export async function retireMembers(groups: BotGroupRuntime, next: BotGroup): Pr
   const leaving = botGroupRoomMembers(previous)
     .flat()
     .filter((old) => !kept.has(old.sessionId))
-  if (leaving.length === 0) {
+  const saveRoster = () => {
     groups.store.put(group)
+    if (group.projectId && (group.archived || leaving.length)) {
+      for (const threadId of [undefined, ...(group.threads ?? []).map((thread) => thread.id)]) {
+        pauseRoomAgendas(
+          groups,
+          group.id,
+          threadId,
+          (who) => !!group.archived || !kept.has(who.session)
+        )
+      }
+    }
+  }
+  if (leaving.length === 0) {
+    groups.store.transaction(saveRoster)
     groups.changed()
     return group
   }
@@ -77,7 +91,7 @@ export async function retireMembers(groups: BotGroupRuntime, next: BotGroup): Pr
     frozen.set(sessionId, indexBotGroupJournal(snapshot))
   }
   groups.store.transaction(() => {
-    groups.store.put(group)
+    saveRoster()
     for (const message of groups.store.messages(group.id, Number.MAX_SAFE_INTEGER)) {
       const retired = message.turns.filter((turn) => frozen.has(turn.sessionId))
       if (retired.length === 0) {

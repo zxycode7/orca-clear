@@ -1,3 +1,5 @@
+import { AgendaMessageCard } from '@/components/messenger/ConversationActions'
+import type { RoomAgenda } from '../../../../shared/bots/project-agenda'
 import { ConversationAuthor } from '@/components/messenger/ConversationAuthor'
 import { ProjectChatTurnWorkers } from './ProjectChatTurnWorkers'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
@@ -49,6 +51,7 @@ import {
 const noItems: never[] = []
 export const BotGroupTurn = memo(function BotGroupTurn({
   hostId,
+  agenda,
   conversation = false,
   queuedForWorkspace = false,
   turn,
@@ -64,6 +67,7 @@ export const BotGroupTurn = memo(function BotGroupTurn({
 }: {
   /** The group's host, which runs its members. */
   hostId: ExecutionHostId
+  agenda?: RoomAgenda
   conversation?: boolean
   queuedForWorkspace?: boolean
   turn: Turn
@@ -365,7 +369,11 @@ export const BotGroupTurn = memo(function BotGroupTurn({
             }
           >
             <NativeChatBotAnswerContext value>
-              <NativeChatTranscriptRowStack slots={rows} context={context} />
+              {agenda && !expanded ? (
+                <AgendaMessageCard entry={agenda} />
+              ) : (
+                <NativeChatTranscriptRowStack slots={rows} context={context} />
+              )}
             </NativeChatBotAnswerContext>
           </div>
         </section>

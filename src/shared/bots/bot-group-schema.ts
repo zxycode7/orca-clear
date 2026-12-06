@@ -1,3 +1,4 @@
+import { ProjectAgendaSchema } from './project-agenda'
 import { BotTaskRunWorkspace } from './bot-task-workspace'
 import * as z from 'zod'
 import { BotAgentReadSchema } from '../bot-types'
@@ -42,6 +43,7 @@ const BotGroupTurnSchema = lazyZodSchema(() =>
     agent: BotAgentReadSchema,
     sessionId: z.string(),
     memberSessionId: z.string().optional(),
+    agendaItem: z.literal(true).optional(),
     discussion: z.literal(true).optional(),
     workspace: BotTaskRunWorkspace.optional(),
     profileVersion: z.number().int().positive().optional(),
@@ -140,6 +142,11 @@ export const BotGroupMessageSchema = lazyZodSchema(() =>
     deliveryFileCount: z.number().int().nonnegative().optional(),
     requestFingerprint: z.string().optional(),
     parentOperationId: z.string().optional(),
+    agenda: ProjectAgendaSchema.optional(),
+    agendaDraft: z.literal(true).optional(),
+    agendaStep: z
+      .object({ plan: z.string(), item: z.number().int().nonnegative().optional() })
+      .optional(),
     delegationDepth: z.number().int().nonnegative().optional(),
     rootRequestId: z.string().optional(),
     rootSequence: z.number().optional(),

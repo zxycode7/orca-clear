@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "Plan de travail",
+    "confirmPost": "Je confirme les tâches et critères de validation de {{title}}.",
+    "requestPost": "Prépare un plan issu de notre discussion avec un responsable et un critère de validation par tâche.",
+    "review": "Revue finale",
+    "receipts": "{{done}} / {{total}} comptes rendus",
+    "confirm": "Confirmer et attribuer",
+    "empty": "Discutez de l’objectif dans le chat puis demandez un plan au responsable.",
+    "request": "Demander un projet de plan"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Utiliser l'authentification de l'agent",

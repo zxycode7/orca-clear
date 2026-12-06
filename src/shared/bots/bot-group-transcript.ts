@@ -1,3 +1,4 @@
+import type { RoomAgenda } from './project-agenda'
 import type { BotGroup, BotGroupMessage } from './bot-group'
 import type { BotGroupPostedReply, BotGroupTurn } from './bot-group-schema'
 import type { BotGroupReplyRefresh } from './bot-group-command-schemas'
@@ -24,6 +25,7 @@ export type BotGroupTranscript = {
   activeSessions?: BotGroupActiveSession[]
   activeWorkerIds?: string[]
   activeWorkerCount?: number
+  agendas?: RoomAgenda[]
   projectRuns?: ProjectChatRun[]
   /** Replies whose wakes are outside the page, and newly posted replies in retained history. */
   replies?: BotGroupPostedReply[]
@@ -146,6 +148,7 @@ export function reduceBotGroupTranscript(
             messages: upsert(current.messages, page.messages),
             ...mergeReplies(current, action),
             activeSessions: page.activeSessions,
+            agendas: page.agendas,
             projectRuns: page.projectRuns,
             activeWorkerCount: page.activeWorkerCount,
             activeWorkerIds: page.activeWorkerIds,

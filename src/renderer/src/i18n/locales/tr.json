@@ -31646,6 +31646,23 @@
     "toDate": "Bitiş tarihi",
     "unavailable": "Bu ana bilgisayarda proje sohbetleri kullanılamıyor."
   },
+  "agenda": {
+    "title": "Çalışma planı",
+    "confirmPost": "{{title}} için görevleri ve kabul ölçütlerini onaylıyorum.",
+    "requestPost": "Görüşmemize göre her görev için sorumlu ve kabul ölçütü içeren bir plan hazırla.",
+    "draft": "Onay bekliyor",
+    "working": "Sürüyor",
+    "review": "Son inceleme",
+    "delivered": "Teslim edildi",
+    "decision": "Kararınızı bekliyor",
+    "receipts": "{{done}} / {{total}} rapor geldi",
+    "failed": "Başarısız",
+    "receipt": "Raporu aç",
+    "queued": "Sırada",
+    "confirm": "Onayla ve ata",
+    "empty": "Hedefi sohbette konuşup sorumludan bir plan isteyin.",
+    "request": "Taslak plan iste"
+  },
   "room": {
     "workspaceAgents": "Çalışma alanı ajanları",
     "launchScope": "Çalışma alanından başlatılan yeni ajanların arayüzünü seçin.",
@@ -31687,7 +31704,6 @@
     "source": "Kaynak iletiyi göster",
     "views": "Sohbet görünümleri",
     "workProgress": "İşin ilerlemesi",
-    "workspace": "Çalışma alanı",
     "details": "Öğe ayrıntıları"
   },
   "messenger": {

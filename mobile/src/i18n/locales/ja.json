@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "作業計画",
+    "confirmPost": "「{{title}}」の担当と受け入れ条件を確認しました。開始してください。",
+    "requestPost": "これまでの相談をもとに、各項目の担当者と受け入れ条件を含む計画案を作成してください。",
+    "review": "最終レビュー",
+    "receipts": "{{done}} / {{total}} 件報告済み",
+    "confirm": "確認して割り当てる",
+    "empty": "チャットで目的を相談し、リーダーに担当と条件の整理を依頼します。",
+    "request": "計画案を依頼"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agent 自体のログイン情報を使用",

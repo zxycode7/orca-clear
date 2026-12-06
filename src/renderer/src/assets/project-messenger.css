@@ -1,6 +1,6 @@
 [data-messenger-shell],
 [data-messenger] {
-  --messenger-shell: color-mix(in srgb, var(--callout-note) 5%, var(--muted));
+  --messenger-shell: var(--muted);
   --messenger-rail: var(--messenger-shell);
   --messenger-rail-text: var(--muted-foreground);
   --messenger-list: color-mix(in srgb, var(--messenger-shell) 24%, var(--background));
@@ -129,8 +129,7 @@
 }
 @utility messenger-list-column {
   background: var(--messenger-list);
-  border: 1px solid var(--messenger-divider);
-  border-radius: var(--radius-xl);
+  border-inline: 1px solid var(--messenger-divider);
   overflow: hidden;
 }
 @utility messenger-projects-canvas {
@@ -354,14 +353,13 @@
 }
 
 @utility messenger-desktop-body {
-  gap: calc(var(--spacing) * 2);
-  padding: 0 calc(var(--spacing) * 2) calc(var(--spacing) * 2) 0;
+  gap: 0;
+  padding: 0;
   & > main {
     min-width: 0;
     overflow: hidden;
     background: var(--background);
-    border: 1px solid var(--messenger-divider);
-    border-radius: var(--radius-xl);
+    border: 0;
   }
 }
 @utility messenger-native-title {
@@ -380,38 +378,37 @@
     grid-column: 2;
     grid-row: 2 / -1;
     max-width: 40cqw;
-    margin-bottom: calc(var(--spacing)*2);
+    margin-bottom: 0;
   }
 }
 @utility messenger-workspace-heading {
   grid-column: 3;
   grid-row: 2;
   min-width: 0;
-  margin-inline-end: calc(var(--spacing)*2);
+  margin-inline-end: 0;
   overflow: hidden;
   border: 1px solid var(--messenger-divider);
   border-bottom: 0;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-radius: 0;
   background: var(--background);
 }
 [data-messenger-shell][data-conversation-workspace] {
   grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
-  column-gap: calc(var(--spacing)*2);
+  column-gap: 0;
   & > [data-native-page] {
     grid-column: 3;
     grid-row: 3;
     overflow: hidden;
-    margin: 0 calc(var(--spacing)*2) calc(var(--spacing)*2) 0;
+    margin: 0;
     border: 1px solid var(--messenger-divider);
     border-top: 0;
-    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    border-radius: 0;
   }
 }
 [data-messenger-shell]:not([data-conversation-workspace]) > [data-native-page] {
-  margin: 0 calc(var(--spacing)*2) calc(var(--spacing)*2) 0;
-  border: 1px solid var(--messenger-divider);
-  border-radius: var(--radius-xl);
+  margin: 0;
+  border-inline-start: 1px solid var(--messenger-divider);
 }
 @utility messenger-room-tabs {
   display: flex;
@@ -466,28 +463,6 @@
 }
 @utility room-resource-link {
   @apply mt-1 flex items-center gap-1 break-all text-left text-sm font-medium text-callout-note hover:underline;
-}
-@container messenger (min-width: 1160px) {
-  .messenger-rail {
-    width: calc(var(--spacing)*33);
-    padding-inline: calc(var(--spacing)*2);
-  }
-  .messenger-rail-item,
-  .messenger-project-home {
-    min-height: calc(var(--spacing)*10);
-    flex-direction: row;
-    gap: calc(var(--spacing)*2.5);
-    justify-content: flex-start;
-    padding-inline: calc(var(--spacing)*3);
-    font-size: var(--text-sm);
-  }
-  .messenger-project-home {
-    padding-inline: calc(var(--spacing)*1.5);
-  }
-  .messenger-rail-separator {
-    width: 80%;
-    background: var(--messenger-divider);
-  }
 }
 @container messenger (max-width: 660px) {
   .messenger-desktop-body {
@@ -624,17 +599,16 @@
   background: var(--background);
   border: 1px solid var(--messenger-divider);
   border-top: 0;
-  border-radius: 0 0 0 var(--radius-xl);
-  margin-block-end: calc(var(--spacing)*2);
+  border-radius: 0;
 }
 [data-conversation-workspace]:has(> .messenger-workspace-companion) {
-  grid-template-columns: auto auto clamp(16rem, 21cqw, 23rem) minmax(0, 1fr);
+  grid-template-columns: auto auto minmax(18rem, 5fr) minmax(20rem, 6fr);
   & > .messenger-workspace-heading {
     grid-column: 3 / -1;
   }
   & > [data-native-page] {
     grid-column: 4;
-    border-radius: 0 0 var(--radius-xl) 0;
+    border-radius: 0;
   }
 }
 [data-messenger-shell] {
@@ -643,20 +617,12 @@
 .messenger-room-tabs [aria-current='page'] {
   color: var(--messenger-action);
 }
-@container messenger (min-width: 1160px) {
-  .messenger-rail {
-    width: calc(var(--spacing)*36);
+@container messenger (min-width: 661px) and (max-width: 1120px) {
+  [data-conversation-workspace]:has(.messenger-workspace-companion) .messenger-workspace-directory {
+    display: none;
   }
-  .messenger-rail-item {
-    min-width: 0;
-  }
-  .messenger-workspace-mark {
-    width: calc(var(--spacing)*7);
-    height: calc(var(--spacing)*7);
-  }
-  .messenger-workspace-mark svg {
-    width: 100%;
-    height: 100%;
+  [data-conversation-workspace]:has(.messenger-workspace-companion) {
+    grid-template-columns: auto 0 minmax(16rem, 5fr) minmax(18rem, 6fr);
   }
 }
 
@@ -669,7 +635,7 @@
 
 [data-messenger-shell] .messenger-window-bar.titlebar {
   background: var(--messenger-shell);
-  border-bottom: 0;
+  border-bottom: 1px solid var(--messenger-divider);
 }
 .room-result-icon[data-kind='delivery'],
 .room-result-icon[data-kind='link'] {

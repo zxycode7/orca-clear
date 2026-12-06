@@ -37,6 +37,9 @@ export type BotGroupLatestOrder = { post: number } | BotGroupReplyOrder
 
 const KEPT_FIELDS = [
   ['bot_groups', 'remoteMembers'],
+  ['bot_group_messages', 'agenda'],
+  ['bot_group_messages', 'agendaDraft'],
+  ['bot_group_messages', 'agendaStep'],
   ['bot_group_messages', 'images'],
   ['bot_group_messages', 'remoteAsks'],
   ['bot_group_messages', 'mailFollowUp']
@@ -103,6 +106,9 @@ export function ensureBotGroupTables(this: OrchestrationDbConnection): boolean {
     CREATE INDEX IF NOT EXISTS bot_group_messages_room ON bot_group_messages(group_id, sequence);
     CREATE INDEX IF NOT EXISTS bot_group_messages_thread
       ON bot_group_messages(group_id, coalesce(json_extract(record, '$.threadId'), ''), sequence);
+    CREATE INDEX IF NOT EXISTS bot_group_agendas ON bot_group_messages(
+      group_id, coalesce(json_extract(record, '$.threadId'), ''), sequence)
+      WHERE json_type(record, '$.agenda') = 'object';
     CREATE TABLE IF NOT EXISTS bot_group_sidebar (group_id TEXT PRIMARY KEY, sidebar_order INTEGER, latest TEXT);
     CREATE TABLE IF NOT EXISTS bot_group_remote_asks (request_id TEXT PRIMARY KEY, message_id TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS bot_group_remote_asks_message ON bot_group_remote_asks(message_id);

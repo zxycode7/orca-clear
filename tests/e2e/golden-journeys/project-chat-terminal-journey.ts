@@ -7,8 +7,12 @@ import { waitForTerminalOutput } from '../terminal/layout/terminal-pane-operatio
 
 export async function verifyProjectChatTerminal(page: Page, groupId: string, scratch: string) {
   const chats = page.getByRole('region', { name: 'Project chats' })
-  const reopen = () => chats.getByText('Windowless handoff', { exact: true }).first().click()
-  await reopen()
+  await chats.getByText('Windowless handoff', { exact: true }).first().click()
+  const closeTerminal = () =>
+    page
+      .locator('.messenger-workspace-heading')
+      .getByRole('button', { name: 'Close panel', exact: true })
+      .click()
   const room = page.locator('[data-bot-group]:visible')
   const composer = room.locator('[contenteditable=true]:visible').last()
   await composer.fill('@Builder Report a blocked format check.')
@@ -105,7 +109,7 @@ export async function verifyProjectChatTerminal(page: Page, groupId: string, scr
       .locator('.messenger-workspace-heading')
       .getByRole('heading', { name: 'Windowless handoff' })
   ).toBeVisible()
-  await reopen()
+  await closeTerminal()
   await expect(composer).toHaveText('Keep this note while I inspect the terminal.')
   if (!(await worker.isVisible())) {
     await workers.click()
@@ -116,7 +120,7 @@ export async function verifyProjectChatTerminal(page: Page, groupId: string, scr
     original.ptyId
   )
   expect(await showTerminal()).toEqual(original)
-  await reopen()
+  await closeTerminal()
   await expect(composer).toHaveText('Keep this note while I inspect the terminal.')
   const stopped = await page.evaluate(async (groupId) => {
     const response = await window.api.runtime.call({

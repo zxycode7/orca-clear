@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "작업 계획",
+    "confirmPost": "{{title}}의 업무 분담과 수락 기준을 확인했습니다.",
+    "requestPost": "논의한 내용을 토대로 각 항목의 담당자와 수락 기준을 포함한 계획을 작성해 주세요.",
+    "review": "최종 검토",
+    "receipts": "{{done}} / {{total}}건 보고",
+    "confirm": "확인 및 배정",
+    "empty": "채팅에서 목표를 논의한 뒤 리더에게 계획 초안을 요청하세요.",
+    "request": "계획 초안 요청"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "에이전트 자체 로그인 사용",

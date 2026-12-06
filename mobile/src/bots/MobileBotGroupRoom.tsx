@@ -1,3 +1,4 @@
+import { MobileGroupHeaderActions } from './MobileGroupHeaderActions'
 import { MobileUnassignedChatNotice } from './MobileChatProjectPicker'
 import { useMobileProjectChatHistory } from './mobile-project-chat-history'
 import { MarkdownCitationHandlerContext } from '../components/markdown/links/markdown-link-handler'
@@ -11,7 +12,7 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileBotGroupReader, useMobileBotGroupSessions } from './MobileBotGroupTurns'
 import { useMemo, useState } from 'react'
 import { Keyboard, View } from 'react-native'
-import { ChevronLeft, Ellipsis, ListChecks } from 'lucide-react-native'
+import { ChevronLeft } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileSessionKeyboardLift } from '../terminal/session/input-controls/use-mobile-session-keyboard-lift'
 import { useRouteHandoff } from '../navigation/route-handoff'
@@ -208,21 +209,21 @@ export function MobileBotGroupRoom({
               : undefined
         }
         trailing={
-          <>
-            {itemsOnPhone ? (
-              <NavBarButton
-                icon={ListChecks}
-                active={itemsOpen}
-                accessibilityLabel={t('session.header.items', 'Items')}
-                onPress={() => setItemsOpen(true)}
-              />
-            ) : null}
-            <NavBarButton
-              icon={Ellipsis}
-              accessibilityLabel={t('bots.groups.groupActions', 'Group actions')}
-              onPress={() => setMenu('actions')}
-            />
-          </>
+          <MobileGroupHeaderActions
+            {...{
+              group,
+              data,
+              threadId,
+              client,
+              connected,
+              setError,
+              itemsOnPhone,
+              itemsOpen,
+              setItemsOpen
+            }}
+            onRead={history.cite}
+            onMenu={() => setMenu('actions')}
+          />
         }
       />
       {anyRoomGroup?.threads?.length || threadId ? (

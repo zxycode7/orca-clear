@@ -3,6 +3,26 @@ import type { BotGroup, BotGroupMessage, BotGroupTurn } from '../../shared/bots/
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { reserveGroupTurns } from './bot-group-turn-reservation'
 
+export function taskDelegationAncestors(
+  groups: BotGroupRuntime,
+  message: BotGroupMessage
+): Set<string> {
+  const members = new Set<string>()
+  const visited = new Set<string>()
+  let op = message.parentOperationId
+  while (op && !visited.has(op)) {
+    visited.add(op)
+    const post = groups.store.operationMessage(op)
+    const parent = post?.turns.find((t) => t.operationId === op)
+    if (!parent || post?.groupId !== message.groupId || post.threadId !== message.threadId) {
+      break
+    }
+    members.add(parent.botId)
+    op = post.parentOperationId
+  }
+  return members
+}
+
 /** Called with the group queue held. The last sibling queues one continuation on its direct parent. */
 export async function reportTaskResult(
   groups: BotGroupRuntime,

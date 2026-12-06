@@ -1,3 +1,4 @@
+import { taskDelegationAncestors } from './bot-task-result'
 import {
   botGroupTurnOperation,
   isBotGroupMemberSession,
@@ -47,6 +48,15 @@ export async function groupPeerScope(
   const turn = message?.turns.find(
     (turn) => turn.operationId === operationId && turn.sessionId === sessionId
   )
+  if (
+    message?.agendaStep ||
+    message?.agendaDraft ||
+    (message?.taskId &&
+      (message.id.startsWith('task-result:') ||
+        taskDelegationAncestors(groups, message).has(targetBotId)))
+  ) {
+    throw new Error('Report the outcome in this conversation. The host schedules the review.')
+  }
   const root = message ? rootOf(message) : null
   if (!root || !turn || !activeAt(group, source.sessionId, root.rootSequence)) {
     throw new Error('The original group request is stopped or cannot be verified.')

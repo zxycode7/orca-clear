@@ -30816,6 +30816,23 @@
     "toDate": "終了日",
     "unavailable": "このホストではプロジェクトのチャットを利用できません。"
   },
+  "agenda": {
+    "title": "作業計画",
+    "confirmPost": "「{{title}}」の担当と受け入れ条件を確認しました。開始してください。",
+    "requestPost": "これまでの相談をもとに、各項目の担当者と受け入れ条件を含む計画案を作成してください。",
+    "draft": "確認待ち",
+    "working": "進行中",
+    "review": "最終レビュー",
+    "delivered": "納品済み",
+    "decision": "判断待ち",
+    "receipts": "{{done}} / {{total}} 件報告済み",
+    "failed": "失敗",
+    "receipt": "報告を見る",
+    "queued": "待機中",
+    "confirm": "確認して割り当てる",
+    "empty": "チャットで目的を相談し、リーダーに担当と条件の整理を依頼します。",
+    "request": "計画案を依頼"
+  },
   "room": {
     "workspaceAgents": "ワークスペースの Agent",
     "launchScope": "ワークスペースから新しい Agent を起動するときの画面を選びます。",
@@ -30857,7 +30874,6 @@
     "source": "元のメッセージを見る",
     "views": "会話ビュー",
     "workProgress": "作業の進捗",
-    "workspace": "作業環境",
     "details": "資料の詳細"
   },
   "messenger": {

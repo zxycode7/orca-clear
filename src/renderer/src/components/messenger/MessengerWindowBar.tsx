@@ -100,7 +100,7 @@ export function MessengerWindowBar({
             </TooltipTrigger>
             <TooltipContent>{t('messenger.openFolder', 'Open a project folder')}</TooltipContent>
           </Tooltip>
-          <div className="ml-auto min-w-0">
+          <div className="min-w-0">
             <Popover onOpenChange={() => setCopied(false)}>
               <PopoverTrigger asChild>
                 <Button
@@ -110,9 +110,11 @@ export function MessengerWindowBar({
                   className="max-w-full"
                 >
                   <Monitor />
-                  <span className="messenger-location-name">
-                    {hosts.get(project.hostId) ?? t('bots.groups.thisComputer', 'This computer')}
-                  </span>
+                  {project.hostId !== 'local' && (
+                    <span className="messenger-location-name">
+                      {hosts.get(project.hostId) ?? t('bots.groups.thisComputer', 'This computer')}
+                    </span>
+                  )}
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="max-w-[calc(100vw-2rem)]">
@@ -121,6 +123,9 @@ export function MessengerWindowBar({
                     <p className="text-sm font-semibold">{project.name}</p>
                     <p className="mt-2 text-xs text-muted-foreground">
                       {t('messenger.workingFolder', 'Working folder')}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {hosts.get(project.hostId) ?? t('bots.groups.thisComputer', 'This computer')}
                     </p>
                     <p className="mt-1 select-text break-all font-mono text-xs">{project.path}</p>
                   </div>

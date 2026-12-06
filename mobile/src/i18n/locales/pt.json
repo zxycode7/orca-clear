@@ -1,4 +1,14 @@
 {
+  "agenda": {
+    "title": "Plano de trabalho",
+    "confirmPost": "Confirmo as tarefas e os critérios de aceitação de {{title}}.",
+    "requestPost": "Prepare um plano da nossa conversa com um responsável e um critério de aceitação por tarefa.",
+    "review": "Revisão final",
+    "receipts": "{{done}} / {{total}} relatadas",
+    "confirm": "Confirmar e atribuir",
+    "empty": "Discuta o objetivo no chat e peça ao responsável um plano das tarefas.",
+    "request": "Solicitar rascunho"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar o login do próprio agente",

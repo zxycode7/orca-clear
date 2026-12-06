@@ -1,3 +1,4 @@
+import { pauseRoomAgendas } from './project-agenda-runtime'
 import { reserveTaskWorkerStops } from '../runtime/orchestration/db/bot-groups/project-task-worker-stops'
 import { stopTaskWorkers } from './bot-task-worker-stop'
 import {
@@ -56,6 +57,7 @@ export function stopBotGroup(
           : { members })
       })
       if (group.projectId) {
+        pauseRoomAgendas(groups, groupId, threadId, (who) => !botId || who.id === botId)
         workers = reserveTaskWorkerStops(
           groups.runtime.getOrchestrationDb(),
           groupId,

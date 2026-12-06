@@ -1,5 +1,6 @@
+import { ConversationAgenda } from './ConversationAgenda'
 import { Suspense, useState, useRef, useLayoutEffect } from 'react'
-import { Activity, FileDiff, Maximize2, Minimize2, GitBranch, X } from 'lucide-react'
+import { CalendarDays, Activity, FileDiff, Maximize2, Minimize2, GitBranch, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CombinedDiffViewer } from '@/components/editor/editor-lazy-views'
 import { TurnDiffFilePatches } from '@/components/native-chat/tools/diffs/NativeChatTurnDiffRollup'
@@ -46,9 +47,11 @@ export function ConversationInspector({
     page.kind === 'commit' ? state.openFiles.find((f) => f.id === page.fileId) : undefined
   )
   const title =
-    page.kind === 'activity'
-      ? t('room.workProgress', 'Work progress')
-      : t('room.codeReview', 'Code review')
+    page.kind === 'agenda'
+      ? t('agenda.title', 'Agenda')
+      : page.kind === 'activity'
+        ? t('room.workProgress', 'Work progress')
+        : t('room.codeReview', 'Code review')
   return (
     <MessengerColumn
       side="right"
@@ -71,7 +74,9 @@ export function ConversationInspector({
         tabIndex={-1}
       >
         <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-4">
-          {page.kind === 'activity' ? (
+          {page.kind === 'agenda' ? (
+            <CalendarDays className="size-4 text-muted-foreground" />
+          ) : page.kind === 'activity' ? (
             <Activity className="size-4 text-muted-foreground" />
           ) : (
             <FileDiff className="size-4 text-muted-foreground" />
@@ -109,7 +114,15 @@ export function ConversationInspector({
             )}
           </div>
         )}
-        {page.kind === 'activity' ? (
+        {page.kind === 'agenda' ? (
+          <ConversationAgenda
+            key={page.plan}
+            initialPlan={page.plan}
+            data={data}
+            threadId={threadId}
+            onRead={onRead}
+          />
+        ) : page.kind === 'activity' ? (
           <ConversationActivity
             data={data}
             sessions={sessions}

@@ -1,0 +1,101 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { expect, it } from 'vitest'
+import type { BotGroup, BotGroupMessage } from '../../shared/bots/bot-group'
+import { makeTestBot } from '../../shared/bots/bot.test-fixture'
+import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { BotGroupRuntime } from './bot-group-runtime'
+import { approveAgenda, finishAgendaTurn, roomAgendas } from './project-agenda-runtime'
+
+it('collects twenty distinct assignments across restart, reviews once and bounds repairs to their original owners', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'orca-agenda-'))
+  const file = join(dir, 'room.db')
+  let db = new OrchestrationDb(file)
+  const bots = ['Gemini', 'DeepSeek'].map((name) => makeTestBot({ id: name, name }))
+  const room: BotGroup = {
+    id: 'room',
+    name: 'Delivery',
+    hostId: 'local',
+    projectId: 'project',
+    conversationKind: 'task',
+    revision: 1,
+    folder: 'home',
+    folderWorkspaceId: 'home',
+    createdAt: 0,
+    replyMode: { kind: 'bot', botId: 'Gemini' },
+    members: bots.map((b) => ({
+      botId: b.id,
+      sessionId: b.id,
+      profile: { agent: 'codex', soul: b.name, version: 1 }
+    }))
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: agenda persistence only needs the real orchestration database.
+  const open = () => new BotGroupRuntime({ getOrchestrationDb: () => db } as OrcaRuntimeService)
+  let groups = open()
+  const finish = (post: BotGroupMessage, reply: string) =>
+    finishAgendaTurn(groups, room, post, post.turns[0], reply, bots)
+  try {
+    groups.store.put(room)
+    const source = groups.store.append({
+      id: 'start',
+      groupId: 'room',
+      taskId: 'room',
+      text: 'Export orders',
+      author: { kind: 'owner' },
+      createdAt: 1,
+      turns: [
+        {
+          operationId: 'op',
+          botId: 'Gemini',
+          botName: 'Gemini',
+          agent: 'codex',
+          avatar: null,
+          memberSessionId: 'Gemini',
+          sessionId: 'run'
+        }
+      ]
+    })
+    const confirmation = { ...source, id: 'confirm', turns: [] }
+    await finish(
+      source,
+      [
+        '## Agenda · Export orders',
+        ...Array.from(
+          { length: 20 },
+          (_, i) => `- [ ] @DeepSeek | Export field ${i + 1} | Field round-trips`
+        )
+      ].join('\n')
+    )
+    expect(groups.store.pending()).toEqual([])
+    await expect(
+      approveAgenda(groups, room, bots, 'other-thread', 'start', confirmation)
+    ).rejects.toThrow()
+    const { posted } = await approveAgenda(groups, room, bots, undefined, 'start', confirmation)
+    expect(posted).toHaveLength(20)
+    await expect(
+      approveAgenda(groups, room, bots, undefined, 'start', confirmation)
+    ).rejects.toThrow()
+    for (const receipt of posted.slice(0, 19)) {
+      expect(await finish(receipt, '@Gemini please review')).toEqual([])
+    }
+    db.close()
+    db = new OrchestrationDb(file)
+    groups = open()
+    const [review] = (await finish(posted[19], '@Gemini please review')) ?? []
+    expect(review.turns.map((t) => t.botId)).toEqual(['Gemini'])
+    expect(await finish(posted[19], 'replay')).toEqual([])
+    const [repair] =
+      (await finish(review, '- [!] #7 | requirement | Field 7 is lost on import')) ?? []
+    expect(repair.agendaStep).toEqual({ plan: 'start', item: 6 })
+    expect(repair.turns[0].botId).toBe('DeepSeek')
+    const [finalReview] = (await finish(repair, 'Field now round-trips; @Gemini')) ?? []
+    expect(await finish(finalReview, '- [!] #8 | blocking-defect | Another defect')).toEqual([])
+    expect(roomAgendas(groups, 'room')[0].agenda.phase).toBe('decision')
+    expect(roomAgendas(groups, 'room', 'other-thread')).toEqual([])
+  } finally {
+    db.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
