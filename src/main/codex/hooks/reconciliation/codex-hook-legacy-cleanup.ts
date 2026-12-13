@@ -22,7 +22,10 @@ import {
   getSystemConfigPath
 } from '../definitions/codex-hook-definition'
 import { isRetiredCodexHookCommand } from './codex-hook-retired-commands'
-import { getSystemCodexHomePath } from '../../configuration/homes/codex-home-paths'
+import {
+  getSystemCodexHomePath,
+  resolveOrcaManagedCodexHomePath
+} from '../../configuration/homes/codex-home-paths'
 import {
   collectManagedTrustEntries,
   removeSelfComputedMatchingTrustEntries
@@ -50,7 +53,7 @@ export function cleanupLegacySystemManagedHooks(): Promise<void> {
 // Current hooks are shared across builds; remove them only on explicit opt-out.
 async function sweepLegacySystemManagedHooks(): Promise<void> {
   const legacyConfigPath = getSystemConfigPath()
-  const runtimeConfigPath = getConfigPath()
+  const runtimeConfigPath = getConfigPath(resolveOrcaManagedCodexHomePath())
   if (legacyConfigPath === runtimeConfigPath) {
     return
   }

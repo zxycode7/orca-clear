@@ -43,18 +43,15 @@ export function startOrcadManagedAgentHooks(
   registerCleanup: (cleanup: BackendServiceCleanup) => void
 ): { readinessPublished: () => void; onRemoteRuntimeClientReady?: () => void } {
   const published = Promise.withResolvers<void>()
+  const shutdown = new AbortController()
   let stopping = false
   const agentView = getClaudeAgentViewService()
-  void agentView.reconcile(store.getSettings())
+  const agentViewReconcile = agentView.reconcile(store.getSettings()).catch(() => {})
   const removeSettingsListener = store.onSettingsChanged((updates, settings) => {
     void agentView.reconcile(settings)
     if ('agentStatusHooksEnabled' in updates) {
       setStatusHooksEnabled(isAgentStatusHooksEnabled(settings))
     }
-  })
-  registerCleanup(() => {
-    stopping = true
-    removeSettingsListener()
   })
   const getSettings = () => store.getSettings()
   const shouldHydrateShellPath = getAppEnvironment().isPackaged()
@@ -62,19 +59,34 @@ export function startOrcadManagedAgentHooks(
     pathReady: shouldHydrateShellPath ? hydrateAgentCliShellPath() : Promise.resolve(),
     // Every orcad host defers this; it pays off on WSL, where finding codex stats Windows-drive PATH.
     startAfter: published.promise,
-    isEnabled: () => isAgentStatusHooksEnabledForAgent(getSettings(), 'codex'),
-    shouldWarmAnswer: () => isAgentStatusHooksSwitchedOnForAgent(getSettings(), 'codex'),
+    isEnabled: () => !stopping && isAgentStatusHooksEnabledForAgent(getSettings(), 'codex'),
+    shouldWarmAnswer: () =>
+      !stopping && isAgentStatusHooksSwitchedOnForAgent(getSettings(), 'codex'),
     resolveLaunchHome: () => null
   })
-  void adoptLoginShellAgentHomes().then(() =>
-    reconcileStartupManagedAgentHooks({
-      getSettings,
-      isQuitting: () => stopping,
-      shouldHydrateShellPath
-    })
-  )
+  const startupReconcile = adoptLoginShellAgentHomes(process.env, shutdown.signal)
+    .then(() =>
+      stopping
+        ? undefined
+        : reconcileStartupManagedAgentHooks({
+            getSettings,
+            isQuitting: () => stopping,
+            shouldHydrateShellPath
+          })
+    )
+    .catch(() => {})
+  registerCleanup(async () => {
+    stopping = true
+    shutdown.abort()
+    removeSettingsListener()
+    await Promise.allSettled([agentViewReconcile, startupReconcile])
+  })
   // Grok's, Cursor's and Droid's own MCP files follow this host's list.
-  void published.promise.then(() => registerCleanup(startMcpAgentFileSync()))
+  void published.promise.then(() => {
+    if (!stopping) {
+      registerCleanup(startMcpAgentFileSync())
+    }
+  })
   try {
     refreshInstalledOpenCodeStatusPlugins(getSettings())
   } catch (error) {

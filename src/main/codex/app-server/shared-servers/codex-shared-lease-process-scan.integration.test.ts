@@ -46,8 +46,15 @@ describe.skipIf(process.platform !== 'linux')('shared Codex lease process scan',
       `${ENV}=${lease} /bin/sleep 30 & ${ENV}=someone-else /bin/sh -c 'sleep 30; :' ${ENV}=${lease} & wait`
     )
     const scan = () => scanCodexLeaseProcesses(ENV, launcher)
-    await expect.poll(async () => (await scan())?.tagged('someone-else').length ?? 0).toBe(2)
-    expect((await scan())?.tagged(lease)).toHaveLength(1)
+    await expect
+      .poll(async () => {
+        const result = await scan()
+        return {
+          other: result?.tagged('someone-else').length ?? 0,
+          own: result?.tagged(lease).length ?? 0
+        }
+      })
+      .toEqual({ other: 2, own: 1 })
   })
 
   it('attributes a command that cleared its environment to the chat whose command started it', async () => {

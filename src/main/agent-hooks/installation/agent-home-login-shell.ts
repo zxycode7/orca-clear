@@ -83,7 +83,8 @@ export async function resolveLoginShellKiroHome(
 
 /** SSH hosts may lack profile-only agent homes; adopt them before installers choose paths. */
 export async function adoptLoginShellAgentHomes(
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = process.env,
+  signal?: AbortSignal
 ): Promise<void> {
   if (process.platform === 'win32') {
     return
@@ -93,7 +94,7 @@ export async function adoptLoginShellAgentHomes(
     names
       .filter((name) => !env[name])
       .map(async (name) => {
-        const value = await readLoginShellAgentHome(name)
+        const value = await readLoginShellAgentHome(name, signal)
         if (value && !env[name]) {
           env[name] = value
         }

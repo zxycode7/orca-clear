@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 import { constants, createReadStream } from 'node:fs'
-import { cp, lstat, mkdir, readFile, readlink, realpath, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, readlink, realpath, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, posix } from 'node:path'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import type { BotTaskFolderChange } from '../../shared/bots/bot-task-workspace'
+import { copyPath } from '../../shared/copy-path'
 import { removeTree } from '../../shared/file-write/windows-transient-lock-removal'
 import { readdirWithFileTypes } from '../filesystem/asar-transparent-fs'
 import { canonicalPath } from '../filesystem/nearest-existing-realpath'
@@ -102,7 +103,7 @@ export async function copyTaskFolder(source: string, parent: string): Promise<st
   await mkdir(destination, { mode: 0o700 })
   const workspace = join(destination, 'files')
   try {
-    await cp(original, workspace, {
+    await copyPath(original, workspace, {
       recursive: true,
       force: false,
       errorOnExist: true,

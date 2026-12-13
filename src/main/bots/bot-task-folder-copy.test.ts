@@ -1,12 +1,13 @@
-import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { expect, it, vi } from 'vitest'
+import { copyPath } from '../../shared/copy-path'
 import { copyTaskFolder, compareTaskFolder } from './bot-task-folder-copy'
 
-vi.mock(import('node:fs/promises'), async (original) => {
-  const fs = await original()
-  return { ...fs, cp: vi.fn(fs.cp) }
+vi.mock(import('../../shared/copy-path'), async (original) => {
+  const mod = await original()
+  return { ...mod, copyPath: vi.fn(mod.copyPath) }
 })
 
 it('discards an incomplete copy after ENOSPC and can retry without writing into the project', async () => {
@@ -16,7 +17,7 @@ it('discards an incomplete copy after ENOSPC and can retry without writing into 
     const destination = join(root, 'task')
     await mkdir(project)
     await writeFile(join(project, 'keep'), 'original')
-    vi.mocked(cp).mockImplementationOnce(async (_from, to) => {
+    vi.mocked(copyPath).mockImplementationOnce(async (_from, to) => {
       await mkdir(to)
       await writeFile(join(String(to), 'interrupted'), 'partial')
       throw Object.assign(new Error('disk full'), { code: 'ENOSPC' })
