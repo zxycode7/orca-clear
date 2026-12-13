@@ -1821,7 +1821,9 @@ mod tests {
 
     #[test]
     fn normalize_lexical_resolves_dot_and_parent_segments() {
-        let p = normalize_lexical(Path::new("/tmp/a/b/../c/./d")).unwrap();
-        assert_eq!(p, PathBuf::from("/tmp/a/c/d"));
+        let base = normalize_lexical(&std::env::temp_dir()).unwrap();
+        let input = base.join("a").join("b").join("..").join("c").join(".").join("d");
+        let p = normalize_lexical(&input).unwrap();
+        assert_eq!(p, base.join("a").join("c").join("d"));
     }
 }
