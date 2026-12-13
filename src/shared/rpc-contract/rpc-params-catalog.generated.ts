@@ -26,7 +26,32 @@ import {
   BotTaskApplyFolderChange,
   BotTaskWorkspaceChanges
 } from '../bots/bot-task-workspace'
+import {
+  BotGroupEvidenceAcceptParamsSchema,
+  BotGroupEvidenceExportHtmlParamsSchema,
+  BotGroupEvidenceReadParamsSchema
+} from '../bots/evidence-bundle'
+import { LocalAgentProbeParamsSchema } from '../bots/local-agent-probe'
+import { NeedsYouListParamsSchema } from '../bots/needs-you-feed'
+import {
+  AgendaCritiqueParamsSchema,
+  BotGroupAgendaAmendParams,
+  BotGroupAgendaApproveAmendmentParams,
+  BotGroupAgendaApproveParams,
+  BotGroupAgendaProposeParams,
+  BotGroupAgendaReadGateLogParams,
+  BotGroupAgendaRejectAmendmentParams,
+  BotGroupAgendaReportParams,
+  BotGroupAgendaReviewParams
+} from '../bots/project-agenda-rpc'
 import { ProjectChatHistory } from '../bots/project-chat-history'
+import {
+  TeamPackApplyParamsSchema,
+  TeamPackExportParamsSchema,
+  TeamPackInspectParamsSchema,
+  TeamPackRunEvalParamsSchema
+} from '../bots/team-pack-rpc-contracts'
+import { BotGroupCreateFromPresetParamsSchema } from '../bots/team-preset-rpc-contracts'
 import {
   BrowserClientFileChannelAbortParams,
   BrowserClientFileChannelBeginParams,
@@ -1379,6 +1404,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.access.redeem': BotAccessRedeem,
   'bots.activity': BotActivityRead,
   'bots.agentChoices': BotAgentChoices,
+  'bots.agents.probe': LocalAgentProbeParamsSchema,
   'bots.avatar.read': BotAvatarRead,
   'bots.avatar.slackIcon.upload': BotSlackIconUpload,
   'bots.avatar.slackIcon.wanted': BotSlackIconWanted,
@@ -1431,11 +1457,25 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.googleSetup.start': GoogleSetupStart,
   'bots.googleSetup.write': GoogleSetupWrite,
   'bots.groups.adoptProject': BotGroupAdoptProject,
+  'bots.groups.agenda.amend': BotGroupAgendaAmendParams,
+  'bots.groups.agenda.approve': BotGroupAgendaApproveParams,
+  'bots.groups.agenda.approveAmendment': BotGroupAgendaApproveAmendmentParams,
+  'bots.groups.agenda.critique': AgendaCritiqueParamsSchema,
+  'bots.groups.agenda.propose': BotGroupAgendaProposeParams,
+  'bots.groups.agenda.readGateLog': BotGroupAgendaReadGateLogParams,
+  'bots.groups.agenda.rejectAmendment': BotGroupAgendaRejectAmendmentParams,
+  'bots.groups.agenda.report': BotGroupAgendaReportParams,
+  'bots.groups.agenda.review': BotGroupAgendaReviewParams,
   'bots.groups.applyFolderChange': BotTaskApplyFolderChange,
   'bots.groups.create': BotGroupCreate,
+  'bots.groups.createFromPreset': BotGroupCreateFromPresetParamsSchema,
   'bots.groups.delete': BotGroupDelete,
+  'bots.groups.evidence.accept': BotGroupEvidenceAcceptParamsSchema,
+  'bots.groups.evidence.exportHtml': BotGroupEvidenceExportHtmlParamsSchema,
+  'bots.groups.evidence.read': BotGroupEvidenceReadParamsSchema,
   'bots.groups.history': ProjectChatHistory,
   'bots.groups.list': null,
+  'bots.groups.needsYou.list': NeedsYouListParamsSchema,
   'bots.groups.newThread': BotGroupNewThread,
   'bots.groups.read': BotGroupRead,
   'bots.groups.renameThread': BotGroupRenameThread,
@@ -1506,6 +1546,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.suggestions.dismiss': BotSuggestionAct,
   'bots.suggestions.start': BotSuggestionAct,
   'bots.takeOver': BotTakeOverParams,
+  'bots.teamPacks.apply': TeamPackApplyParamsSchema,
+  'bots.teamPacks.export': TeamPackExportParamsSchema,
+  'bots.teamPacks.inspect': TeamPackInspectParamsSchema,
+  'bots.teamPacks.runEval': TeamPackRunEvalParamsSchema,
   'bots.templates.suggest': null,
   'bots.tidyUp.get': BotTidyUpAct,
   'bots.tidyUp.now': BotTidyUpAct,

@@ -20,6 +20,8 @@ export function ignoresRemoteSelection(commandPath: readonly string[]): boolean 
     // Authoring works on local files; the handler refuses explicit remote flags.
     (commandPath[0] === 'plugin' &&
       ['create', 'validate', 'inspect'].includes(commandPath[1] ?? '')) ||
+    // Local team pack validation/export/import/eval operates on local files.
+    commandPath[0] === 'team' ||
     // Skill installs write this machine's agent folders; the handler refuses explicit remote flags.
     (commandPath[0] === 'skills' && ['install', 'update'].includes(commandPath[1] ?? ''))
   )

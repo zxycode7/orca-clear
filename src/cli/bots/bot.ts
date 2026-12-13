@@ -19,6 +19,7 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callerChat } from '../automations/automation-caller-chat'
 import { formatBotChats, type BotChatsResult } from './bot-chats-format'
+import { BOT_AGENDA_HANDLERS } from './bot-agenda'
 import { orcaCloudNeedsSignIn } from '../../shared/bots/host-orca-sign-in'
 
 export function formatBot(bot: Bot): string {
@@ -88,6 +89,7 @@ export async function findBot(
 }
 
 export const BOT_HANDLERS: Record<string, CommandHandler> = {
+  ...BOT_AGENDA_HANDLERS,
   'bot history': async ({ flags, client, json }) => {
     const sessionId = readInjectedAgentSessionId()
     const sessionProof = process.env[PROJECT_CHAT_HISTORY_PROOF_ENV]

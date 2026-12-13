@@ -1,6 +1,15 @@
-import { afterAll, describe, expect, it, vi } from 'vitest'
-import { resolveRustPtyHostBinary } from './rust-pty-binary-path'
-import { getSharedRustPtyHostClient, shutdownSharedRustPtyHostClient } from './pty-backend'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  isRustPtyHostDisabledByEnv,
+  resolveRustPtyHostBinary,
+  resolveRustTerminalHostEnvPolicy
+} from './rust-pty-binary-path'
+import {
+  getRustPtyHostDiagnostics,
+  getSharedRustPtyHostClient,
+  resetRustPtyHostBackendStateForTest,
+  shutdownSharedRustPtyHostClient
+} from './pty-backend'
 import {
   KIND_EVT_DATA,
   KIND_EVT_JSON,
@@ -40,6 +49,62 @@ describe('RustPtyFrameDecoder', () => {
       data: dataBytes
     })
     expect(encodeJsonCommandFrame({ op: 'ping' }).readUInt8(4)).toBe(0x01)
+  })
+})
+
+describe('resolveRustTerminalHostEnvPolicy', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    resetRustPtyHostBackendStateForTest()
+  })
+
+  it('defaults to Rust enabled and honors ORCA_USE_NODE_DAEMON=1 and legacy opt-outs', () => {
+    expect(resolveRustTerminalHostEnvPolicy({}, false)).toEqual({
+      enabled: true,
+      source: 'default'
+    })
+    expect(resolveRustTerminalHostEnvPolicy({ ORCA_USE_NODE_DAEMON: '0' }, false)).toEqual({
+      enabled: true,
+      source: 'default'
+    })
+    expect(resolveRustTerminalHostEnvPolicy({ ORCA_USE_NODE_DAEMON: '1' }, false)).toEqual({
+      enabled: false,
+      source: 'node_daemon_override',
+      envVar: 'ORCA_USE_NODE_DAEMON'
+    })
+    expect(resolveRustTerminalHostEnvPolicy({ ORCA_USE_RUST_DAEMON: '0' }, false)).toEqual({
+      enabled: false,
+      source: 'legacy_rust_daemon_disable',
+      envVar: 'ORCA_USE_RUST_DAEMON'
+    })
+    expect(resolveRustTerminalHostEnvPolicy({ ORCA_USE_RUST_PTY_HOST: '0' }, false)).toEqual({
+      enabled: false,
+      source: 'legacy_rust_pty_host_disable',
+      envVar: 'ORCA_USE_RUST_PTY_HOST'
+    })
+    expect(isRustPtyHostDisabledByEnv({ ORCA_USE_NODE_DAEMON: '1' })).toBe(true)
+    expect(isRustPtyHostDisabledByEnv({})).toBe(false)
+    expect(resolveRustTerminalHostEnvPolicy({ ORCA_USE_NODE_DAEMON: '1' }, true)).toEqual({
+      enabled: true,
+      source: 'standalone_bun'
+    })
+  })
+
+  it('records disabled_env diagnostics when ORCA_USE_NODE_DAEMON=1 skips Rust host', async () => {
+    await shutdownSharedRustPtyHostClient()
+    vi.stubEnv('ORCA_USE_NODE_DAEMON', '1')
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const client = await getSharedRustPtyHostClient()
+      expect(client).toBeNull()
+      expect(getRustPtyHostDiagnostics()).toMatchObject({
+        backend: 'node',
+        status: 'fallback',
+        reason: 'disabled_env'
+      })
+    } finally {
+      warnSpy.mockRestore()
+    }
   })
 })
 

@@ -45,6 +45,23 @@ export const AGENT_LAUNCH_COMMAND_SPECS: CommandSpec[] = [
     examples: ['orca agent installed --json', 'orca agent installed --worktree active']
   },
   {
+    path: ['agent', 'doctor'],
+    summary: 'Inspect agent CLI installation, versions, models, and local sign-in readiness',
+    usage: 'orca agent doctor [--host <id>] [--refresh] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'host', 'refresh'],
+    booleanFlags: ['refresh'],
+    notes: [
+      'Probes supported local agent CLIs in parallel with a 2500ms per-CLI timeout and classifies each as ready, needs-auth, missing, or error.',
+      'Pass --refresh to bypass the 60-second probe cache; pass --host <id> to inspect a paired or SSH execution host.',
+      'With --json, prints a single machine-readable JSON document containing status, binaryPath, version, models, and capabilityTags for every agent.'
+    ],
+    examples: [
+      'orca agent doctor',
+      'orca agent doctor --refresh --json',
+      'orca agent doctor --host local --json'
+    ]
+  },
+  {
     path: ['agent', 'models'],
     summary: 'List the provider model IDs an agent can use at launch',
     usage: 'orca agent models --agent <id> [--worktree <selector>] [--json]',

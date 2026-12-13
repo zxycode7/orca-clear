@@ -5,7 +5,7 @@ import { useConversationNavigation } from './use-conversation-navigation'
 import { RoomNavigationContext } from './ConversationTabs'
 import { ConversationWorkspaceHeader } from './ConversationWorkspaceHeader'
 import { ProjectEntry } from './ProjectEntry'
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
@@ -22,7 +22,6 @@ import {
 } from '@/lib/project-chat-selection'
 import { adoptProjectChat } from '@/lib/project-chat-create'
 import { cn } from '@/lib/class-names'
-import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { botErrorText } from '@/components/bots/bot-presentation'
 import { useBotHostLabels } from '@/components/bots/use-bot-host-label'
 import { useOpenChatProject } from './use-open-chat-project'
@@ -32,15 +31,11 @@ import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { ProjectConversationList } from './ProjectConversationList'
 import { ConversationPane } from './ConversationPane'
 import { MessengerRail, type MessengerSection } from './MessengerRail'
-
-const Members = lazyWithRetry(() =>
-  import('@/components/bots/ProjectChatMembersDialog').then((m) => ({
-    default: m.ProjectChatMembersDialog
-  }))
-)
-const NewContact = lazyWithRetry(() =>
-  import('@/components/bots/NewBotDialog').then((m) => ({ default: m.NewBotDialog }))
-)
+import { MessengerDialogs } from './MessengerDialogs'
+import { NeedsYouInboxView } from './NeedsYouInboxView'
+import { useNeedsYouInbox } from './use-needs-you-actions'
+import { useRoomHibernation } from './use-room-hibernation'
+import { useProjectTeamPack } from './use-project-team-pack'
 
 export default function MessagesDesktop(): React.JSX.Element | null {
   const activeView = useAppStore((s) => s.activeView)
@@ -60,7 +55,8 @@ export default function MessagesDesktop(): React.JSX.Element | null {
     () => catalog.filter((bot) => bot.hostId === (project?.hostId ?? 'local')),
     [catalog, project?.hostId]
   )
-  const hosts = useBotHostLabels(useMemo(() => projects.map((p) => p.hostId), [projects]))
+  const hostIds = useMemo(() => projects.map((p) => p.hostId), [projects])
+  const hosts = useBotHostLabels(hostIds)
   const tab = useAppStore(selectFrontTab)
   const room =
     tab &&
@@ -75,6 +71,8 @@ export default function MessagesDesktop(): React.JSX.Element | null {
   const [creating, setCreating] = useState<'direct' | 'task' | 'contact' | null>(null)
   const [detail, setDetail] = useState(false)
   const [choosingProject, setChoosingProject] = useState(false)
+  const activeHeaderProject = choosingProject || intent?.kind === 'adopt' ? undefined : project
+  const teamPack = useProjectTeamPack(activeHeaderProject, supported)
   const {
     navigation,
     origin,
@@ -86,6 +84,12 @@ export default function MessagesDesktop(): React.JSX.Element | null {
     section === 'messages' && !choosingProject ? room : null,
     tab?.entityId
   )
+  useRoomHibernation({
+    active: inMessages && section === 'messages' && !choosingProject,
+    room,
+    roomId: tab?.entityId,
+    rooms
+  })
   const restored = useRef<string | null>(null)
   const lastSeen = useRef<{ project: string; room: string; entity: string } | null>(null)
   const contact = contacts.find((bot) => bot.id === contactId)
@@ -138,6 +142,25 @@ export default function MessagesDesktop(): React.JSX.Element | null {
     setDetail(true)
     void openBotGroup(group).catch((error: unknown) => toast.error(botErrorText(error)))
   }, [])
+  const enterProjectRoom = useCallback((projectKey: string) => {
+    restored.current = projectKey
+    selectChatProject(projectKey)
+    useAppStore.getState().setActiveView('messages')
+    setChoosingProject(false)
+    setSection('messages')
+    setContactId(null)
+    setCreating(null)
+    setDetail(true)
+  }, [])
+  const needsYou = useNeedsYouInbox({
+    enabled: projects.length > 0,
+    hostIds,
+    hostLabels: hosts,
+    groups,
+    currentRoom: room,
+    navigation,
+    onEnterRoom: enterProjectRoom
+  })
   useEffect(() => {
     if (intent?.bot && project && intent.bot.hostId !== project.hostId) {
       setChoosingProject(true)
@@ -192,13 +215,24 @@ export default function MessagesDesktop(): React.JSX.Element | null {
     void openBotGroup(resume, entity).catch((e: unknown) => toast.error(botErrorText(e)))
   }, [project, room, rooms, section, choosingProject, inMessages, tab])
   const { sending, messageContact } = useDirectConversation(project, rooms, supported, open)
+  const directorySection: 'messages' | 'contacts' = section === 'contacts' ? 'contacts' : 'messages'
+  const railSection = inMessages
+    ? section
+    : activeView === 'settings'
+      ? 'settings'
+      : activeView === 'terminal'
+        ? 'workbench'
+        : 'tools'
   const windowBar = (
     <MessengerWindowBar
-      project={choosingProject || intent?.kind === 'adopt' ? undefined : project}
+      project={activeHeaderProject}
       onSettings={() => chooseSection('settings')}
       projects={projects}
       hosts={hosts}
       adding={addProject.busy}
+      teamPackName={teamPack.report?.manifest.name}
+      teamPackNeedsApproval={teamPack.report?.requiresGateApproval}
+      onReviewTeamPack={teamPack.report ? teamPack.openReview : undefined}
       onChoose={chooseProject}
       onAdd={() =>
         void addProject.open().then((yes) => {
@@ -213,15 +247,8 @@ export default function MessagesDesktop(): React.JSX.Element | null {
   const rail = project && (
     <MessengerRail
       project={project}
-      section={
-        inMessages
-          ? section
-          : activeView === 'settings'
-            ? 'settings'
-            : activeView === 'terminal'
-              ? 'workbench'
-              : 'tools'
-      }
+      section={railSection}
+      needsYouCount={needsYou.pendingCount}
       onChange={chooseSection}
       onProjects={() => {
         cancelBotGroupOpen()
@@ -234,7 +261,7 @@ export default function MessagesDesktop(): React.JSX.Element | null {
   const directory = project && (
     <ProjectConversationList
       project={project}
-      section={section}
+      section={directorySection}
       rooms={rooms}
       unassigned={groups.filter((g) => !g.projectId && g.hostId === project.hostId)}
       contacts={contacts}
@@ -276,6 +303,12 @@ export default function MessagesDesktop(): React.JSX.Element | null {
       </RoomNavigationContext>
     ) : null
   }
+  const entryProjects =
+    intent?.kind === 'adopt'
+      ? projects.filter((p) => p.hostId === intent.group.hostId)
+      : intent?.bot
+        ? projects.filter((p) => p.hostId === intent.bot?.hostId)
+        : projects
   return (
     <div
       className="@container/messenger col-span-2 row-span-2 flex min-h-0 min-w-0 flex-col bg-background"
@@ -284,13 +317,7 @@ export default function MessagesDesktop(): React.JSX.Element | null {
       {windowBar}
       {!project || choosingProject || intent?.kind === 'adopt' ? (
         <ProjectEntry
-          projects={
-            intent?.kind === 'adopt'
-              ? projects.filter((p) => p.hostId === intent.group.hostId)
-              : intent?.bot
-                ? projects.filter((p) => p.hostId === intent.bot?.hostId)
-                : projects
-          }
+          projects={entryProjects}
           active={project}
           hosts={hosts}
           adding={addProject.busy}
@@ -312,60 +339,59 @@ export default function MessagesDesktop(): React.JSX.Element | null {
       ) : (
         <div className="messenger-desktop-body flex min-h-0 flex-1">
           <div className={cn('flex', detail && '@max-[660px]/messenger:hidden')}>{rail}</div>
-          {directory}
-          <RoomNavigationContext value={navigation}>
-            <ConversationPane
-              section={section}
-              detail={detail}
-              room={room}
-              tab={tab}
-              contact={contact}
-              supported={supported}
-              sending={sending}
-              contacts={contacts}
-              rooms={rooms}
-              onRoom={open}
-              onBack={() => setDetail(false)}
-              onMessage={(bot) => void messageContact(bot)}
-              onCreate={(kind) => {
-                setInvite(null)
-                setCreating(kind)
-              }}
-            />
-          </RoomNavigationContext>
-          <Suspense fallback={null}>
-            {project && (creating === 'direct' || creating === 'task') && (
-              <Members
-                key={project.key}
-                project={project}
-                kind={creating}
-                initialContact={invite ?? undefined}
-                onClose={() => setCreating(null)}
-                onCreated={() => {
-                  setSection('messages')
-                  setDetail(true)
-                }}
+          {section === 'needs-you' ? (
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+              <NeedsYouInboxView
+                items={needsYou.items}
+                hosts={needsYou.hosts}
+                onConfirmAgenda={needsYou.confirmAgenda}
+                onAnswerClarification={needsYou.answerClarification}
+                onOpenEvidence={needsYou.openEvidence}
+                onJumpToRoom={needsYou.jumpToRoom}
+                className="border-l border-border"
               />
-            )}
-            {creating === 'contact' && (
-              <NewContact
-                open
-                takingOver
-                openHomeAfterCreate={false}
-                hosts={[project.hostId]}
-                onOpenChange={(next) => {
-                  if (!next) {
-                    setCreating(null)
-                  }
-                }}
-                onCreated={(bot) => {
-                  setContactId(bot.id)
-                  setSection('contacts')
-                  setDetail(true)
-                }}
-              />
-            )}
-          </Suspense>
+            </main>
+          ) : (
+            <>
+              {directory}
+              <RoomNavigationContext value={navigation}>
+                <ConversationPane
+                  section={directorySection}
+                  detail={detail}
+                  room={room}
+                  tab={tab}
+                  contact={contact}
+                  supported={supported}
+                  sending={sending}
+                  contacts={contacts}
+                  rooms={rooms}
+                  onRoom={open}
+                  onBack={() => setDetail(false)}
+                  onMessage={(bot) => void messageContact(bot)}
+                  onCreate={(kind) => {
+                    setInvite(null)
+                    setCreating(kind)
+                  }}
+                />
+              </RoomNavigationContext>
+            </>
+          )}
+          <MessengerDialogs
+            project={project}
+            creating={creating}
+            invite={invite}
+            teamPack={teamPack}
+            onCloseCreating={() => setCreating(null)}
+            onRoomCreated={() => {
+              setSection('messages')
+              setDetail(true)
+            }}
+            onContactCreated={(bot) => {
+              setContactId(bot.id)
+              setSection('contacts')
+              setDetail(true)
+            }}
+          />
         </div>
       )}
     </div>

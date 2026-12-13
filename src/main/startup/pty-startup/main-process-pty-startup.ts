@@ -44,6 +44,7 @@ import {
   retireRestoredStatusesWithDeadTerminals
 } from '../../agent-hooks/observations/restored-status-dead-terminal-sweep'
 import { startFirstWindowStartupServices } from './first-window-startup-services'
+import { preflightRustTerminalHost } from './rust-terminal-host-policy'
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import type { WindowsDesktopStartupServices } from '../shell-environment/windows-desktop-shell-path-startup'
 import type { RuntimeWorktreeLifecycleEvent } from '../../runtime/workspaces/lifecycle/worktree-lifecycle-event'
@@ -134,11 +135,17 @@ export function startTerminalRuntimeStartupServices(): WindowsDesktopStartupServ
     // Desktop/serve must adopt the persistent provider before terminals or renderers exist.
     startDaemonPtyProvider: async (signal) => {
       logStartupMilestone('startup-service-start', { service: 'daemon-pty-provider' })
+      const rustHostPreflight = await preflightRustTerminalHost({ signal })
+      logStartupMilestone('rust-terminal-host-preflight', {
+        backend: rustHostPreflight.backend,
+        reason: rustHostPreflight.reason
+      })
       // Only GUI macOS daemons follow login-session death; serve must survive SSH disconnect.
       await initDaemonPtyProvider(signal, {
         macosLoginSessionWatch: process.platform === 'darwin' && !state.isServeMode,
         // Desktop and serve share one per-machine restore budget (D1 Q1).
-        spawnAdmission: resolveTerminalSpawnAdmissionMode()
+        spawnAdmission: resolveTerminalSpawnAdmissionMode(),
+        disableRustDaemon: rustHostPreflight.backend !== 'rust'
       })
       const { restartLocalTerminalsAfterElevation } =
         await import('../../windows/windows-administrator-restart')

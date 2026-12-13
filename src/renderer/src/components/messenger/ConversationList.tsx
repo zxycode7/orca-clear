@@ -58,7 +58,7 @@ function ConversationRow({
         data-messenger-result={group.id}
         onClick={() => open(group)}
         className={cn(
-          'messenger-chat-row flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+          'messenger-chat-row flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
         )}
       >
         <span className="relative shrink-0">
@@ -66,7 +66,7 @@ function ConversationRow({
           {unread && (
             <span
               aria-label={t('messenger.unread', 'Unread')}
-              className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-background bg-chat-unread"
+              className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-background bg-chat-unread"
             />
           )}
         </span>
@@ -74,7 +74,7 @@ function ConversationRow({
           <span className="flex items-baseline gap-2">
             <span
               className={cn(
-                'min-w-0 flex-1 truncate text-sm font-medium',
+                'min-w-0 flex-1 truncate text-sm font-medium text-foreground',
                 unread && 'font-semibold'
               )}
             >
@@ -82,15 +82,15 @@ function ConversationRow({
             </span>
             <time
               dateTime={new Date(latest?.at ?? group.createdAt).toISOString()}
-              className="shrink-0 text-xs tabular-nums text-muted-foreground"
+              className="shrink-0 font-mono text-2xs tabular-nums text-muted-foreground"
             >
               {time}
             </time>
           </span>
-          <span className="mt-1 block truncate text-xs text-muted-foreground">
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {!active && draft.trim() ? (
               <>
-                <span className="font-medium text-callout-note">
+                <span className="font-medium text-foreground">
                   {t('messenger.draft', 'Draft')} ·{' '}
                 </span>
                 {projectChatPreviewText(draft)}
@@ -219,7 +219,7 @@ export function ConversationList({
         ))}
       </div>
       <div
-        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+        className="scrollbar-sleek min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2"
         onKeyDown={navigateMessengerResults}
       >
         {showArchived && (

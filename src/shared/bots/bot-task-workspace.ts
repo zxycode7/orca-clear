@@ -48,3 +48,42 @@ export const BotTaskApplyFolderChange = lazyZodSchema(() =>
     revision: z.string().regex(/^[0-9a-f]{64}$/)
   })
 )
+
+export const SUB_WORKTREE_MERGE_STATUSES = [
+  'active',
+  'queued-merge',
+  'merging',
+  'merged',
+  'conflict',
+  'abandoned'
+] as const
+
+export const SubWorktreeMergeStatusSchema = lazyZodSchema(() => z.enum(SUB_WORKTREE_MERGE_STATUSES))
+
+export type SubWorktreeMergeStatus = z.infer<typeof SubWorktreeMergeStatusSchema>
+
+export const SubWorktreeMergeEntrySchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().min(1),
+    groupId: z.string().min(1),
+    planId: z.string().min(1),
+    itemId: z.string().min(1),
+    operationId: z.string().min(1),
+    workspaceId: z.string().min(1).optional(),
+    round: z.number().int().positive().optional(),
+    topologyOrder: z.number().int().nonnegative().optional(),
+    branch: z.string().min(1),
+    worktreePath: z.string().min(1),
+    baseCommit: z.string().min(1),
+    headCommit: z.string().min(1).optional(),
+    status: SubWorktreeMergeStatusSchema,
+    mergedCommit: z.string().min(1).optional(),
+    conflictBaseCommit: z.string().min(1).optional(),
+    conflictFiles: z.array(z.string().min(1)).optional(),
+    conflictReason: z.string().min(1).optional(),
+    createdAt: z.number().int().nonnegative(),
+    updatedAt: z.number().int().nonnegative()
+  })
+)
+
+export type SubWorktreeMergeEntry = z.infer<typeof SubWorktreeMergeEntrySchema>

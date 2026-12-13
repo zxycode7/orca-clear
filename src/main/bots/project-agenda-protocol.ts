@@ -1,117 +1,275 @@
 import type { Bot } from '../../shared/bot-types'
 import type { BotGroup, BotGroupTurn } from '../../shared/bots/bot-group'
-import type { ProjectAgenda } from '../../shared/bots/project-agenda'
+import type { AgendaArtifactRef, ProjectAgenda } from '../../shared/bots/project-agenda'
+import {
+  resolveEligibleAgendaMember,
+  validateAgendaDependencyGraph,
+  validateRelativeWorkspacePath,
+  validateVerificationGates
+} from '../../shared/bots/project-agenda-graph-validation'
+import {
+  StructuredAgendaProposalPayloadSchema,
+  StructuredAgendaReportPayloadSchema,
+  StructuredAgendaReviewPayloadSchema,
+  type StructuredReviewRepair
+} from '../../shared/bots/project-agenda-rpc'
+import { OrcaDiagnosticError } from '../../shared/errors/orca-diagnostic-error'
 
-export const proposalFormat =
-  'Discuss the outcome with the person. For multi-member work with several deliverables, propose a room agenda before delegating. To propose it, end the reply with a Markdown heading "## Agenda · <title>" (or "## 日程 · <title>") followed only by one line per task: "- [ ] @Exact member name | deliverable | observable acceptance criterion". Use the person’s language. List prerequisites before consumers. When a task needs earlier results, append a fourth field "| after #1,#3" using earlier row numbers. Leave independent tasks without this field. Use plain text in each field. The host waits for the person to confirm.'
-export const reviewFormat =
-  'Review all receipts against the agreed acceptance criteria. Deliver the result to the person with evidence and list optional polish separately. End with a standalone **已交付** in Chinese or **Delivered** in English when every required outcome is acceptable. Only for a material missed requirement or a blocking defect, end with one line per affected item: "- [!] #1 | requirement | observed evidence and required fix" (category must be requirement / 需求未满足 or blocking-defect / 阻塞缺陷). Otherwise ask the person to decide. Only one automatic repair pass is available. Never delegate by mention or peer mail.'
+export {
+  agendaReview,
+  isAgendaHeading,
+  parseAgendaProposal,
+  proposalFormat,
+  reviewFormat
+} from './project-agenda-markdown-fallback'
+export { validateStructuredAmendment } from './project-agenda-amendment-validation'
 
-export function isAgendaHeading(line: string): boolean {
-  return line.startsWith('## Agenda · ') || line.startsWith('## 日程 · ')
+function formatZodIssue(error: {
+  issues: readonly { path: readonly PropertyKey[]; message: string }[]
+}): string {
+  const issue = error.issues[0]
+  if (!issue) {
+    return 'Invalid agenda payload.'
+  }
+  const path = issue.path.map(String).join('.')
+  return path ? `${path}: ${issue.message}` : issue.message
 }
 
-const repairCategories = new Set(['requirement', 'blocking-defect', '需求未满足', '阻塞缺陷'])
-
-export function parseAgendaProposal(
-  reply: string,
+export function validateStructuredProposal(
+  rawPayload: unknown,
   room: BotGroup,
   bots: readonly Bot[],
-  lead: BotGroupTurn
-): ProjectAgenda | null {
-  const lines = reply.trim().split(/\r?\n/u)
-  const heading = lines.findLastIndex(isAgendaHeading)
-  if (heading === -1 || !lead.memberSessionId) {
-    return null
+  lead: Pick<BotGroupTurn, 'botId' | 'botName' | 'memberSessionId'>
+): ProjectAgenda {
+  const parsed = StructuredAgendaProposalPayloadSchema.safeParse(rawPayload)
+  if (!parsed.success) {
+    throw new OrcaDiagnosticError('E_AGENDA_INVALID', formatZodIssue(parsed.error))
   }
-  const title = lines[heading].slice(lines[heading].indexOf(' · ') + 3).trim()
-  const rows = lines.slice(heading + 1).filter((line) => line.trim())
-  if (!title || title.length > 160 || !rows.length || rows.length > 64) {
-    return null
-  }
-  const items: ProjectAgenda['items'] = []
-  for (const line of rows) {
-    const fields =
-      /^- \[ \] @([^|]+)\|([^|]+)\|([^|]+)(?:\|\s*after\s+(#\d+(?:\s*,\s*#\d+)*))?\s*$/iu.exec(
-        line.trim()
-      )
-    if (!fields) {
-      return null
-    }
-    const [, rawName, rawTask, rawAccept, dependencies] = fields
-    const [name, task, accept] = [rawName, rawTask, rawAccept].map((value) => value.trim())
-    const after = dependencies?.match(/\d+/gu)?.map(Number)
-    if (
-      after &&
-      (after.some((n) => n < 1 || n > items.length) || new Set(after).size !== after.length)
-    ) {
-      return null
-    }
-    const matches = bots.filter(
-      (bot) => bot.name === name && !bot.paused && room.members.some((m) => m.botId === bot.id)
+  if (!lead.memberSessionId) {
+    throw new OrcaDiagnosticError(
+      'E_AGENDA_INVALID',
+      'Agenda proposal requires an active project room member session.'
     )
-    const bot = matches[0]
-    const member = room.members.find((m) => m.botId === bot?.id)
-    if (
-      matches.length !== 1 ||
-      !member?.profile ||
-      !task ||
-      !accept ||
-      task.length > 600 ||
-      accept.length > 600
-    ) {
-      return null
-    }
-    items.push({
-      id: `item-${items.length + 1}`,
-      owner: { id: member.botId, name, session: member.sessionId },
-      task,
-      accept,
-      ...(after && { after })
-    })
   }
+  const leadMember = resolveEligibleAgendaMember(lead.botId, room, bots)
+  if (leadMember.participant.session !== lead.memberSessionId) {
+    throw new OrcaDiagnosticError(
+      'E_AGENDA_INVALID',
+      'Lead member session no longer matches this project room.'
+    )
+  }
+
+  const seenIds = new Set<string>()
+  const items: ProjectAgenda['items'] = parsed.data.items.map((entry, index) => {
+    const itemNumber = index + 1
+    const id = entry.id?.trim() || `item-${itemNumber}`
+    if (seenIds.has(id)) {
+      throw new OrcaDiagnosticError('E_AGENDA_INVALID', `Duplicate agenda item id "${id}".`, {
+        details: { itemId: id }
+      })
+    }
+    seenIds.add(id)
+    const { participant } = resolveEligibleAgendaMember(entry.owner, room, bots)
+    validateVerificationGates(entry.gates, `item #${itemNumber}`)
+    return {
+      id,
+      owner: participant,
+      task: entry.task.trim(),
+      accept: entry.accept.trim(),
+      ...(entry.after?.length ? { after: [...entry.after] } : {}),
+      ...(entry.gates?.length ? { gates: entry.gates } : {})
+    }
+  })
+
+  validateAgendaDependencyGraph(items)
+
   return {
-    title,
-    summary: lines.slice(0, heading).join('\n').trim().slice(0, 900) || undefined,
-    lead: { id: lead.botId, name: lead.botName, session: lead.memberSessionId },
+    protocolVersion: 2,
+    title: parsed.data.title.trim(),
+    ...(parsed.data.summary?.trim() ? { summary: parsed.data.summary.trim() } : {}),
+    lead: leadMember.participant,
     phase: 'draft',
     round: 0,
+    turnsUsed: 0,
+    ...(parsed.data.budget ? { budget: parsed.data.budget } : {}),
     items
   }
 }
 
-export function agendaReview(reply: string, plan: ProjectAgenda) {
-  const lines = reply
-    .trim()
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-  const delivered = (line: string) => ['**已交付**', '**Delivered**', '[DELIVER]'].includes(line)
-  const issues = lines.filter((line) => line.startsWith('- [!]'))
+export type AgendaReportCaller = {
+  botId: string
+  memberSessionId: string
+  messageId: string
+}
+
+export type ValidatedStructuredReport = {
+  itemIndex: number
+  itemNumber: number
+  itemId: string
+  status: 'ok' | 'blocked' | 'failed'
+  summary: string
+  artifacts: AgendaArtifactRef[]
+}
+
+export function validateStructuredReport(
+  rawPayload: unknown,
+  plan: ProjectAgenda,
+  caller: AgendaReportCaller
+): ValidatedStructuredReport {
+  const parsed = StructuredAgendaReportPayloadSchema.safeParse(rawPayload)
+  if (!parsed.success) {
+    throw new OrcaDiagnosticError('E_AGENDA_INVALID', formatZodIssue(parsed.error))
+  }
+  if (plan.phase !== 'working') {
+    throw new OrcaDiagnosticError(
+      'E_AGENDA_INVALID',
+      `Cannot submit item report while agenda phase is "${plan.phase}".`
+    )
+  }
+  const selector = parsed.data.item
+  const itemIndex =
+    typeof selector === 'number'
+      ? selector - 1
+      : plan.items.findIndex((candidate) => candidate.id === selector)
+  const item = plan.items[itemIndex]
+  if (!item) {
+    throw new OrcaDiagnosticError('E_AGENDA_INVALID', `Unknown agenda item "${String(selector)}".`)
+  }
   if (
-    !issues.length &&
-    delivered(lines.at(-1) ?? '') &&
-    lines.slice(0, -1).some(Boolean) &&
-    plan.items.every((item) => !item.failed)
+    item.owner.id !== caller.botId ||
+    item.owner.session !== caller.memberSessionId ||
+    item.dispatch !== caller.messageId
   ) {
-    return 'deliver'
+    throw new OrcaDiagnosticError(
+      'E_AGENDA_INVALID',
+      `Caller is not authorized to report on agenda item #${itemIndex + 1}.`,
+      {
+        remediation: 'Only the currently dispatched owner of an item may submit its report.',
+        details: { itemNumber: itemIndex + 1 }
+      }
+    )
   }
-  if (!issues.length || plan.round || lines.some(delivered)) {
-    return 'decision'
+  if (item.reported) {
+    throw new OrcaDiagnosticError(
+      'E_AGENDA_INVALID',
+      `Agenda item #${itemIndex + 1} has already been reported.`,
+      { details: { itemNumber: itemIndex + 1 } }
+    )
   }
-  const repairs = new Map<number, string>()
-  for (const line of issues) {
-    const match = /^- \[!\] #(\d+)\s*\|\s*([^|]+)\|\s*(.+)$/u.exec(line)
-    const index = Number(match?.[1]) - 1
+
+  const artifacts = (parsed.data.artifacts ?? []).map((artifact) => {
     if (
-      !match ||
-      !repairCategories.has(match[2].trim()) ||
-      !plan.items[index] ||
-      repairs.has(index) ||
-      match[3].length > 1200
+      (artifact.kind === 'file' || artifact.kind === 'screenshot' || artifact.kind === 'log') &&
+      !artifact.ref.startsWith('/') &&
+      !/^[A-Za-z]:/.test(artifact.ref)
     ) {
-      return 'decision'
+      validateRelativeWorkspacePath(artifact.ref, `artifact "${artifact.kind}"`)
+    } else if (artifact.ref.includes('\0') || artifact.ref.split(/[\\/]/).includes('..')) {
+      throw new OrcaDiagnosticError(
+        'E_WORKSPACE_BOUNDARY',
+        `Artifact reference "${artifact.ref}" cannot contain parent path traversal.`
+      )
     }
-    repairs.set(index, match[3])
+    return artifact
+  })
+
+  return {
+    itemIndex,
+    itemNumber: itemIndex + 1,
+    itemId: item.id,
+    status: parsed.data.status,
+    summary: parsed.data.summary.trim(),
+    artifacts
   }
-  return repairs
+}
+
+export type ValidatedStructuredReview = {
+  verdict: 'deliver' | 'repair' | 'decision'
+  summary: string
+  repairs: Map<number, string>
+  rawRepairs: StructuredReviewRepair[]
+  optionalPolish: string[]
+}
+
+export function validateStructuredReview(
+  rawPayload: unknown,
+  plan: ProjectAgenda,
+  caller: AgendaReportCaller
+): ValidatedStructuredReview {
+  const parsed = StructuredAgendaReviewPayloadSchema.safeParse(rawPayload)
+  if (!parsed.success) {
+    throw new OrcaDiagnosticError('E_AGENDA_INVALID', formatZodIssue(parsed.error))
+  }
+  if (
+    plan.phase !== 'review' ||
+    plan.reviewId !== caller.messageId ||
+    plan.lead.id !== caller.botId ||
+    plan.lead.session !== caller.memberSessionId
+  ) {
+    throw new OrcaDiagnosticError(
+      'E_AGENDA_INVALID',
+      'Only the agenda lead during an active review turn may submit a review verdict.'
+    )
+  }
+
+  const rawRepairs = parsed.data.repairs ?? []
+  const repairs = new Map<number, string>()
+
+  if (parsed.data.verdict === 'deliver') {
+    if (rawRepairs.length > 0) {
+      throw new OrcaDiagnosticError(
+        'E_AGENDA_INVALID',
+        'A "deliver" verdict cannot include repair items.'
+      )
+    }
+    if (plan.items.some((item) => item.failed || item.gateState === 'failed')) {
+      throw new OrcaDiagnosticError(
+        'E_AGENDA_INVALID',
+        'Cannot deliver an agenda with failed items or failed required gates.',
+        { remediation: 'Use verdict "repair" or "decision" when required items failed.' }
+      )
+    }
+  }
+
+  if (parsed.data.verdict === 'repair') {
+    if (rawRepairs.length === 0) {
+      throw new OrcaDiagnosticError(
+        'E_AGENDA_INVALID',
+        'A "repair" verdict requires at least one targeted item defect.'
+      )
+    }
+    for (const defect of rawRepairs) {
+      const index = defect.itemNumber - 1
+      if (!plan.items[index]) {
+        throw new OrcaDiagnosticError(
+          'E_AGENDA_INVALID',
+          `Review defect targets unknown agenda item #${defect.itemNumber}.`
+        )
+      }
+      if (repairs.has(index)) {
+        throw new OrcaDiagnosticError(
+          'E_AGENDA_INVALID',
+          `Review lists duplicate repair entry for item #${defect.itemNumber}.`
+        )
+      }
+      const location = defect.filePath
+        ? `${defect.filePath}${defect.line ? `:${defect.line}` : ''}`
+        : undefined
+      const parts = [
+        `[${defect.category}]`,
+        location ? `(${location})` : undefined,
+        defect.evidence.trim(),
+        defect.logPath ? `Log: ${defect.logPath}` : undefined
+      ].filter(Boolean)
+      repairs.set(index, parts.join(' ').slice(0, 1200))
+    }
+  }
+
+  return {
+    verdict: parsed.data.verdict,
+    summary: parsed.data.summary.trim(),
+    repairs,
+    rawRepairs,
+    optionalPolish: parsed.data.optionalPolish ?? []
+  }
 }

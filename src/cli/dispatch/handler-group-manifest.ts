@@ -36,7 +36,13 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   },
   {
     name: 'serve-service',
-    keys: ['serve service install', 'serve service status', 'serve service uninstall'],
+    keys: [
+      'serve service install',
+      'serve service status',
+      'serve service restart',
+      'serve service logs',
+      'serve service uninstall'
+    ],
     load: async () => (await import('../server/serve-service.js')).SERVE_SERVICE_HANDLERS
   },
   {

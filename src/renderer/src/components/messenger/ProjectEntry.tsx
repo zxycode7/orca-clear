@@ -54,7 +54,7 @@ export function ProjectEntry({
         )}
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 flex-1 basis-72">
-            <h1 className="text-3xl font-semibold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               {t('messenger.chooseProject', 'Choose a project')}
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -72,12 +72,17 @@ export function ProjectEntry({
         {projects.length > 0 && (
           <section
             aria-label={t('messenger.projects', 'Projects')}
-            className="messenger-project-cards mt-7 overflow-hidden rounded-xl border bg-background shadow-xs"
+            className="messenger-project-cards mt-7 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
           >
-            <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:px-5">
-              <h2 className="mr-auto text-sm font-semibold">
-                {t('messenger.savedFolders', 'Project folders')}
-              </h2>
+            <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/35 px-4 py-2.5 sm:px-5">
+              <div className="mr-auto flex items-center gap-2">
+                <h2 className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t('messenger.savedFolders', 'Project folders')}
+                </h2>
+                <span className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-2xs leading-none tabular-nums text-muted-foreground">
+                  {matches.length}
+                </span>
+              </div>
               <div className="min-w-0 basis-56">
                 <MessengerSearch
                   value={query}
@@ -86,35 +91,43 @@ export function ProjectEntry({
                 />
               </div>
             </div>
-            <div className="divide-y px-2 sm:px-3" onKeyDown={navigateMessengerResults}>
+            <div
+              className="divide-y divide-border/70 p-1.5 sm:p-2"
+              onKeyDown={navigateMessengerResults}
+            >
               {matches.map((p) => (
                 <button
                   type="button"
                   key={p.key}
                   data-messenger-result={p.key}
                   onClick={() => onChoose(p)}
-                  className="messenger-project-row flex w-full items-center gap-3 rounded-lg px-2 py-4 text-left focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="messenger-project-row group/project flex w-full items-center gap-3 rounded-lg px-2.5 py-3 text-left focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <RepoIconGlyph
                     repoIcon={p.icon ?? { type: 'letters', text: Array.from(p.name)[0] ?? '·' }}
                     color={p.color}
-                    className="size-11 shrink-0"
-                    iconClassName="size-11"
+                    className="size-10 shrink-0"
+                    iconClassName="size-10"
                   />
                   <span className="min-w-0 flex-1">
-                    <strong className="block truncate text-base font-semibold">{p.name}</strong>
+                    <strong className="block truncate text-sm font-semibold tracking-tight text-foreground">
+                      {p.name}
+                    </strong>
                     <span
-                      className="mt-1 block break-all text-xs text-muted-foreground"
+                      className="mt-0.5 block truncate font-mono text-2xs text-muted-foreground"
                       title={p.path}
                     >
                       {p.path}
                     </span>
                   </span>
-                  <span className="messenger-project-host shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-                    <Monitor className="size-3.5" />
+                  <span className="messenger-project-host shrink-0 items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-2xs text-muted-foreground">
+                    <Monitor aria-hidden="true" className="size-3" />
                     {hosts.get(p.hostId) ?? t('bots.groups.thisComputer', 'This computer')}
                   </span>
-                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground/70 group-hover/project:text-foreground"
+                  />
                 </button>
               ))}
               {!matches.length && (

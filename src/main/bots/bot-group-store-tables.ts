@@ -1,5 +1,10 @@
-import type Database from '../sqlite/sync-database'
+import Database from '../sqlite/sync-database'
 import type { BotGroup } from '../../shared/bots/bot-group'
+import {
+  SubWorktreeMergeEntrySchema,
+  type SubWorktreeMergeEntry,
+  type SubWorktreeMergeStatus
+} from '../../shared/bots/bot-task-workspace'
 
 // The group store's tables, and what keeps their records whole across builds.
 
@@ -105,5 +110,146 @@ export function createBotGroupTables(db: Database): boolean {
   for (const [table, field] of KEPT_FIELDS) {
     db.exec(keepFieldTrigger(table, field))
   }
+  ensureSubWorktreeMergeTable(db)
   return indexRemoteAsks(db)
+}
+
+export function ensureSubWorktreeMergeTable(db: Database): void {
+  db.exec(`CREATE TABLE IF NOT EXISTS bot_group_subworktree_merges (
+      id TEXT PRIMARY KEY,
+      group_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      record TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS bot_group_subworktree_merges_group_status
+      ON bot_group_subworktree_merges(group_id, status, created_at);`)
+  const hasBotGroups = db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bot_groups'")
+    .get()
+  if (hasBotGroups) {
+    db.exec(`CREATE TRIGGER IF NOT EXISTS bot_groups_drop_subworktree_merges AFTER DELETE ON bot_groups
+      BEGIN DELETE FROM bot_group_subworktree_merges WHERE group_id = OLD.id; END;`)
+  }
+}
+
+export type SubWorktreeMergeAccess = {
+  put: (entry: SubWorktreeMergeEntry) => void
+  get: (id: string) => SubWorktreeMergeEntry | null
+  list: (groupId: string, status?: SubWorktreeMergeStatus) => SubWorktreeMergeEntry[]
+  listPending: (groupId?: string) => SubWorktreeMergeEntry[]
+}
+
+function parseSubWorktreeMergeRow(row: Record<string, unknown>): SubWorktreeMergeEntry {
+  return SubWorktreeMergeEntrySchema.parse(JSON.parse(String(row.record)))
+}
+
+export type SubWorktreeMergeDatabaseSource = Database | { readonly db?: Database | null } | null
+
+function extractSubWorktreeDatabase(source: SubWorktreeMergeDatabaseSource): Database | null {
+  if (!source) {
+    return null
+  }
+  if (source instanceof Database) {
+    return source
+  }
+  if ('db' in source && source.db instanceof Database) {
+    return source.db
+  }
+  return null
+}
+
+function compareByCreatedAtThenId(a: SubWorktreeMergeEntry, b: SubWorktreeMergeEntry): number {
+  return a.createdAt - b.createdAt || a.id.localeCompare(b.id)
+}
+
+export function createSubWorktreeMergeAccess(
+  source: SubWorktreeMergeDatabaseSource
+): SubWorktreeMergeAccess {
+  const db = extractSubWorktreeDatabase(source)
+  if (!db) {
+    const entries = new Map<string, SubWorktreeMergeEntry>()
+    return {
+      put(entry) {
+        const valid = SubWorktreeMergeEntrySchema.parse(entry)
+        entries.set(valid.id, valid)
+      },
+      get(id) {
+        return entries.get(id) ?? null
+      },
+      list(groupId, status) {
+        return [...entries.values()]
+          .filter(
+            (entry) =>
+              entry.groupId === groupId && (status === undefined || entry.status === status)
+          )
+          .sort(compareByCreatedAtThenId)
+      },
+      listPending(groupId) {
+        return [...entries.values()]
+          .filter(
+            (entry) =>
+              (groupId === undefined || entry.groupId === groupId) &&
+              (entry.status === 'queued-merge' || entry.status === 'merging')
+          )
+          .sort(compareByCreatedAtThenId)
+      }
+    }
+  }
+  ensureSubWorktreeMergeTable(db)
+  return {
+    put(entry) {
+      const valid = SubWorktreeMergeEntrySchema.parse(entry)
+      db.prepare(
+        `INSERT INTO bot_group_subworktree_merges(id, group_id, status, created_at, record)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           group_id = excluded.group_id,
+           status = excluded.status,
+           created_at = excluded.created_at,
+           record = excluded.record`
+      ).run(valid.id, valid.groupId, valid.status, valid.createdAt, JSON.stringify(valid))
+    },
+    get(id) {
+      const row = db.prepare('SELECT record FROM bot_group_subworktree_merges WHERE id = ?').get(id)
+      return row ? parseSubWorktreeMergeRow(row) : null
+    },
+    list(groupId, status) {
+      const rows =
+        status === undefined
+          ? db
+              .prepare(
+                `SELECT record FROM bot_group_subworktree_merges
+                 WHERE group_id = ?
+                 ORDER BY created_at ASC, id ASC`
+              )
+              .all(groupId)
+          : db
+              .prepare(
+                `SELECT record FROM bot_group_subworktree_merges
+                 WHERE group_id = ? AND status = ?
+                 ORDER BY created_at ASC, id ASC`
+              )
+              .all(groupId, status)
+      return rows.map(parseSubWorktreeMergeRow)
+    },
+    listPending(groupId) {
+      const rows =
+        groupId === undefined
+          ? db
+              .prepare(
+                `SELECT record FROM bot_group_subworktree_merges
+                 WHERE status IN ('queued-merge', 'merging')
+                 ORDER BY created_at ASC, id ASC`
+              )
+              .all()
+          : db
+              .prepare(
+                `SELECT record FROM bot_group_subworktree_merges
+                 WHERE group_id = ? AND status IN ('queued-merge', 'merging')
+                 ORDER BY created_at ASC, id ASC`
+              )
+              .all(groupId)
+      return rows.map(parseSubWorktreeMergeRow)
+    }
+  }
 }

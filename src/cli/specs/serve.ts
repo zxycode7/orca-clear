@@ -80,11 +80,12 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['serve', 'service', 'install'],
-    summary: 'Run orca serve as a per-user background service that restarts itself',
+    summary: 'Run orca serve as a background service that restarts itself',
     usage:
-      'orca serve service install [--port <port>] [--bind <ip>] [--pairing-address <host>] [--allow-public | --refuse-public] [--command <path>] [--dry-run] [--json]',
+      'orca serve service install [--system] [--port <port>] [--bind <ip>] [--pairing-address <host>] [--allow-public | --refuse-public] [--command <path>] [--dry-run] [--json]',
     allowedFlags: [
       ...LOCAL_COMMAND_FLAGS,
+      'system',
       'port',
       'bind',
       'pairing-address',
@@ -93,36 +94,66 @@ export const SERVE_COMMAND_SPECS: CommandSpec[] = [
       'command',
       'dry-run'
     ],
+    booleanFlags: ['system'],
     notes: [
-      'macOS writes a LaunchAgent; Linux writes a systemd user unit. Both run `orca serve --supervise --no-pairing` for this profile, so the server restarts with growing delays and gives up after repeated failures instead of looping.',
+      'macOS writes a LaunchAgent; Linux writes a systemd user unit; Windows registers a windowless per-user Task Scheduler job by default, or a Windows Service via `sc.exe` when `--system` is passed.',
       'The service never prints a pairing link to its log. Pair clients with `orca pair` while it runs, or from the desktop app.',
       'On Linux the service stops at logout unless lingering is on (`loginctl enable-linger`); install reports it.',
-      "Reinstalling replaces the unit and clears a previous give-up. --command defaults to the installed Orca app's `orca` command on PATH (`orca-ide` on Linux) and must not be a launcher tied to one Orca version. --dry-run prints the unit without installing it.",
+      "Reinstalling replaces the unit and clears a previous give-up. --command defaults to the installed Orca app's `orca` command on PATH (`orca-ide` on Linux, `orca.exe` on Windows) and must not be a launcher tied to one Orca version. --dry-run prints the unit without installing it.",
       "Needs the Orca app installed on this machine. The `orca` command in an Orca terminal on an SSH host belongs to that connection's server and cannot install a service.",
-      'Not available on Windows yet.'
+      '`--system` is Windows-only and requires an elevated Administrator terminal; omit it on Windows to install the non-elevated user Task Scheduler job.'
     ],
     examples: [
       'orca serve service install',
-      'orca serve service install --port 6768 --bind 127.0.0.1 --dry-run'
+      'orca serve service install --port 6768 --bind 127.0.0.1 --dry-run',
+      'orca serve service install --system --dry-run'
     ]
   },
   {
     path: ['serve', 'service', 'status'],
     summary: "Show whether this profile's orca serve service is running",
-    usage: 'orca serve service status [--json]',
-    allowedFlags: [...LOCAL_COMMAND_FLAGS],
+    usage: 'orca serve service status [--system] [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'system'],
+    booleanFlags: ['system'],
     notes: [
-      'Reports live, exited, or unverifiable (when the service manager cannot be asked), plus why the supervisor gave up if it did.'
+      'Reports live, exited, or unverifiable (when the service manager cannot be asked), plus why the supervisor gave up if it did.',
+      'On Windows, queries the per-user Task Scheduler job by default, or the Windows Service when `--system` is passed.'
     ],
     examples: ['orca serve service status', 'orca serve service status --json']
   },
   {
+    path: ['serve', 'service', 'restart'],
+    summary: "Restart this profile's orca serve service and clear any supervisor give-up",
+    usage: 'orca serve service restart [--system] [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'system'],
+    booleanFlags: ['system'],
+    notes: [
+      'Clears any recorded supervisor give-up brake, restarts the service via launchd, systemd --user, Windows Task Scheduler, or Windows Service (`--system`), and prints the updated status.',
+      '`--system` is Windows-only and requires an elevated Administrator terminal.'
+    ],
+    examples: ['orca serve service restart', 'orca serve service restart --json']
+  },
+  {
+    path: ['serve', 'service', 'logs'],
+    summary: "Show recent log lines for this profile's orca serve service",
+    usage: 'orca serve service logs [--lines <n>] [--system] [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'lines', 'system'],
+    booleanFlags: ['system'],
+    notes: [
+      'Reads recent lines (default 100, maximum 2000) from the LaunchAgent log on macOS, `journalctl --user` on Linux, or the service log file on Windows.',
+      'Pass `--system` on Windows to read logs for the elevated Windows Service instead of the per-user Task Scheduler job.'
+    ],
+    examples: ['orca serve service logs', 'orca serve service logs --lines 200 --json']
+  },
+  {
     path: ['serve', 'service', 'uninstall'],
     summary: "Stop and remove this profile's orca serve service",
-    usage: 'orca serve service uninstall [--json]',
-    allowedFlags: [...LOCAL_COMMAND_FLAGS],
+    usage: 'orca serve service uninstall [--system] [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'system'],
+    booleanFlags: ['system'],
     notes: [
-      'Stops the service and removes its unit file. The terminal daemon and its sessions keep running.'
+      'Stops the service and removes its unit file or Windows Task Scheduler / Service registration. The terminal daemon and its sessions keep running.',
+      '`--system` is Windows-only and requires an elevated Administrator terminal.'
     ],
     examples: ['orca serve service uninstall']
   }

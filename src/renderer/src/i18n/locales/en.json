@@ -26023,7 +26023,10 @@
     "copy": "Copy",
     "delete": "Delete",
     "close": "Close",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "add": "Add",
+    "dismiss": "Dismiss",
+    "discard": "Discard"
   },
   "terminal": {
     "recentImages": {
@@ -27298,7 +27301,20 @@
       "settingsError": "Could not load your settings.",
       "loadingSettings": "Loading settings…",
       "loading": "Loading language…"
-    }
+    },
+    "commandCopied": "Command copied to clipboard",
+    "commandCopyFailed": "Could not copy command",
+    "localAgentsTitle": "Local agents",
+    "probeSummary": "{{ready}} ready · {{needsAuth}} sign-in · {{missing}} missing",
+    "refreshProbe": "Re-probe local agents",
+    "reprobe": "Re-probe",
+    "probeUnavailable": "Local agent check did not complete. Retry after the runtime is ready.",
+    "notInstalledCount": "+{{count}} not installed",
+    "needsSignIn": "Sign in locally",
+    "needsLocalSignIn": "Needs local CLI sign-in",
+    "runInTerminal": "Run in terminal",
+    "copyCommand": "Copy command",
+    "noLocalAgents": "No local agent CLIs detected on this host. Install one locally and re-probe."
   },
   "resourceManager": {
     "pty": {
@@ -32459,7 +32475,75 @@
     "memberUnavailable": "A participant is unavailable. Review the assignments.",
     "reviewDecision": "The lead could not confirm delivery. Read the review before continuing.",
     "limit": "The repair round is complete. Decide whether to accept the result or request more work.",
-    "dependencyFailure": "A prerequisite failed. Dependent work is paused."
+    "dependencyFailure": "A prerequisite failed. Dependent work is paused.",
+    "pendingAmendmentTitle": "Pending agenda amendment",
+    "amendmentAddItems": "Add tasks",
+    "gatesCount": "{{count}} gates",
+    "amendmentUpdateItems": "Update tasks",
+    "amendmentBudgetChange": "Includes budget update",
+    "approveAmendment": "Approve change",
+    "rejectAmendment": "Reject",
+    "gateRunning": "Running verification gates",
+    "retryCount": "Retries {{count}}",
+    "conflictFilesCount": "{{count}} conflicts",
+    "budgetControls": "Execution budget",
+    "budgetSummary": "Repair {{repairs}} · Retries {{retries}}",
+    "maxRepairRounds": "Repair rounds (0–5)",
+    "maxGateRetries": "Gate retries (0–5)",
+    "maxTotalTurns": "Max total turns",
+    "unlimited": "Unlimited",
+    "maxDurationMinutes": "Max duration (min)",
+    "adversarialToggleTitle": "Cross-model adversarial review",
+    "adversarialToggleHint": "Parallel read-only reviewers inspect final diffs after gates pass.",
+    "addReviewer": "Add reviewer",
+    "removeReviewer": "Remove reviewer",
+    "readOnly": "Read-only",
+    "frozenGatesReview": "Verification gates to freeze",
+    "frozenGatesCaption": "Review commands before confirming. Frozen gates cannot be edited by executors.",
+    "toggleGate": "Enable gate {{label}}",
+    "removeGate": "Remove gate {{label}}",
+    "turnsUsed": "{{count}} turns",
+    "verificationGates": "Verification gates",
+    "hideGateLog": "Hide log",
+    "viewGateLog": "View log",
+    "loadingGateLog": "Loading verification log…",
+    "emptyGateLog": "(No output captured)",
+    "requiredFix": "Required fix",
+    "adversarialReview": "Adversarial review",
+    "allReviewersFailed": "All adversarial reviewers failed or abstained. No independent approval was recorded.",
+    "blockingFindings": "Blocking findings",
+    "optionalImprovements": "Optional improvements",
+    "copiedLocation": "Copied {{location}}",
+    "open": "Open agenda",
+    "gateFailed": "A required verification gate failed after automatic retries. Inspect the gate log before continuing.",
+    "budgetExceeded": "The agenda reached its configured turn or time budget. Review completed work before continuing.",
+    "amendmentPending": "A proposed agenda change requires your confirmation before continuing.",
+    "gateIdle": "Pending verification",
+    "gatePassed": "Verification passed",
+    "gateFailedState": "Verification failed",
+    "gateStatusPassed": "Passed",
+    "gateStatusFailed": "Failed",
+    "gateStatusTimedOut": "Timed out",
+    "gateStatusSkipped": "Skipped",
+    "lensArchitecture": "Architecture & correctness",
+    "lensSecurity": "Security & reliability",
+    "lensSpecTests": "Spec & verification",
+    "lensVisualUx": "Visual & UX",
+    "heterogeneousCoverage": "Heterogeneous coverage",
+    "sameModelCheck": "Same-model independent check",
+    "verdictApprove": "Approved",
+    "verdictRequestChanges": "Changes requested",
+    "verdictAbstain": "Abstained",
+    "verdictPending": "Reviewing",
+    "severityBlocking": "Blocking",
+    "severityWarning": "Warning",
+    "severityNit": "Nit",
+    "subWorktreeActive": "Isolated branch",
+    "subWorktreeQueuedMerge": "Queued to merge",
+    "subWorktreeMerging": "Merging",
+    "subWorktreeMerged": "Merged",
+    "subWorktreeConflict": "Merge conflict",
+    "subWorktreeAbandoned": "Abandoned"
   },
   "room": {
     "workspaceAgents": "Workspace agents",
@@ -32502,7 +32586,13 @@
     "source": "View source message",
     "views": "Conversation views",
     "workProgress": "Work progress",
-    "details": "Item details"
+    "details": "Item details",
+    "mode": {
+      "focus": "Focus",
+      "canvas": "Canvas",
+      "warRoom": "War Room",
+      "label": "Workspace surface mode"
+    }
   },
   "messenger": {
     "profileVersion": "Role v{{version}}",
@@ -32581,6 +32671,269 @@
     "messageTo": "Message {{name}}",
     "groupPlaceholder": "Write a message, @ to mention someone",
     "activity": "Work details",
-    "typing": "Typing…"
+    "typing": "Typing…",
+    "scopeRoomOverride": "Room override · this room only",
+    "scopeDefaultTemplate": "Default template · new chats only",
+    "roomOverrideScope": "Changes apply only to this conversation. The contact default template stays unchanged.",
+    "roleSummary": "One-line role summary",
+    "roleSummaryPlaceholder": "Concise responsibility for this worker",
+    "roleSpecialties": "Specialty tags",
+    "removeSpecialty": "Remove {{tag}}",
+    "specialtyPlaceholder": "Add specialty and press Enter",
+    "deliveryRules": "Delivery rules",
+    "deliveryRulesPlaceholder": "One verification or output rule per line",
+    "roleBoundaries": "Boundaries",
+    "boundariesPlaceholder": "One hard prohibition or scope limit per line",
+    "readOnlyAccess": "Read-only access",
+    "readOnlyHint": "Restricts this role to code inspection and review without workspace edits.",
+    "rawSoulSubtitle": "Raw Markdown",
+    "customSectionsPreserved": "{{count}} custom preserved",
+    "rawSoulAria": "Raw SOUL.md Markdown"
+  },
+  "warRoom": {
+    "nodeDetails": "Task node details",
+    "closeDrawer": "Close node details",
+    "failedNoBlocker": "Task or required verification gate failed. Inspect gate receipts below.",
+    "gateReceipts": "Gate receipts",
+    "gatePending": "Pending",
+    "stopNode": "Stop node",
+    "state": {
+      "passed": "Passed",
+      "running": "Running",
+      "failed": "Failed",
+      "blocked": "Blocked",
+      "queued": "Queued",
+      "pending": "Pending"
+    },
+    "reported": "reported",
+    "stages": "stages",
+    "turns": "turns",
+    "graphLabel": "Task dependency graph",
+    "empty": "No tasks in this agenda yet.",
+    "title": "War Room",
+    "noAgenda": "No active agenda DAG in this room yet."
+  },
+  "annotations": {
+    "sendOne": "Send 1 note to chat",
+    "sendMany": "Send {{count}} notes to chat",
+    "trayLabel": "Queued review annotations",
+    "title": "Review notes",
+    "targetMember": "Assign notes to member",
+    "allMembers": "Everyone",
+    "clearAll": "Clear queued notes",
+    "removeNote": "Remove note"
+  },
+  "teamPresets": {
+    "useTeamPreset": "Use team preset",
+    "status": {
+      "blocked": "No ready agents",
+      "heterogeneous": "Heterogeneous · {{count}} agents",
+      "singleFallback": "Single-agent fallback",
+      "partialHeterogeneous": "Cross-model {{done}}/{{total}}"
+    },
+    "pickerTitle": "Choose a team preset",
+    "pickerDescription": "{{project}} · {{ready}} ready local agent(s) detected on this host.",
+    "slotCount": "{{count}} role(s)",
+    "teamNameLabel": "Conversation name",
+    "createDirect": "Create direct chat",
+    "createTeam": "Create team",
+    "leadBadge": "Lead",
+    "crossModel": "Cross-model",
+    "sameProvider": "Same provider",
+    "promptReadOnly": "Prompt read-only",
+    "readOnly": "Read-only",
+    "unassigned": "Unavailable"
+  },
+  "evidence": {
+    "mergeToBranch": "Merge to {{branch}}",
+    "mergeToTarget": "Merge to target",
+    "applyToFolder": "Apply to folder",
+    "executiveStrip": "Delivery verdict",
+    "stats": {
+      "files": "{{count}} files",
+      "oneFile": "1 file",
+      "visuals": "{{count}} visual"
+    },
+    "gatesSummary": "{{passed}}/{{total}} gates passed",
+    "exportHtml": "Export offline HTML",
+    "requestRework": "Request rework",
+    "blockedReason": "Acceptance disabled until blockers are resolved",
+    "adversarial": {
+      "blockingShort": "{{count}} blocking",
+      "warningShort": "{{count}} warning",
+      "crossModelRatio": "Cross-model {{approved}}/{{total}}",
+      "ratio": "Review {{approved}}/{{total}}",
+      "heading": "Adversarial review"
+    },
+    "crossModel": "Cross-model",
+    "sameFamily": "Same-family",
+    "gateMatrix": "Verification gates",
+    "noGates": "No verification gates recorded for this delivery.",
+    "optional": "optional",
+    "openLog": "Open log",
+    "riskSpotlight": "Risk spotlight",
+    "verdict": {
+      "ready": "Ready to accept",
+      "attention": "Needs attention",
+      "blocked": "Blocked"
+    },
+    "summaryCardLabel": "Verification evidence summary",
+    "reviewAction": "30s Review",
+    "gatesRatio": "Gates {{passed}}/{{total}}",
+    "visualProof": "Visual proof",
+    "compareMode": "Visual compare mode",
+    "sideBySide": "Side by side",
+    "compare": "Compare",
+    "after": "After",
+    "before": "Before",
+    "compareSlider": "Before and after split position",
+    "title": "Evidence bundle",
+    "mergedToast": "Merged delivery into target branch.",
+    "appliedToast": "Applied delivery files to workspace folder.",
+    "exportedToast": "Exported offline report: {{path}}",
+    "reworkMessage": "Requesting rework on evidence bundle {{id}}. Resolve failing checks or review findings before re-submitting.",
+    "reworkSent": "Rework request posted to chat."
+  },
+  "needsYou": {
+    "inboxTitle": "Needs You",
+    "railWithCount": "Needs You ({{count}})",
+    "jumpToRoom": "Jump to room",
+    "actionsHeading": "Decision",
+    "approvalNotePlaceholder": "Optional note before approving...",
+    "replyPlaceholder": "Write a concise answer to unblock this run...",
+    "replyLabel": "Clarification response",
+    "approveAction": "Approve",
+    "sendAnswer": "Send answer",
+    "submitHint": "Submit",
+    "confirmAgenda": "Confirm & dispatch",
+    "reviewInRoom": "Review in room",
+    "openEvidence": "Inspect evidence",
+    "open30sReview": "Open 30s review",
+    "offlineExplain": "Actions resume when the host reconnects.",
+    "contextHeading": "Context",
+    "noSummary": "No additional details attached.",
+    "offlineBadge": "Host offline · view only",
+    "projectFilter": "Filter by project",
+    "allProjects": "All projects",
+    "keyHintNavigate": "Navigate",
+    "keyHintAct": "Act",
+    "emptyTitle": "All clear · No items need your decision",
+    "emptyBody": "Clarifications, agenda drafts, escalations, and evidence bundles across connected projects will surface here.",
+    "noFilterMatches": "No items match the current filter.",
+    "resetFilters": "Reset filters",
+    "queueLabel": "Pending decisions",
+    "selectItemHint": "Select an item to review context and act.",
+    "kindFilterLabel": "Filter items by kind",
+    "kind": {
+      "clarification": "Clarification & Approval",
+      "agendaDraft": "Agenda Draft",
+      "decision": "Decision",
+      "evidenceReady": "Evidence Ready"
+    },
+    "filter": {
+      "all": "All"
+    },
+    "agendaConfirmedToast": "Agenda confirmed and dispatched.",
+    "responseSentToast": "Response sent to room."
+  },
+  "teamPack": {
+    "review": {
+      "openNamed": "Review team pack · {{name}}",
+      "openAction": "Review .orca-team pack",
+      "eyebrow": "Team pack security review",
+      "statelessBadge": "Stateless · zero Bot memory",
+      "evalCount": "{{count}} evals",
+      "cancel": "Cancel",
+      "approveAndApply": "Approve & apply team pack",
+      "apply": "Apply team pack",
+      "appliedToast": "Applied team pack {{name}}."
+    },
+    "gates": {
+      "heading": "Explicit command gate approval",
+      "staleCount": "{{count}} changed",
+      "summaryCount": "{{pending}} pending · {{total}} total",
+      "staleBanner": "Previously approved command(s) changed in gates.yaml (for example after git pull). Prior fingerprints were invalidated; inspect each command verbatim before re-approving.",
+      "empty": "No verification gates defined in this team pack.",
+      "confirmStale": "I reviewed the modified gate command(s) above verbatim and approve executing them locally on this host.",
+      "confirmFresh": "I reviewed every gate command above verbatim and approve executing them locally on this host.",
+      "allApproved": "All command gates match previously approved fingerprints on this host."
+    },
+    "binding": {
+      "blocked": "No ready local agents",
+      "heterogeneous": "Heterogeneous · {{count}} agents",
+      "singleFallback": "Single-agent fallback",
+      "partial": "Cross-model {{done}}/{{total}}",
+      "unavailable": "Unavailable"
+    },
+    "roles": {
+      "heading": "Roles & local agent binding"
+    },
+    "role": {
+      "lead": "Lead"
+    },
+    "access": {
+      "readOnly": "Read-only",
+      "writable": "Writable"
+    }
+  },
+  "teamEval": {
+    "cases": {
+      "heading": "Per-case breakdown · {{count}} cases"
+    },
+    "promote": {
+      "toAgentsMd": "Promote to AGENTS.md",
+      "toEvalCase": "Save .orca-team/evals/ case",
+      "heading": "Promote to project rule or eval",
+      "noMemoryChip": "Project file only · never Bot memory",
+      "evalCaseBadge": "Eval case",
+      "projectRuleBadge": "Project rule",
+      "newFile": "new file",
+      "patchFile": "patch",
+      "targetScopeNote": "Writes directly to {{path}} as a Git-reviewable project file, never Bot memory.",
+      "applyPatch": "Write to {{path}}",
+      "emptyHint": "Promote recurring failures or review findings into repository files such as AGENTS.md, docs/*.md, or .orca-team/evals/*.yaml — transparent, Git-reviewable, and zero Bot memory.",
+      "newEvalCase": "New .orca-team/evals/ case"
+    },
+    "case": {
+      "firstPass": "First-pass",
+      "repaired": "Auto-repaired",
+      "failed": "Failed",
+      "failsShort": "fails",
+      "repairsShort": "repairs",
+      "blockersShort": "blockers",
+      "turnsShort": "turns"
+    },
+    "summary": {
+      "heading": "Local evaluation summary",
+      "profiles": "{{count}} profiles",
+      "passed": "passed",
+      "firstPass": "first-pass"
+    },
+    "title": "Local evaluation matrix",
+    "statelessWorktrees": "Isolated stateless worktrees",
+    "matrix": {
+      "heading": "Agent matrix comparison"
+    },
+    "col": {
+      "profile": "Profile / role bindings"
+    }
+  },
+  "voice": {
+    "hotwordsDetail": "On-device STT · Hotwords: {{prompt}}",
+    "localOfflineDetail": "On-device local speech recognition · no cloud upload",
+    "composerLabel": "Local voice command composer",
+    "stopCapture": "Listening",
+    "pushToTalk": "Push to talk",
+    "localOffline": "Local offline",
+    "matchedRecipients": "Resolved member mentions",
+    "removeMention": "Remove @{{name}}",
+    "listeningPrompt": "Speak a command or name a member...",
+    "draftPlaceholder": "Review voice draft before sending...",
+    "draftLabel": "Voice command draft",
+    "recipientsSummary": "To {{names}} ({{count}})",
+    "roomBroadcast": "Room draft · no direct @mentions",
+    "reviewBeforeSend": "Draft only · never auto-sends",
+    "sendDraft": "Send",
+    "standby": "Ready"
   }
 }

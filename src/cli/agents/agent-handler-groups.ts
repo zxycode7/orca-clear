@@ -22,6 +22,11 @@ export const AGENT_HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('./installed-agents.js')).INSTALLED_AGENT_HANDLERS
   },
   {
+    name: 'agent-doctor',
+    keys: ['agent doctor'],
+    load: async () => (await import('./agent-doctor.js')).AGENT_DOCTOR_HANDLERS
+  },
+  {
     name: 'agent-models',
     keys: ['agent models'],
     load: async () => (await import('./agent-models.js')).AGENT_MODEL_HANDLERS

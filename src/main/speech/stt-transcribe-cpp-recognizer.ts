@@ -1,4 +1,3 @@
-import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type * as TranscribeCpp from 'transcribe-cpp'
@@ -12,14 +11,13 @@ import {
 } from './stt-offline-audio-chunker'
 import { LiveDecode, warmUpLiveDecode } from './stt-live-decode'
 import { loadSileroVad, VadPauseSegmenter } from './stt-vad-pause-segmenter'
-import type { SttRecognizer, SttRecognizerInit, SttRecognizerPost } from './stt-recognizer'
-
-// Past ~8 threads decode slowed 2-4x under load in the 2026-11 benchmark; E-cores and SMT siblings
-// don't help. Half the logical CPUs is close to the performance cores on Apple silicon and SMT x86.
-function performanceCoreThreads(): number {
-  const logical = availableParallelism()
-  return Math.min(logical, 8, Math.max(4, Math.floor(logical / 2)))
-}
+import {
+  sttPerformanceCoreThreads,
+  withSttContextPrompt,
+  type SttRecognizer,
+  type SttRecognizerInit,
+  type SttRecognizerPost
+} from './stt-recognizer'
 
 // Totals, not the nominal rate ratio: per-feed resampling rounds, and the drift would replay decoded audio.
 type StreamCoverage = {
@@ -69,7 +67,7 @@ export async function createTranscribeCppRecognizer(
   const model = await transcribe.TranscribeModel.load(join(init.modelDir, gguf))
   post({ type: 'loading' })
   // The child runs one call at a time, so every stream can share one session.
-  const session = model.createSession({ nThreads: performanceCoreThreads() })
+  const session = model.createSession({ nThreads: sttPerformanceCoreThreads() })
   const { languages } = model.capabilities
   // The setting is ISO-639-1; Nemotron names locales (ko-KR) and rejects the bare code.
   const language = init.language
@@ -80,32 +78,29 @@ export async function createTranscribeCppRecognizer(
     timestamps: 'none',
     ...(language ? { language } : {})
   }
-  // A plain list as context, not the `vocabulary` option: in the 2026-11 dev bench that dropped
-  // Whisper's sentence-final periods. Whisper keeps a long prompt's end, so the first terms go last.
-  const streamOptions = (vocabulary: readonly string[]): TranscribeCpp.TranscribeOptions =>
-    vocabulary.length > 0 && model.supports('context_prompt')
-      ? { ...baseOptions, prompt: `${vocabulary.toReversed().join(', ')}.` }
-      : baseOptions
+  const streamOptions = (vocabulary: readonly string[], hotwordsPrompt?: string) =>
+    withSttContextPrompt(
+      baseOptions,
+      model.supports('context_prompt'),
+      vocabulary,
+      hotwordsPrompt,
+      init.hotwordsPrompt
+    )
   const modelRate = model.capabilities.nativeSampleRate || init.sampleRate
   const vadModel = await loadSileroVad(transcribe, init.vadModelPath, modelRate)
   const streams = new Map<string, StreamCoverage>()
-  const openStream = (streamId: string, vocabulary: readonly string[]): StreamCoverage => {
+  const openStream = (streamId: string, vocabulary: readonly string[], hotwordsPrompt?: string) => {
     // A dictation that starts beside a live one is pause-cut, so the two don't take the model from each other per feed.
     const live =
       model.capabilities.supportsStreaming &&
       ![...streams].some(([id, other]) => id !== streamId && other.live)
     // A VAD stream is per-dictation state, so each dictation gets its own session.
     const vad = vadModel?.createVadSession({ nThreads: 1 }) ?? null
+    const options = streamOptions(vocabulary, hotwordsPrompt)
+    const vadInfo = vad && vadModel ? { vad, frameSamples: vadModel.vadInfo.frameSamples } : null
     const stream: StreamCoverage = {
-      options: streamOptions(vocabulary),
-      live: live
-        ? new LiveDecode(
-            session,
-            streamOptions(vocabulary),
-            modelRate,
-            vad && vadModel && { vad, frameSamples: vadModel.vadInfo.frameSamples }
-          )
-        : null,
+      options,
+      live: live ? new LiveDecode(session, options, modelRate, vadInfo) : null,
       segmenter: boundedChunks(modelRate),
       vad,
       inputSamples: 0,
@@ -116,11 +111,11 @@ export async function createTranscribeCppRecognizer(
       speechPending: false,
       span: { audio: [], samples: 0, texts: [] }
     }
-    if (vad && vadModel && !live) {
+    if (vadInfo && !live) {
       stream.segmenter = new VadPauseSegmenter(
-        vad,
+        vadInfo.vad,
         modelRate,
-        vadModel.vadInfo.frameSamples,
+        vadInfo.frameSamples,
         () => stream.slowPhraseDecodes < SLOW_PHRASE_DECODES_BEFORE_NO_CUTS
       )
     }
@@ -298,8 +293,8 @@ export async function createTranscribeCppRecognizer(
     : transcribeChunk(new Float32Array(Math.round(modelRate / 2)), baseOptions))
 
   return {
-    open(streamId, vocabulary) {
-      openStream(streamId, vocabulary)
+    open: (streamId, vocabulary, hotwordsPrompt) => {
+      openStream(streamId, vocabulary, hotwordsPrompt)
     },
     async feed(streamId, samples, sampleRate) {
       const stream = streams.get(streamId) ?? openStream(streamId, [])
@@ -346,7 +341,7 @@ export async function createTranscribeCppRecognizer(
         dropStream(stream)
       }
     },
-    cancel(streamId) {
+    cancel: (streamId) => {
       canceled.add(streamId)
     }
   }

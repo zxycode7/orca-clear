@@ -13,10 +13,12 @@ import {
   publishWhileFileMatches
 } from '../filesystem/guarded-file-hold'
 import {
-  readTaskFolderBaseline,
+  inspectTaskEntry,
+  readTaskFolderBaselineDocument,
   taskApplyRevision,
-  taskEntrySignature
-} from './bot-task-folder-copy'
+  taskEntrySignature,
+  writeTaskFolderBaselineDocument
+} from './bot-task-folder-baseline'
 
 const conflict = () =>
   new Error('The task copy or project changed. Refresh folder changes and review again.')
@@ -91,13 +93,15 @@ export async function applyTaskFolderChange(
         await restoreHeldFileAt(location, target)
         await rm(journal)
       }
-      const baseline = await readTaskFolderBaseline(parent)
-      const before = baseline.get(path)
-      const after = await taskEntrySignature(output)
-      if (revision !== taskApplyRevision(path, after)) {
+      const baselineDoc = await readTaskFolderBaselineDocument(parent)
+      const algorithm = baselineDoc.hashAlgorithm
+      const before = baselineDoc.signatures.get(path)
+      const afterInfo = await inspectTaskEntry(output, algorithm)
+      const after = afterInfo?.signature
+      if (revision !== taskApplyRevision(path, after, algorithm)) {
         throw conflict()
       }
-      const current = await taskEntrySignature(target)
+      const current = await taskEntrySignature(target, algorithm)
       if (current !== after) {
         if (
           before !== current ||
@@ -132,7 +136,7 @@ export async function applyTaskFolderChange(
               } finally {
                 await handle.close()
               }
-              if ((await taskEntrySignature(stage)) !== after) {
+              if ((await taskEntrySignature(stage, algorithm)) !== after) {
                 throw conflict()
               }
             }
@@ -141,7 +145,7 @@ export async function applyTaskFolderChange(
               const applied =
                 after !== undefined
                   ? await linkWithoutReplacing(stage, target)
-                  : (await taskEntrySignature(target)) === undefined
+                  : (await taskEntrySignature(target, algorithm)) === undefined
               if (applied) {
                 await syncDirectory(dirname(target))
               }
@@ -152,7 +156,7 @@ export async function applyTaskFolderChange(
                 ? await publish()
                 : await publishWhileFileMatches(
                     target,
-                    async (moved) => (await taskEntrySignature(moved)) === before,
+                    async (moved) => (await taskEntrySignature(moved, algorithm)) === before,
                     publish,
                     async (moved) => {
                       await checkedTarget(root, path)
@@ -167,12 +171,20 @@ export async function applyTaskFolderChange(
           }
         }
       }
-      if (after === undefined) {
-        baseline.delete(path)
+      if (baselineDoc.version === 1) {
+        if (after === undefined) {
+          baselineDoc.signatures.delete(path)
+        } else {
+          baselineDoc.signatures.set(path, after)
+        }
+      } else if (after === undefined) {
+        baselineDoc.entries.delete(path)
+      } else if (afterInfo?.v2Entry) {
+        baselineDoc.entries.set(path, afterInfo.v2Entry)
       } else {
-        baseline.set(path, after)
+        throw conflict()
       }
-      await writeSidecarSnapshot(join(parent, 'baseline.json'), [...baseline])
+      await writeTaskFolderBaselineDocument(parent, baselineDoc)
       await rm(journal, { force: true })
     })
   )

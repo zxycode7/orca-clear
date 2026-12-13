@@ -16,7 +16,38 @@
     "draft": "Awaiting confirmation",
     "working": "In progress",
     "decision": "Needs your decision",
-    "delivered": "Delivered"
+    "delivered": "Delivered",
+    "adversarialReview": "Adversarial review",
+    "gateFailed": "A required verification gate failed after automatic retries. Inspect the gate log before continuing.",
+    "budgetExceeded": "The agenda reached its configured turn or time budget. Review completed work before continuing.",
+    "amendmentPending": "A proposed agenda change requires your confirmation before continuing.",
+    "gateIdle": "Pending verification",
+    "gateRunning": "Running verification gates",
+    "gatePassed": "Verification passed",
+    "gateFailedState": "Verification failed",
+    "gateStatusPassed": "Passed",
+    "gateStatusFailed": "Failed",
+    "gateStatusTimedOut": "Timed out",
+    "gateStatusSkipped": "Skipped",
+    "lensArchitecture": "Architecture & correctness",
+    "lensSecurity": "Security & reliability",
+    "lensSpecTests": "Spec & verification",
+    "lensVisualUx": "Visual & UX",
+    "heterogeneousCoverage": "Heterogeneous coverage",
+    "sameModelCheck": "Same-model independent check",
+    "verdictApprove": "Approved",
+    "verdictRequestChanges": "Changes requested",
+    "verdictAbstain": "Abstained",
+    "verdictPending": "Reviewing",
+    "severityBlocking": "Blocking",
+    "severityWarning": "Warning",
+    "severityNit": "Nit",
+    "subWorktreeActive": "Isolated branch",
+    "subWorktreeQueuedMerge": "Queued to merge",
+    "subWorktreeMerging": "Merging",
+    "subWorktreeMerged": "Merged",
+    "subWorktreeConflict": "Merge conflict",
+    "subWorktreeAbandoned": "Abandoned"
   },
   "settings": {
     "appearance": {
@@ -1224,7 +1255,9 @@
       "claudeNeedsInput": "Claude needs input",
       "waitingOnYou": "Waiting on you.",
       "now": "now"
-    }
+    },
+    "probeSummary": "{{ready}} ready · {{needsAuth}} sign-in · {{missing}} missing",
+    "refreshProbe": "Re-probe local agents"
   },
   "connection": {
     "connectionHealth": {
@@ -8985,5 +9018,84 @@
     "retryProjects": "Reload projects",
     "loadingProjects": "Loading projects…",
     "mobileEmpty": "Open a project folder on the host first."
+  },
+  "evidence": {
+    "applyToFolder": "Apply to folder",
+    "mergeToBranch": "Merge to {{branch}}",
+    "mergeToTarget": "Merge delivery",
+    "mobile": {
+      "title": "30s Verification",
+      "armAcceptPrompt": "Confirm applying this verified delivery to the target workspace.",
+      "confirmAccept": "Confirm delivery",
+      "emergencyStop": "Emergency stop root task",
+      "armStopPrompt": "Stops all active agents running under this root task.",
+      "confirmStop": "Confirm emergency stop"
+    },
+    "verdict": {
+      "ready": "Ready to accept",
+      "blocked": "Blocked",
+      "attention": "Needs attention"
+    },
+    "stats": {
+      "files": "{{count}} files"
+    },
+    "blockedReason": "Acceptance disabled until blockers are resolved",
+    "gateMatrix": "Verification gates",
+    "optional": "optional",
+    "riskSpotlight": "High-risk files",
+    "visualProof": "Visual proof",
+    "before": "Before",
+    "after": "After",
+    "adversarial": {
+      "heading": "Adversarial review"
+    }
+  },
+  "needsYou": {
+    "offlineBadge": "Host offline · view only",
+    "openEvidence": "Inspect evidence",
+    "mobile": {
+      "evidence": "Evidence",
+      "clarify": "Clarify",
+      "agenda": "Agenda",
+      "decision": "Decision",
+      "allClearShort": "All clear",
+      "pendingCount": "{{count}} pending",
+      "loading": "Checking connected projects...",
+      "emptyBody": "Clarifications, agenda drafts, escalations, and evidence bundles across projects will appear here.",
+      "queueHeading": "Priority queue"
+    },
+    "filter": {
+      "all": "All"
+    },
+    "inboxTitle": "Needs You",
+    "emptyTitle": "All clear · No items need your decision",
+    "noFilterMatches": "No items match the current filter.",
+    "resetFilters": "Reset filters"
+  },
+  "teamPresets": {
+    "status": {
+      "blocked": "No ready agents",
+      "heterogeneous": "Heterogeneous · {{count}} agents",
+      "singleFallback": "Single-agent fallback",
+      "partialHeterogeneous": "Cross-model {{done}}/{{total}}"
+    },
+    "backToPresets": "Back to presets",
+    "rolesHeading": "Roles & bindings",
+    "tapToSwitch": "Tap to switch",
+    "unassigned": "Unavailable",
+    "leadBadge": "Lead",
+    "readOnly": "Read-only",
+    "readWrite": "Read & write",
+    "createDirect": "Create direct chat",
+    "createTeam": "Create team",
+    "category": {
+      "engineering": "Engineering",
+      "design": "Design",
+      "audit": "Audit",
+      "research": "Research",
+      "direct": "Direct"
+    },
+    "pickerTitle": "Choose a team preset",
+    "builtinHeading": "Built-in presets"
   }
 }

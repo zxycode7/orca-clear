@@ -6,6 +6,7 @@ import {
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
+import { BOT_AGENDA_COMMAND_SPECS } from './bot-agenda'
 
 const BOT_NOTES = ['A bot lives on the computer that runs the command, in ~/.orca/bots/<name>.']
 
@@ -29,6 +30,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       'Read the next page with --before. Read an original and nearby messages with --message.'
     ]
   },
+  ...BOT_AGENDA_COMMAND_SPECS,
   {
     path: ['bot', 'create'],
     summary:

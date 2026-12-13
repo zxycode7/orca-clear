@@ -18,6 +18,13 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { requireRepoLocalGitRoute } from '../workspaces/execution-host/repo-execution-host'
 import { compareTaskFolder, copyTaskFolder } from './bot-task-folder-copy'
 import { applyTaskFolderChange } from './bot-task-folder-apply'
+import {
+  allocateSubWorktree,
+  type EnsureParallelItemWorkspaceInput,
+  type ParallelItemWorkspaceAllocation
+} from './bot-task-subworktree-merge'
+
+export type { EnsureParallelItemWorkspaceInput, ParallelItemWorkspaceAllocation }
 
 const catalogQueues = new Map<string, Promise<void>>()
 
@@ -116,6 +123,39 @@ export async function bindTaskRunWorkspace(
     )
   })
   return workspace
+}
+
+export async function ensureParallelItemWorkspace(
+  input: EnsureParallelItemWorkspaceInput
+): Promise<ParallelItemWorkspaceAllocation> {
+  const primary = await ensureTaskRunWorkspace(input.groups, input.groupId, input.readOnly)
+  if (input.readOnly || input.concurrentWritableCount <= 1) {
+    return { kind: 'primary', workspace: primary }
+  }
+  const group = input.groups.store.get(input.groupId)
+  if (group.taskWorkspace?.kind !== 'git') {
+    return { kind: 'primary', workspace: primary }
+  }
+  const entry = await allocateSubWorktree({
+    store: input.groups.store,
+    groupId: input.groupId,
+    planId: input.planId,
+    itemId: input.itemId,
+    operationId: input.operationId,
+    round: input.round,
+    topologyOrder: input.topologyOrder,
+    maxConcurrentSubWorktrees: input.maxConcurrentSubWorktrees,
+    groupBranch: group.taskWorkspace.branch,
+    groupWorktreePath: group.taskWorkspace.path,
+    runtime: input.groups.runtime,
+    repoSelector: taskProjectSelector(group.taskWorkspace.repoId, group.taskWorkspace.hostId),
+    displayName: `${group.name} · ${input.itemId}`
+  })
+  return {
+    kind: 'sub-worktree',
+    workspace: { workspaceId: entry.workspaceId ?? entry.id, path: entry.worktreePath },
+    entry
+  }
 }
 
 async function allocateTaskWorkspace(

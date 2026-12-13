@@ -32,6 +32,10 @@ import { MCP_SERVER_SIGN_IN_METHODS } from './mcp-servers-sign-in'
 import { MCP_SERVER_PASTE_METHODS } from './mcp-servers-paste'
 import { BOT_COMPOSIO_METHODS } from './bots-composio'
 import { BOT_COMPOSIO_EVENTS_METHODS } from './bots-composio-events'
+import { BOTS_EVIDENCE_METHODS } from './bots-evidence-methods'
+import { BOTS_NEEDS_YOU_RPC_METHODS } from './bots-needs-you-methods'
+import { BOTS_ONBOARDING_RPC_METHODS } from './bots-onboarding-methods'
+import { BOTS_TEAM_PACKS_METHODS } from './bots-team-packs-methods'
 import { WEBHOOK_METHODS } from './webhooks'
 
 export const BOT_RPC_METHODS = [
@@ -69,5 +73,9 @@ export const BOT_RPC_METHODS = [
   ...MCP_SERVER_PASTE_METHODS,
   ...BOT_COMPOSIO_METHODS,
   ...BOT_COMPOSIO_EVENTS_METHODS,
+  ...BOTS_ONBOARDING_RPC_METHODS,
+  ...BOTS_EVIDENCE_METHODS,
+  ...BOTS_NEEDS_YOU_RPC_METHODS,
+  ...BOTS_TEAM_PACKS_METHODS,
   ...WEBHOOK_METHODS
 ] as const

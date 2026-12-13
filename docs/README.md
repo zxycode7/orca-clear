@@ -6,13 +6,19 @@ Orca Clear 以项目文件夹组织工作。用户在项目里与 Bot 单聊，�
 
 桌面入口由[项目优先的消息客户端](../openspec/changes/project-first-messenger/design.md)定义。项目聊天的基础 OpenSpec Change 为[个人项目任务群](../openspec/changes/add-project-task-chats/proposal.md)，按[实施任务清单](../openspec/changes/add-project-task-chats/tasks.md)跟踪进度。在仓库根目录运行 `openspec status --change add-project-task-chats` 可查看工件状态。
 
-| 文档                                        | 回答的问题                                                           |
-| ------------------------------------------- | -------------------------------------------------------------------- |
-| [项目和聊天体验](chat-experience.md)        | 用户从哪里开始，消息发给谁，怎样看结果、接手和找回工作？             |
-| [领域模型与协作边界](domain-design.md)      | 谁拥有项目、人格、消息、任务和工作区？并发或断线时，谁负责恢复？     |
-| [Orca 基座能力与迁移](orca-foundation.md)   | 现有能力在哪里，新界面如何承接，什么条件下可以切换原入口？           |
-| [桌面技术栈与待议事项](technical-agenda.md) | 桌面端沿用哪些技术？如何验证交互性能？哪些服务端和部署问题还需讨论？ |
-| [上游 Orca 文档](upstream/README.md)        | 如何查阅原项目的开发说明、交互规范、文档站点和历史设计？             |
+| 文档                                                          | 回答的问题                                                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [产品总纲与纯本地演进路线](product-blueprint.md)              | 终极定位、四条铁律、9 个 OpenSpec Changes 的依赖关系、分期排期与实现公约。       |
+| [全栈精致感与工程美学宪法](craft-and-aesthetics.md)           | 如何把 Apple / OpenAI / Anthropic 级精密仪器范儿渗透进前端、文案、Agent 与后端？ |
+| [ClearGraph 编排与对抗评审](cleargraph-orchestration.md)      | 如何用强类型日程协议、确定性验收门禁和异构跨模型对抗评审替代脆弱正则？           |
+| [高并发本地工作区引擎](parallel-sandbox-engine.md)            | 同群如何通过动态子工作树并行写入，以及如何用 Rust BLAKE3 实现大目录亚秒级 CoW？  |
+| [空间工作台与 30 秒证据包](spatial-workbench-and-evidence.md) | 如何在极简聊天之上无缝展开活画布、DAG 作战图、全模态批注、决策流与端侧语音？     |
+| [本地底座与开放团队包](local-runtime-and-team-packs.md)       | 如何实现 60 秒本地 Agent 探测开箱、Rust 守护进程转正、正式签名与 `.orca-team`？  |
+| [项目和聊天体验](chat-experience.md)                          | 用户从哪里开始，消息发给谁，怎样看结果、接手和找回工作？                         |
+| [领域模型与协作边界](domain-design.md)                        | 谁拥有项目、人格、消息、任务和工作区？并发或断线时，谁负责恢复？                 |
+| [Orca 基座能力与迁移](orca-foundation.md)                     | 现有能力在哪里，新界面如何承接，什么条件下可以切换原入口？                       |
+| [桌面技术栈与待议事项](technical-agenda.md)                   | 桌面端沿用哪些技术？如何验证交互性能？哪些服务端和部署问题还需讨论？             |
+| [上游 Orca 文档](upstream/README.md)                          | 如何查阅原项目的开发说明、交互规范、文档站点和历史设计？                         |
 
 ## 当前共识
 

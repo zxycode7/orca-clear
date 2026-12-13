@@ -27,6 +27,7 @@ import {
   waitForSttWorkerReady
 } from './stt-worker-startup'
 import { START_DICTATION_TIMEOUT_MS } from '../../shared/speech/dictation/dictation-finish-deadlines'
+import { clampSttHotwordsPrompt, STT_HOTWORDS_PROMPT_VOCAB_PREFIX } from './stt-recognizer'
 import { STT_WORKER_EXITED_ERROR } from './stt-worker-process'
 import { sileroVadModelPath } from './speech-vad-model'
 
@@ -36,7 +37,8 @@ export async function startSttDictation(
   sink: SttEventSink,
   vocabulary: string[] = [],
   owner = 'desktop',
-  language?: string
+  language?: string,
+  hotwordsPrompt?: string
 ): Promise<void> {
   const existing = state.sessions.get(owner)
   if (existing?.phase === 'starting') {
@@ -49,7 +51,7 @@ export async function startSttDictation(
   }
   if (existing?.phase === 'stopping') {
     await existing.stopPromise
-    return startSttDictation(state, modelId, sink, vocabulary, owner, language)
+    return startSttDictation(state, modelId, sink, vocabulary, owner, language, hotwordsPrompt)
   }
 
   const manifest = getCatalogModel(modelId)
@@ -79,11 +81,12 @@ export async function startSttDictation(
     phase: 'starting',
     stopPromise: null
   }
+  const normalizedHotwords = clampSttHotwordsPrompt(hotwordsPrompt)
   state.sessions.set(owner, session)
   try {
     if (config) {
       // Audio fed while the model loads queues in the process behind init.
-      const engine = await acquireSttEngine(state, session, config, manifest)
+      const engine = await acquireSttEngine(state, session, config, manifest, normalizedHotwords)
       await engine.ready
       if (state.engine !== engine) {
         throw new Error(STT_WORKER_EXITED_ERROR)
@@ -138,7 +141,8 @@ async function acquireSttEngine(
   state: SttSessionState,
   session: SttSession,
   config: SttRecognizerConfig,
-  manifest: SpeechModelManifest
+  manifest: SpeechModelManifest,
+  hotwordsPrompt: string
 ): Promise<SttEngine> {
   await requireModelReady(state, config.modelId)
   for (;;) {
@@ -159,24 +163,28 @@ async function acquireSttEngine(
         continue
       }
       clearSttIdleTeardownTimer(state)
-      return bindSttEngine(session, current)
+      return bindSttEngine(session, current, hotwordsPrompt)
     }
     if (!current) {
-      return bindSttEngine(session, spawnSttEngine(state, config, manifest))
+      return bindSttEngine(session, spawnSttEngine(state, config, manifest), hotwordsPrompt)
     }
     // No session uses a recognizer with another config, so it is idle.
     await teardownSttEngine(state, current)
   }
 }
 
-// The stream opens before this session can feed it, so all of its audio decodes with its vocabulary.
-function bindSttEngine(session: SttSession, engine: SttEngine): SttEngine {
+// The stream opens before this session can feed it, so all of its audio decodes with its vocabulary and hotwords.
+function bindSttEngine(session: SttSession, engine: SttEngine, hotwordsPrompt = ''): SttEngine {
   session.engine = engine
-  if (session.vocabulary.length > 0) {
+  const clampedHotwords = clampSttHotwordsPrompt(hotwordsPrompt)
+  const openVocabulary = clampedHotwords
+    ? [...session.vocabulary, `${STT_HOTWORDS_PROMPT_VOCAB_PREFIX}${clampedHotwords}`]
+    : session.vocabulary
+  if (openVocabulary.length > 0) {
     engine.worker.postMessage({
       type: 'open',
       streamId: session.streamId,
-      vocabulary: session.vocabulary
+      vocabulary: openVocabulary
     })
   }
   return engine
@@ -185,7 +193,8 @@ function bindSttEngine(session: SttSession, engine: SttEngine): SttEngine {
 export function spawnSttEngine(
   state: SttSessionState,
   config: SttRecognizerConfig,
-  manifest: SpeechModelManifest
+  manifest: SpeechModelManifest,
+  hotwordsPrompt?: string
 ): SttEngine {
   const speechModulesDir = getSpeechEngineModulesDir()
   if (!speechModulesDir) {
@@ -225,13 +234,15 @@ export function spawnSttEngine(
   // Every awaiting session sees the rejection; this only keeps an unawaited one from being reported.
   engine.ready.catch(() => undefined)
   state.engine = engine
+  const clampedHotwords = clampSttHotwordsPrompt(hotwordsPrompt)
   initializeSttWorker(worker, {
     speechModulesDir,
     modelDir: state.modelManager.getModelDir(config.modelId),
     sampleRate: manifest.sampleRate,
     files: manifest.files ?? [],
     language: config.language,
-    vadModelPath
+    vadModelPath,
+    ...(clampedHotwords ? { hotwordsPrompt: clampedHotwords } : {})
   })
   return engine
 }

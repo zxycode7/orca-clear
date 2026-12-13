@@ -1,64 +1,54 @@
-import { createHash } from 'node:crypto'
-import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
-import { constants, createReadStream } from 'node:fs'
+import { constants } from 'node:fs'
 import { lstat, mkdir, readFile, readlink, realpath, writeFile } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, join, relative, resolve, posix } from 'node:path'
-import * as z from 'zod'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
 import type { BotTaskFolderChange } from '../../shared/bots/bot-task-workspace'
 import { copyPath } from '../../shared/copy-path'
 import { removeTree } from '../../shared/file-write/windows-transient-lock-removal'
 import { readdirWithFileTypes } from '../filesystem/asar-transparent-fs'
-import { canonicalPath } from '../filesystem/nearest-existing-realpath'
 import { isDescendantOrEqualExact } from '../filesystem/local-file-io/filesystem-path-containment'
+import { canonicalPath } from '../filesystem/nearest-existing-realpath'
+import {
+  createTaskFolderIgnorePredicate,
+  readTaskFolderBaseline,
+  readTaskFolderBaselineDocument,
+  taskApplyRevision,
+  taskEntrySignature,
+  type TaskFolderBaselineDocument,
+  type TaskFolderHashAlgorithm,
+  type TaskFolderV2IgnoreRules
+} from './bot-task-folder-baseline'
+import {
+  resolveSnapshotSidecarBinary,
+  runSidecarSnapshotCreate,
+  runSidecarSnapshotDiff,
+  type TaskFolderSnapshotOptions
+} from './bot-task-folder-sidecar'
 
-const FolderBaseline = lazyZodSchema(() => z.array(z.tuple([z.string(), z.string()])))
-
-export async function readTaskFolderBaseline(parent: string) {
-  return new Map(
-    FolderBaseline.parse(JSON.parse(await readFile(join(parent, 'baseline.json'), 'utf8')))
-  )
+export {
+  readTaskFolderBaseline,
+  readTaskFolderBaselineDocument,
+  resolveSnapshotSidecarBinary,
+  taskApplyRevision,
+  taskEntrySignature,
+  type TaskFolderBaselineDocument,
+  type TaskFolderHashAlgorithm,
+  type TaskFolderSnapshotOptions
 }
 
-export async function taskEntrySignature(path: string): Promise<string | undefined> {
-  const stats = await lstat(path).catch((error: unknown) => {
-    if (isDefinitiveAbsence(error)) {
-      return undefined
-    }
-    throw error
-  })
-  if (!stats) {
-    return undefined
-  }
-  if (stats.isDirectory()) {
-    return 'directory'
-  }
-  if (stats.isSymbolicLink()) {
-    return `link:${await readlink(path)}`
-  }
-  if (!stats.isFile()) {
-    throw new Error(`Unsupported entry in task folder: ${path}`)
-  }
-  const hash = createHash('sha256')
-  for await (const chunk of createReadStream(path)) {
-    hash.update(chunk)
-  }
-  return `file:${stats.mode & 0o111}:${hash.digest('hex')}`
-}
-export function taskApplyRevision(path: string, after: string | undefined): string {
-  return createHash('sha256')
-    .update(JSON.stringify([path, after ?? null]))
-    .digest('hex')
-}
-
-async function directoryEntries(root: string, validateLinks = false): Promise<Map<string, string>> {
+async function directoryEntries(
+  root: string,
+  validateLinks = false,
+  algorithm: TaskFolderHashAlgorithm = 'sha256',
+  ignoreRules?: TaskFolderV2IgnoreRules
+): Promise<Map<string, string>> {
   const entries = new Map<string, string>()
+  const isIgnored = createTaskFolderIgnorePredicate(ignoreRules)
   async function visit(parent: string): Promise<void> {
     for (const file of await readdirWithFileTypes(join(root, parent))) {
-      if (file.name.toLowerCase() === '.git') {
+      const key = parent ? `${parent}/${file.name}` : file.name
+      if (isIgnored(key, file.name, file.isDirectory())) {
         continue
       }
-      const key = parent ? `${parent}/${file.name}` : file.name
       const path = join(root, key)
       if (file.isDirectory()) {
         entries.set(key, 'directory')
@@ -75,7 +65,7 @@ async function directoryEntries(root: string, validateLinks = false): Promise<Ma
         }
         entries.set(key, `link:${target}`)
       } else if (file.isFile()) {
-        const signature = await taskEntrySignature(path)
+        const signature = await taskEntrySignature(path, algorithm)
         if (!signature?.startsWith('file:')) {
           throw new Error(`File changed while reading the task folder: ${key}`)
         }
@@ -89,8 +79,47 @@ async function directoryEntries(root: string, validateLinks = false): Promise<Ma
   return entries
 }
 
+async function copyTaskFolderWithNode(
+  original: string,
+  destination: string,
+  workspace: string,
+  baselinePath: string
+): Promise<void> {
+  await copyPath(original, workspace, {
+    recursive: true,
+    force: false,
+    errorOnExist: true,
+    mode: constants.COPYFILE_FICLONE,
+    verbatimSymlinks: true,
+    filter: async (path) => {
+      if (basename(path).toLowerCase() === '.git') {
+        return false
+      }
+      const entry = await lstat(path)
+      if (entry.isSymbolicLink()) {
+        const target = await readlink(path)
+        if (
+          isAbsolute(target) ||
+          !isDescendantOrEqualExact(resolve(dirname(path), target), original) ||
+          !isDescendantOrEqualExact(await realpath(path), original)
+        ) {
+          throw new Error(`Link cannot be isolated in a task folder: ${relative(original, path)}`)
+        }
+      }
+      return true
+    }
+  })
+  const baseline = await directoryEntries(workspace, true)
+  await writeFile(join(destination, 'source-root'), original, { flag: 'wx', mode: 0o600 })
+  await writeFile(baselinePath, JSON.stringify([...baseline]), { flag: 'wx', mode: 0o600 })
+}
+
 /** Publish a private copy only after the entire baseline is written; the caller owns a fresh destination. */
-export async function copyTaskFolder(source: string, parent: string): Promise<string> {
+export async function copyTaskFolder(
+  source: string,
+  parent: string,
+  options?: TaskFolderSnapshotOptions
+): Promise<string> {
   const original = await realpath(source)
   const destination = await canonicalPath(parent)
   if (
@@ -102,37 +131,16 @@ export async function copyTaskFolder(source: string, parent: string): Promise<st
   await mkdir(dirname(destination), { recursive: true, mode: 0o700 })
   await mkdir(destination, { mode: 0o700 })
   const workspace = join(destination, 'files')
+  const baselinePath = join(destination, 'baseline.json')
   try {
-    await copyPath(original, workspace, {
-      recursive: true,
-      force: false,
-      errorOnExist: true,
-      mode: constants.COPYFILE_FICLONE,
-      verbatimSymlinks: true,
-      filter: async (path) => {
-        if (basename(path).toLowerCase() === '.git') {
-          return false
-        }
-        const entry = await lstat(path)
-        if (entry.isSymbolicLink()) {
-          const target = await readlink(path)
-          if (
-            isAbsolute(target) ||
-            !isDescendantOrEqualExact(resolve(dirname(path), target), original) ||
-            !isDescendantOrEqualExact(await realpath(path), original)
-          ) {
-            throw new Error(`Link cannot be isolated in a task folder: ${relative(original, path)}`)
-          }
-        }
-        return true
-      }
-    })
-    const baseline = await directoryEntries(workspace, true)
-    await writeFile(join(destination, 'source-root'), original, { flag: 'wx', mode: 0o600 })
-    await writeFile(join(destination, 'baseline.json'), JSON.stringify([...baseline]), {
-      flag: 'wx',
-      mode: 0o600
-    })
+    const outcome = await runSidecarSnapshotCreate(original, workspace, baselinePath, options)
+    if (outcome.status === 'ok') {
+      await writeFile(join(destination, 'source-root'), original, { flag: 'wx', mode: 0o600 })
+    } else if (outcome.status === 'error') {
+      throw outcome.error
+    } else {
+      await copyTaskFolderWithNode(original, destination, workspace, baselinePath)
+    }
     return workspace
   } catch (error) {
     await removeTree(destination)
@@ -143,7 +151,8 @@ export async function copyTaskFolder(source: string, parent: string): Promise<st
 /** Compare all three trees before a person integrates changes; this read never writes the project. */
 export async function compareTaskFolder(
   source: string,
-  parent: string
+  parent: string,
+  options?: TaskFolderSnapshotOptions
 ): Promise<BotTaskFolderChange[]> {
   const originalRoot = await realpath(source)
   const files = join(parent, 'files')
@@ -153,10 +162,38 @@ export async function compareTaskFolder(
   ) {
     throw new Error('The original project or task directory has moved.')
   }
-  const base = await readTaskFolderBaseline(parent)
+  const baselineDoc = await readTaskFolderBaselineDocument(parent)
+  if (baselineDoc.version === 2) {
+    const outcome = await runSidecarSnapshotDiff(
+      originalRoot,
+      files,
+      join(parent, 'baseline.json'),
+      options
+    )
+    if (outcome.status === 'ok') {
+      return outcome.data
+    }
+    if (outcome.status === 'error') {
+      throw outcome.error
+    }
+  }
+  const base = baselineDoc.signatures
+  const algorithm = baselineDoc.hashAlgorithm
+  let ignoreRules: TaskFolderV2IgnoreRules | undefined
+  if (baselineDoc.version === 2) {
+    const patterns = options?.ignoreFile
+      ? (await readFile(options.ignoreFile, 'utf8')).split(/\r?\n/)
+      : (baselineDoc.ignoreRules?.patterns ?? [])
+    ignoreRules = {
+      defaultIgnores: options?.noDefaultIgnores
+        ? false
+        : (baselineDoc.ignoreRules?.defaultIgnores ?? true),
+      patterns
+    }
+  }
   const [copy, original] = await Promise.all([
-    directoryEntries(files),
-    directoryEntries(originalRoot)
+    directoryEntries(files, false, algorithm, ignoreRules),
+    directoryEntries(originalRoot, false, algorithm, ignoreRules)
   ])
   const sourceChangedUnder = new Set<string>()
   for (const key of new Set([...base.keys(), ...original.keys()])) {
@@ -199,7 +236,7 @@ export async function compareTaskFolder(
         before?.split(':', 1)[0] === after?.split(':', 1)[0]) &&
       !before?.startsWith('link:') &&
       !after?.startsWith('link:')
-        ? { applyRevision: taskApplyRevision(path, after) }
+        ? { applyRevision: taskApplyRevision(path, after, algorithm) }
         : {})
     })
   }

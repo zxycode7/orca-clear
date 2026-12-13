@@ -2,9 +2,17 @@ import { RoomNavigationContext } from './ConversationTabs'
 import { SidebarModalHost } from '@/components/sidebar/SidebarModalHost'
 import { useWorktreeMetaWorkspace } from '@/components/sidebar/workspace-card/metadata/use-worktree-meta-workspace'
 import { useState, Suspense, useContext } from 'react'
-import { FolderTree, GitBranch, MessageCircle, SquareTerminal, Folder, X } from 'lucide-react'
+import {
+  FolderTree,
+  GitBranch,
+  MessageCircle,
+  SlidersHorizontal,
+  SquareTerminal,
+  X
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { useBotHostOffline } from '@/lib/bot-host-views'
@@ -17,6 +25,7 @@ import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { ProjectChatHeader } from '@/components/bots/ProjectChatHeader'
 import { botErrorText } from '@/components/bots/bot-presentation'
 import { useActiveConversationWorkspace } from '@/lib/conversation-workspace-origin'
+import { TechnicalMetaChip, formatConciseWorkspaceLabel } from './TechnicalMetaChip'
 
 const Room = lazyWithRetry(() =>
   import('@/components/bots/BotGroupChat').then((m) => ({ default: m.BotGroupChat }))
@@ -66,6 +75,24 @@ export function ConversationWorkspaceHeader({
       .openNewTerminalTabInActiveWorkspace(target)
       .catch((e: unknown) => toast.error(botErrorText(e)))
   }
+  const rawBranch = task?.kind === 'git' ? task.branch : worktree?.branch
+  const workspaceLabel = worktree
+    ? formatConciseWorkspaceLabel({
+        displayName: worktree.displayName,
+        branch: rawBranch,
+        path: worktree.path,
+        isFolder: isFolderWorkspace
+      })
+    : ''
+  const workspaceFullValue = worktree
+    ? isFolderWorkspace
+      ? worktree.path
+      : rawBranch || worktree.path
+    : ''
+  const workspaceDetail =
+    worktree && worktree.path && worktree.path !== workspaceFullValue
+      ? `${workspaceFullValue} · ${worktree.path}`
+      : workspaceFullValue
   return (
     <>
       <div className="messenger-workspace-heading @container/room">
@@ -80,7 +107,7 @@ export function ConversationWorkspaceHeader({
             )
           }
         />
-        <div className="flex min-w-0 items-center gap-1 border-t bg-muted/40 px-3 py-1">
+        <div className="flex min-w-0 items-center gap-1 border-t border-border bg-muted/35 px-3 py-1.5">
           {roomy && tab && (
             <Button
               size="xs"
@@ -94,7 +121,7 @@ export function ConversationWorkspaceHeader({
           )}
           <Button
             size="xs"
-            variant="ghost"
+            variant={right && selected === 'explorer' ? 'secondary' : 'ghost'}
             aria-pressed={right && selected === 'explorer'}
             onClick={() => toggle('explorer')}
           >
@@ -104,7 +131,7 @@ export function ConversationWorkspaceHeader({
           {projectIsGit && !isFolderWorkspace && (
             <Button
               size="xs"
-              variant="ghost"
+              variant={right && selected === 'source-control' ? 'secondary' : 'ghost'}
               aria-pressed={right && selected === 'source-control'}
               onClick={() => toggle('source-control')}
             >
@@ -118,42 +145,60 @@ export function ConversationWorkspaceHeader({
               {t('room.terminal', 'New terminal')}
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="ml-auto"
-            aria-label={t('room.closePanel', 'Close panel')}
-            onClick={() => nav?.inspect(null)}
-          >
-            <X />
-          </Button>
-          {worktree && (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="min-w-0 max-w-[40%]"
-              aria-label={t('workspace.links.details', 'Workspace details')}
-              title={worktree.path}
-              onClick={() =>
-                useAppStore.getState().openModal('edit-meta', {
-                  worktreeId: worktree.id,
-                  repoId: worktree.repoId,
-                  executionHostId: group.hostId,
-                  currentDisplayName: worktree.displayName,
-                  currentIssue: worktree.linkedIssue,
-                  currentPR: worktree.linkedPR,
-                  currentComment: worktree.comment
-                })
-              }
-            >
-              {isFolderWorkspace ? <Folder /> : <GitBranch />}
-              <span className="truncate font-mono text-xs">
-                {task?.kind === 'git'
-                  ? task.branch
-                  : worktree.displayName || worktree.branch || worktree.path}
-              </span>
-            </Button>
-          )}
+          <div className="ml-auto flex min-w-0 items-center gap-1.5">
+            {worktree && workspaceLabel && (
+              <TechnicalMetaChip
+                kind={isFolderWorkspace ? 'workspace' : 'branch'}
+                value={workspaceFullValue}
+                label={workspaceLabel}
+                copyValue={workspaceFullValue}
+                detail={workspaceDetail}
+                className="max-w-44 sm:max-w-56"
+              />
+            )}
+            {worktree && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost-muted"
+                    aria-label={t('workspace.links.details', 'Workspace details')}
+                    onClick={() =>
+                      useAppStore.getState().openModal('edit-meta', {
+                        worktreeId: worktree.id,
+                        repoId: worktree.repoId,
+                        executionHostId: group.hostId,
+                        currentDisplayName: worktree.displayName,
+                        currentIssue: worktree.linkedIssue,
+                        currentPR: worktree.linkedPR,
+                        currentComment: worktree.comment
+                      })
+                    }
+                  >
+                    <SlidersHorizontal />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={4}>
+                  {t('workspace.links.details', 'Workspace details')}
+                </TooltipContent>
+              </Tooltip>
+            )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-muted"
+                  size="icon-xs"
+                  aria-label={t('room.closePanel', 'Close panel')}
+                  onClick={() => nav?.inspect(null)}
+                >
+                  <X />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4}>
+                {t('room.closePanel', 'Close panel')}
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
       </div>
       <SidebarModalHost activeModal={activeModal} />

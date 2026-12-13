@@ -24,6 +24,7 @@ import {
   taskWorkspaceStatus
 } from '../../../bots/bot-task-workspace'
 import { defineMethod, type RpcContext } from '../core'
+import { BOT_GROUP_AGENDA_METHODS } from './bot-group-agenda'
 
 /** Rooms are run by their human owner, on the desktop or a paired device. */
 export function assertBotGroupOwner(context: Pick<RpcContext, 'caller'>): void {
@@ -213,5 +214,6 @@ export const BOT_GROUP_METHODS = [
       await runtimeBotGroups(context.runtime).delete(params.groupId)
       return { deleted: true }
     }
-  })
+  }),
+  ...BOT_GROUP_AGENDA_METHODS
 ]

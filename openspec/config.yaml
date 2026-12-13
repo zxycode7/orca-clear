@@ -1,4 +1,6 @@
 schema: spec-driven
 context: |
-  Orca Clear 的产品、领域边界和基座迁移依据见 docs/README.md。
+  Orca Clear 的产品、领域边界和基座迁移依据见 docs/README.md 与 docs/product-blueprint.md。
+  前端视觉、微交互、文案、Agent 输出、CLI 排版与后端架构必须遵循 docs/craft-and-aesthetics.md（含十条出厂质检红线）及 docs/upstream/STYLEGUIDE.md。
+  严格遵守纯本地开源路线与无状态无记忆 Bot 原则（Bot 直接按需读取项目自身文件与当前群公开历史）。
   变更说明使用中文，需求和场景保留 OpenSpec 标记。

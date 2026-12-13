@@ -3590,6 +3590,9 @@
     "unhide": "Show All",
     "zoom": "Zoom"
   },
+  "messenger": {
+    "role": "Role and responsibilities"
+  },
   "perfNotices": {
     "hiddenTabs": {
       "descriptionOneHour_one": "You have {{count}} tab you haven't viewed in over an hour. Turn on Memory Saver to free up its memory.",

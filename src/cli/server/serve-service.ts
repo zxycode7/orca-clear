@@ -1,29 +1,37 @@
 import { reenterPackagedElectron } from '../runtime/app-launch/packaged-cli-interpreter'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname } from 'node:path'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { getOptionalServePort } from '../runtime/commands/serve-port-flag'
-import { getOptionalServeBind, resolveServeBindValue } from '../runtime/commands/serve-bind-flag'
-import { formatServeServiceInstall, formatServeServiceStatus } from './serve-service-format'
-import { resolveLaunchUserDataPath } from '../runtime/profile/launch-user-data-path'
-import { getPlatformUserDataPath } from '../runtime/profile/metadata'
+import { getOptionalServeBind } from '../runtime/commands/serve-bind-flag'
+import type { ServeServiceSpec } from '../runtime/serve/supervision/serve-service-unit'
 import {
-  clearServeSupervisorBrake,
-  readServeSupervisorBrake
-} from '../runtime/serve/supervision/serve-supervisor-brake'
-import {
-  renderServeService,
-  resolveServeServiceManager,
-  type ServeServiceSpec
-} from '../runtime/serve/supervision/serve-service-unit'
-import { resolveServiceCommand, resolveServicePath } from '../runtime/app-launch/serve-app-launcher'
-import {
-  removeServeServiceUnit,
   runServeServiceManager,
   type ServeServiceRun
 } from '../../shared/remote-runtime/serve-supervisor/serve-service-unit-removal'
+import {
+  formatServeServiceInstall,
+  formatServeServiceLogs,
+  formatServeServiceRestart,
+  formatServeServiceStatus
+} from './serve-service-format'
+import {
+  installUnixServeService,
+  readUnixServeServiceLogs,
+  readUnixServeServiceStatus,
+  restartUnixServeService,
+  uninstallUnixServeService
+} from './serve-service-unix'
+import {
+  installWindowsServeService,
+  readWindowsServeServiceLogs,
+  readWindowsServeServiceStatus,
+  restartWindowsServeService,
+  uninstallWindowsServeService,
+  type ServeServiceLogsResult,
+  type WindowsServeServiceManager,
+  type WindowsServeServiceMode
+} from './serve-service-windows'
 
 export type ServeServiceDeps = {
   platform: NodeJS.Platform
@@ -31,6 +39,23 @@ export type ServeServiceDeps = {
   homeDir: string
   uid: number
   run: ServeServiceRun
+  fileExists?: (candidate: string) => boolean
+}
+
+export type ServeServiceStatus = {
+  installed: boolean
+  manager: ServeServiceSpec['manager'] | WindowsServeServiceManager
+  name: string
+  unitPath: string
+  /** Execution-boundary verdict for the supervisor: never guessed when the manager cannot answer. */
+  verdict: 'live' | 'exited' | 'unverifiable'
+  pid: number | null
+  detail: string
+  gaveUp: string | null
+  mode?: WindowsServeServiceMode
+  taskPath?: string | null
+  logPath?: string | null
+  lastExitCode?: number | null
 }
 
 function defaultDeps(): ServeServiceDeps {
@@ -43,75 +68,11 @@ function defaultDeps(): ServeServiceDeps {
   }
 }
 
-function requireManager(platform: NodeJS.Platform): void {
-  if (!resolveServeServiceManager(platform)) {
-    throw new RuntimeClientError(
-      'unsupported_platform',
-      '`orca serve service` is not available on Windows yet. Run `orca serve` under a service wrapper of your own.'
-    )
-  }
-}
-
-/** Normalize an optional service bind value while preserving the omitted default. */
-function resolveServeServiceBind(raw: string | null | undefined): string | null {
-  if (raw === null || raw === undefined) {
-    return null
-  }
-  return resolveServeBindValue(raw)
-}
-
-/** Build the platform service unit after validating all serve network options. */
-function serviceSpec(
-  deps: ServeServiceDeps,
-  options: {
-    command: string
-    port?: string | null
-    bind?: string | null
-    pairingAddress?: string | null
-    allowPublic?: boolean
-    refusePublic?: boolean
-  }
-): ServeServiceSpec {
-  return renderServeService({
-    platform: deps.platform,
-    homeDir: deps.homeDir,
-    command: options.command,
-    userDataPath: resolveLaunchUserDataPath(deps.env),
-    defaultUserDataPath: getPlatformUserDataPath(deps.platform, deps.homeDir),
-    path: resolveServicePath(deps.env),
-    port: options.port,
-    bind: resolveServeServiceBind(options.bind),
-    pairingAddress: options.pairingAddress,
-    allowPublic: options.allowPublic,
-    refusePublic: options.refusePublic
-  })
-}
-
-async function lingerState(deps: ServeServiceDeps): Promise<'yes' | 'no' | 'unknown'> {
-  const result = await deps.run('loginctl', [
-    'show-user',
-    String(deps.uid),
-    '--property=Linger',
-    '--value'
-  ])
-  const value = result.out.trim()
-  return result.code === 0 && (value === 'yes' || value === 'no') ? value : 'unknown'
-}
-
-async function mustRun(deps: ServeServiceDeps, program: string, args: string[]): Promise<void> {
-  const result = await deps.run(program, args)
-  if (result.code !== 0) {
-    throw new RuntimeClientError(
-      'service_manager_failed',
-      `\`${[program, ...args].join(' ')}\` failed: ${result.out.trim() || `exit ${String(result.code)}`}`
-    )
-  }
-}
-
 /** Render and optionally install the supervised serve service for the current platform. */
 export async function installServeService(
   options: {
     command: string | null
+    system?: boolean
     port?: string | null
     bind?: string | null
     pairingAddress?: string | null
@@ -121,122 +82,45 @@ export async function installServeService(
   },
   deps: ServeServiceDeps = defaultDeps()
 ): Promise<Record<string, unknown>> {
-  requireManager(deps.platform)
-  const spec = serviceSpec(deps, {
-    ...options,
-    command: resolveServiceCommand(options.command, deps)
-  })
-  if (options.dryRun) {
-    return { installed: false, dryRun: true, ...spec }
-  }
-  mkdirSync(dirname(spec.unitPath), { recursive: true })
-  writeFileSync(spec.unitPath, spec.content, { mode: 0o644 })
-  if (spec.logPath) {
-    mkdirSync(dirname(spec.logPath), { recursive: true, mode: 0o700 })
-  }
-  // Reinstalling retries a supervisor stopped by the crash-loop brake.
-  clearServeSupervisorBrake(resolveLaunchUserDataPath(deps.env))
-  if (spec.manager === 'launchd') {
-    await deps.run('launchctl', ['bootout', `gui/${deps.uid}/${spec.name}`])
-    await mustRun(deps, 'launchctl', ['bootstrap', `gui/${deps.uid}`, spec.unitPath])
-    return {
-      installed: true,
-      manager: spec.manager,
-      name: spec.name,
-      unitPath: spec.unitPath,
-      logPath: spec.logPath
-    }
-  }
-  await mustRun(deps, 'systemctl', ['--user', 'daemon-reload'])
-  await mustRun(deps, 'systemctl', ['--user', 'enable', spec.name])
-  await mustRun(deps, 'systemctl', ['--user', 'restart', spec.name])
-  return {
-    installed: true,
-    manager: spec.manager,
-    name: spec.name,
-    unitPath: spec.unitPath,
-    linger: await lingerState(deps)
-  }
-}
-
-export type ServeServiceStatus = {
-  installed: boolean
-  manager: ServeServiceSpec['manager']
-  name: string
-  unitPath: string
-  /** Execution-boundary verdict for the supervisor: never guessed when the manager cannot answer. */
-  verdict: 'live' | 'exited' | 'unverifiable'
-  pid: number | null
-  detail: string
-  gaveUp: string | null
+  return deps.platform === 'win32'
+    ? installWindowsServeService(options, deps)
+    : installUnixServeService(options, deps)
 }
 
 export async function readServeServiceStatus(
-  deps: ServeServiceDeps = defaultDeps()
+  deps: ServeServiceDeps = defaultDeps(),
+  options: { system?: boolean } = {}
 ): Promise<ServeServiceStatus> {
-  requireManager(deps.platform)
-  const spec = serviceSpec(deps, { command: 'orca' })
-  const base = {
-    installed: existsSync(spec.unitPath),
-    manager: spec.manager,
-    name: spec.name,
-    unitPath: spec.unitPath,
-    gaveUp: readServeSupervisorBrake(resolveLaunchUserDataPath(deps.env))?.gaveUp?.reason ?? null
-  }
-  if (spec.manager === 'launchd') {
-    const result = await deps.run('launchctl', ['print', `gui/${deps.uid}/${spec.name}`])
-    if (result.code === null) {
-      return { ...base, verdict: 'unverifiable', pid: null, detail: 'launchctl did not answer' }
-    }
-    // Other launchctl failures cannot establish an exit, e.g. a missing GUI session over SSH.
-    if (result.code === 113) {
-      return { ...base, verdict: 'exited', pid: null, detail: 'not loaded' }
-    }
-    if (result.code !== 0) {
-      return {
-        ...base,
-        verdict: 'unverifiable',
-        pid: null,
-        detail: result.out.trim() || 'launchctl failed'
-      }
-    }
-    const pid = Number(/^\s*pid = (\d+)/m.exec(result.out)?.[1] ?? 0) || null
-    const state = /^\s*state = (\S+)/m.exec(result.out)?.[1] ?? 'unknown'
-    return { ...base, verdict: pid ? 'live' : 'exited', pid, detail: state }
-  }
-  const result = await deps.run('systemctl', [
-    '--user',
-    'show',
-    spec.name,
-    '--property=ActiveState,SubState,MainPID'
-  ])
-  if (result.code !== 0) {
-    return {
-      ...base,
-      verdict: 'unverifiable',
-      pid: null,
-      detail: 'systemctl --user did not answer'
-    }
-  }
-  const field = (key: string): string =>
-    new RegExp(`^${key}=(.*)$`, 'm').exec(result.out)?.[1] ?? ''
-  const pid = Number(field('MainPID')) || null
-  const active = field('ActiveState')
-  return {
-    ...base,
-    verdict: active === 'active' && pid ? 'live' : 'exited',
-    pid,
-    detail: `${active || 'unknown'} (${field('SubState') || 'unknown'})`
-  }
+  return deps.platform === 'win32'
+    ? readWindowsServeServiceStatus(deps, options)
+    : readUnixServeServiceStatus(deps, options)
+}
+
+export async function restartServeService(
+  deps: ServeServiceDeps = defaultDeps(),
+  options: { system?: boolean } = {}
+): Promise<Record<string, unknown>> {
+  return deps.platform === 'win32'
+    ? restartWindowsServeService(deps, options)
+    : restartUnixServeService(deps, options)
+}
+
+export async function readServeServiceLogs(
+  options: { system?: boolean; lines?: number } = {},
+  deps: ServeServiceDeps = defaultDeps()
+): Promise<ServeServiceLogsResult> {
+  return deps.platform === 'win32'
+    ? readWindowsServeServiceLogs(options, deps)
+    : readUnixServeServiceLogs(options, deps)
 }
 
 export async function uninstallServeService(
-  deps: ServeServiceDeps = defaultDeps()
+  deps: ServeServiceDeps = defaultDeps(),
+  options: { system?: boolean } = {}
 ): Promise<Record<string, unknown>> {
-  requireManager(deps.platform)
-  const spec = serviceSpec(deps, { command: 'orca' })
-  const existed = await removeServeServiceUnit(spec, deps.run, deps.uid)
-  return { removed: existed, manager: spec.manager, name: spec.name, unitPath: spec.unitPath }
+  return deps.platform === 'win32'
+    ? uninstallWindowsServeService(deps, options)
+    : uninstallUnixServeService(deps, options)
 }
 
 function emit<T>(result: T, json: boolean, format: (value: T) => string): void {
@@ -245,6 +129,17 @@ function emit<T>(result: T, json: boolean, format: (value: T) => string): void {
 
 function optionalString(value: unknown): string | null {
   return typeof value === 'string' ? value : null
+}
+
+function optionalPositiveInt(value: unknown): number | undefined {
+  if (typeof value !== 'string') {
+    return undefined
+  }
+  const parsed = Number.parseInt(value, 10)
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    throw new RuntimeClientError('invalid_argument', `--lines must be a positive integer: ${value}`)
+  }
+  return parsed
 }
 
 export const SERVE_SERVICE_HANDLERS: Record<string, CommandHandler> = {
@@ -257,7 +152,7 @@ export const SERVE_SERVICE_HANDLERS: Record<string, CommandHandler> = {
     }
     const options = {
       command: optionalString(flags.get('command')),
-      // Validate before launchd can loop on a bad value and trip the supervisor brake.
+      system: flags.get('system') === true,
       port: getOptionalServePort(flags),
       bind: getOptionalServeBind(flags),
       pairingAddress: optionalString(flags.get('pairing-address')),
@@ -266,17 +161,40 @@ export const SERVE_SERVICE_HANDLERS: Record<string, CommandHandler> = {
       dryRun: flags.has('dry-run')
     }
     reenterPackagedElectron()
-    const result = await installServeService(options)
-    emit(result, json, formatServeServiceInstall)
+    emit(await installServeService(options), json, formatServeServiceInstall)
   },
-  'serve service status': async ({ json }) => {
-    const result = await readServeServiceStatus()
-    emit(result, json, formatServeServiceStatus)
+  'serve service status': async ({ flags, json }) => {
+    emit(
+      await readServeServiceStatus(defaultDeps(), { system: flags.get('system') === true }),
+      json,
+      formatServeServiceStatus
+    )
   },
-  'serve service uninstall': async ({ json }) => {
-    const result = await uninstallServeService()
-    emit(result, json, (value) =>
-      value.removed ? `Removed ${String(value.name)}.` : `${String(value.name)} was not installed.`
+  'serve service restart': async ({ flags, json }) => {
+    emit(
+      await restartServeService(defaultDeps(), { system: flags.get('system') === true }),
+      json,
+      formatServeServiceRestart
+    )
+  },
+  'serve service logs': async ({ flags, json }) => {
+    emit(
+      await readServeServiceLogs({
+        system: flags.get('system') === true,
+        lines: optionalPositiveInt(flags.get('lines'))
+      }),
+      json,
+      formatServeServiceLogs
+    )
+  },
+  'serve service uninstall': async ({ flags, json }) => {
+    emit(
+      await uninstallServeService(defaultDeps(), { system: flags.get('system') === true }),
+      json,
+      (value) =>
+        value.removed
+          ? `Removed ${String(value.name)}.`
+          : `${String(value.name)} was not installed.`
     )
   }
 }

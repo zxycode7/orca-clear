@@ -5,17 +5,76 @@ import { usesNodePtySpawnHelper } from '../../orcad/native-runtime/node-pty-spaw
 import { getNodePtySpawnHelperCandidates } from '../../providers/local-pty/local-pty-executable-spawn'
 import { spawnWithSystemConptyFallback } from '../../windows/bundled-conpty-fallback'
 import { registerWslConsolePtyBackend } from '../../wsl/discovery/wsl-console-running-distros'
-import { resolveRustPtyHostBinaryCandidates } from './rust-pty-binary-path'
+import {
+  resolveRustPtyHostBinaryCandidates,
+  resolveRustTerminalHostEnvPolicy
+} from './rust-pty-binary-path'
 import { RustPtyHostClient, type RustPtySpawnOptions } from './rust-pty-host-client'
 
 export type UnifiedPtySpawnOptions = RustPtySpawnOptions & {
   name?: string
 }
 
+export type RustPtyHostFallbackReason =
+  | 'disabled_env'
+  | 'binary_missing'
+  | 'spawn_error'
+  | 'startup_timeout'
+  | 'disabled_after_failure'
+
+export type RustPtyHostDiagnosticState =
+  | { backend: 'rust'; status: 'active'; binaryPath: string }
+  | {
+      backend: 'node'
+      status: 'fallback'
+      reason: RustPtyHostFallbackReason
+      detail: string
+      attemptedBinaries: string[]
+    }
+
 let sharedClient: RustPtyHostClient | null = null
 let sharedClientInit: Promise<RustPtyHostClient | null> | null = null
 let shutdownEpoch = 0
 let ensureSpawnHelperPromise: Promise<void> | null = null
+let disabledAfterFailure = false
+let lastDiagnostics: RustPtyHostDiagnosticState | null = null
+let loggedFallbackKey: string | null = null
+
+function recordFallback(
+  reason: RustPtyHostFallbackReason,
+  detail: string,
+  attemptedBinaries: string[] = []
+): void {
+  lastDiagnostics = { backend: 'node', status: 'fallback', reason, detail, attemptedBinaries }
+  const key = `${reason}:${detail}`
+  if (loggedFallbackKey !== key) {
+    loggedFallbackKey = key
+    console.warn(`[rust-terminal-host] Falling back to Node PTY host (${reason}): ${detail}`)
+  }
+}
+
+export function getRustPtyHostDiagnostics(): RustPtyHostDiagnosticState | null {
+  return lastDiagnostics
+}
+
+export function markRustPtyHostDisabledAfterFailure(detail: string): void {
+  if (isBunStandaloneRuntime()) {
+    return
+  }
+  disabledAfterFailure = true
+  recordFallback('disabled_after_failure', detail)
+}
+
+export function resetRustPtyHostBackendStateForTest(): void {
+  disabledAfterFailure = false
+  lastDiagnostics = null
+  loggedFallbackKey = null
+}
+
+function classifyStartFailure(error: unknown): 'startup_timeout' | 'spawn_error' {
+  const message = error instanceof Error ? error.message : String(error)
+  return /timed out/i.test(message) ? 'startup_timeout' : 'spawn_error'
+}
 
 async function ensureNodePtySpawnHelperExecutableAsync(): Promise<void> {
   if (!usesNodePtySpawnHelper(process.platform)) {
@@ -54,7 +113,25 @@ export async function getSharedRustPtyHostClient(): Promise<RustPtyHostClient | 
   }
   const epoch = shutdownEpoch
   sharedClientInit = (async () => {
+    const envPolicy = resolveRustTerminalHostEnvPolicy()
+    if (!envPolicy.enabled) {
+      recordFallback('disabled_env', `${envPolicy.envVar} opted out of Rust terminal host`)
+      return null
+    }
+    if (disabledAfterFailure && !isBunStandaloneRuntime()) {
+      recordFallback(
+        'disabled_after_failure',
+        'Rust terminal host disabled after earlier startup failure'
+      )
+      return null
+    }
     const candidates = await resolveRustPtyHostBinaryCandidates()
+    if (candidates.length === 0) {
+      recordFallback('binary_missing', 'No executable orca-terminal-host binary found')
+      return null
+    }
+    let lastReason: 'startup_timeout' | 'spawn_error' = 'spawn_error'
+    let lastErrorDetail = 'orca-terminal-host ping handshake returned unhealthy'
     for (const binaryPath of candidates) {
       if (epoch !== shutdownEpoch) {
         return null
@@ -72,16 +149,26 @@ export async function getSharedRustPtyHostClient(): Promise<RustPtyHostClient | 
           if (epoch !== shutdownEpoch) {
             return null
           }
+          lastReason = 'spawn_error'
+          lastErrorDetail = `ping handshake rejected by ${binaryPath}`
           continue
         }
         sharedClient = client
+        loggedFallbackKey = null
+        lastDiagnostics = { backend: 'rust', status: 'active', binaryPath }
         return client
-      } catch {
+      } catch (error) {
+        lastReason = classifyStartFailure(error)
+        lastErrorDetail = error instanceof Error ? error.message : String(error)
         if (client) {
           await client.shutdown().catch(() => {})
         }
       }
     }
+    if (!isBunStandaloneRuntime()) {
+      disabledAfterFailure = true
+    }
+    recordFallback(lastReason, lastErrorDetail, candidates)
     return null
   })().finally(() => {
     sharedClientInit = null

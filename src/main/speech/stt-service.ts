@@ -76,7 +76,8 @@ export class SttService {
     sink: SttEventSink,
     terms: readonly DictationTerm[] = [],
     owner = 'desktop',
-    voice?: Partial<DictationTextSettings>
+    voice?: Partial<DictationTextSettings>,
+    hotwordsPrompt?: string
   ): Promise<void> {
     const clean = createDictationTextPipeline(getCatalogModel(modelId), voice, terms)
     return startSttDictation(
@@ -85,7 +86,8 @@ export class SttService {
       clean ? cleanTranscriptEvents(sink, clean) : sink,
       dictationVocabulary(terms),
       owner,
-      voice?.dictationLanguage
+      voice?.dictationLanguage,
+      hotwordsPrompt
     )
   }
 

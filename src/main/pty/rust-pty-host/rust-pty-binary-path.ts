@@ -82,11 +82,51 @@ export function rustPtyHostCandidates(
   return [...new Set(candidates)]
 }
 
-export function isRustPtyHostDisabledByEnv(): boolean {
-  if (isBunStandaloneRuntime()) {
-    return false
+export type RustTerminalHostEnvDecision =
+  | {
+      enabled: true
+      source: 'standalone_bun' | 'default'
+    }
+  | {
+      enabled: false
+      source: 'node_daemon_override' | 'legacy_rust_daemon_disable' | 'legacy_rust_pty_host_disable'
+      envVar: 'ORCA_USE_NODE_DAEMON' | 'ORCA_USE_RUST_DAEMON' | 'ORCA_USE_RUST_PTY_HOST'
+    }
+
+/**
+ * Rust `orca-terminal-host` is the default PTY host across macOS, Linux, and Windows.
+ * `ORCA_USE_NODE_DAEMON=1` is the explicit emergency fallback switch; legacy `ORCA_USE_RUST_DAEMON=0`
+ * and `ORCA_USE_RUST_PTY_HOST=0` remain honored for backward compatibility.
+ */
+export function resolveRustTerminalHostEnvPolicy(
+  env: NodeJS.ProcessEnv = process.env,
+  standaloneBun: boolean = isBunStandaloneRuntime()
+): RustTerminalHostEnvDecision {
+  if (standaloneBun) {
+    return { enabled: true, source: 'standalone_bun' }
   }
-  return process.env.ORCA_USE_RUST_PTY_HOST === '0'
+  if (env.ORCA_USE_NODE_DAEMON === '1') {
+    return { enabled: false, source: 'node_daemon_override', envVar: 'ORCA_USE_NODE_DAEMON' }
+  }
+  if (env.ORCA_USE_RUST_DAEMON === '0') {
+    return {
+      enabled: false,
+      source: 'legacy_rust_daemon_disable',
+      envVar: 'ORCA_USE_RUST_DAEMON'
+    }
+  }
+  if (env.ORCA_USE_RUST_PTY_HOST === '0') {
+    return {
+      enabled: false,
+      source: 'legacy_rust_pty_host_disable',
+      envVar: 'ORCA_USE_RUST_PTY_HOST'
+    }
+  }
+  return { enabled: true, source: 'default' }
+}
+
+export function isRustPtyHostDisabledByEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !resolveRustTerminalHostEnvPolicy(env).enabled
 }
 
 export async function resolveRustPtyHostBinaryCandidates(

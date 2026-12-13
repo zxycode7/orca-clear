@@ -3,10 +3,25 @@
   --messenger-shell: var(--muted);
   --messenger-rail: var(--messenger-shell);
   --messenger-rail-text: var(--muted-foreground);
-  --messenger-list: color-mix(in srgb, var(--messenger-shell) 24%, var(--background));
-  --messenger-divider: color-mix(in srgb, var(--foreground) 11%, var(--background));
-  --messenger-picked: color-mix(in srgb, var(--callout-note) 11%, var(--background));
+  --messenger-rail-active: var(--background);
+  --messenger-list: color-mix(in srgb, var(--messenger-shell) 36%, var(--background));
+  --messenger-divider: color-mix(in srgb, var(--foreground) 10%, var(--background));
+  --messenger-hover: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --messenger-picked: var(--accent);
+  --messenger-picked-border: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --messenger-action: var(--foreground);
   background: var(--messenger-shell);
+}
+.dark [data-messenger-shell],
+.dark [data-messenger] {
+  --messenger-shell: var(--card);
+  --messenger-rail: var(--messenger-shell);
+  --messenger-rail-active: var(--messenger-picked);
+  --messenger-list: color-mix(in srgb, var(--card) 52%, var(--background));
+  --messenger-divider: color-mix(in srgb, var(--foreground) 9%, var(--background));
+  --messenger-hover: color-mix(in srgb, var(--accent) 32%, transparent);
+  --messenger-picked: color-mix(in srgb, var(--accent) 52%, var(--background));
+  --messenger-picked-border: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 
 @utility messenger-window-bar {
@@ -82,7 +97,7 @@
   @media (hover: hover) {
     & button:not([aria-current='page']):hover {
       color: var(--foreground);
-      background: var(--accent);
+      background: var(--messenger-hover);
     }
   }
 }
@@ -90,7 +105,7 @@
   position: relative;
   display: flex;
   width: 100%;
-  min-height: calc(var(--spacing)*14);
+  min-height: calc(var(--spacing)*13.5);
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -98,34 +113,40 @@
   border-radius: var(--radius-lg);
   font-size: var(--text-2xs);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
   & svg {
-    width: calc(var(--spacing)*5);
-    height: calc(var(--spacing)*5);
+    width: calc(var(--spacing)*4.5);
+    height: calc(var(--spacing)*4.5);
     stroke-width: 1.75;
   }
   &[aria-current='page'] {
     color: var(--foreground);
-    background: var(--messenger-picked);
-    color: var(--callout-note);
+    background: var(--messenger-rail-active);
+    box-shadow: inset 0 0 0 1px var(--messenger-picked-border);
   }
   @media (prefers-reduced-motion: no-preference) {
     transition:
-      background-color 120ms,
-      color 120ms;
+      background-color 140ms var(--ease-instrument),
+      color 140ms var(--ease-instrument),
+      box-shadow 140ms var(--ease-instrument);
   }
 }
 @utility messenger-project-home {
-  @apply flex w-full flex-col items-center justify-center gap-1 rounded-lg py-1 text-2xs font-medium;
+  @apply flex w-full flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-2xs font-medium;
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color 140ms var(--ease-instrument),
+      color 140ms var(--ease-instrument);
+  }
 }
 @utility messenger-workspace-mark {
-  @apply grid size-10 place-items-center overflow-hidden rounded-lg bg-background;
+  @apply grid size-9 place-items-center overflow-hidden rounded-lg border border-border bg-background;
 }
 @utility messenger-rail-separator {
   height: 1px;
   width: calc(var(--spacing)*6);
   margin-block: calc(var(--spacing)*2);
-  background: color-mix(in srgb, var(--brand-mark) 16%, transparent);
+  background: var(--messenger-divider);
 }
 @utility messenger-list-column {
   background: var(--messenger-list);
@@ -133,16 +154,12 @@
   overflow: hidden;
 }
 @utility messenger-projects-canvas {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--callout-note) 4%, var(--background)),
-    var(--background) 68%
-  );
+  background: var(--background);
 }
 @utility messenger-project-library {
-  padding-top: min(12vh, 6rem);
+  padding-top: min(11vh, 5.5rem);
   @container messenger (max-width:500px) {
-    padding-top: calc(var(--spacing)*9);
+    padding-top: calc(var(--spacing)*8);
   }
 }
 @utility messenger-project-cards {
@@ -156,15 +173,24 @@
 }
 @utility messenger-project-row {
   &:hover {
-    background: var(--accent);
+    background: var(--messenger-hover);
   }
   @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 120ms;
+    transition: background-color 130ms var(--ease-instrument);
   }
 }
 @utility messenger-search {
-  background: color-mix(in srgb, var(--foreground) 4%, var(--background));
-  border: 1px solid color-mix(in srgb, var(--foreground) 7%, var(--background));
+  background: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
+  border: 1px solid var(--messenger-divider);
+  &:focus-within {
+    border-color: var(--ring);
+    --tw-ring-color: color-mix(in srgb, var(--ring) 45%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      border-color 140ms var(--ease-instrument),
+      background-color 140ms var(--ease-instrument);
+  }
   .messenger-list-column > & {
     margin-inline: calc(var(--spacing)*3);
   }
@@ -181,10 +207,21 @@
     color: var(--muted-foreground);
     font-size: var(--text-xs);
     font-weight: 500;
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color 130ms var(--ease-instrument),
+        color 130ms var(--ease-instrument),
+        box-shadow 130ms var(--ease-instrument);
+    }
+  }
+  & button:not([aria-pressed='true']):hover {
+    color: var(--foreground);
+    background: var(--messenger-hover);
   }
   & button[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--callout-note) 10%, var(--messenger-list));
-    color: var(--callout-note);
+    background: var(--messenger-picked);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--messenger-picked-border);
   }
   & button:focus-visible {
     outline: 2px solid var(--ring);
@@ -192,15 +229,26 @@
   }
 }
 @utility messenger-chat-row {
-  min-height: calc(var(--spacing)*16);
+  min-height: calc(var(--spacing)*15);
   &:hover {
-    background: var(--accent);
+    background: var(--messenger-hover);
   }
   &[data-current='true'] {
-    background: color-mix(in srgb, var(--callout-note) 12%, var(--messenger-list));
+    background: var(--messenger-picked);
+    box-shadow: inset 0 0 0 1px var(--messenger-picked-border);
   }
   @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 120ms;
+    transition:
+      background-color 130ms var(--ease-instrument),
+      box-shadow 130ms var(--ease-instrument);
+  }
+}
+@utility messenger-meta-chip {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color 130ms var(--ease-instrument),
+      border-color 130ms var(--ease-instrument),
+      color 130ms var(--ease-instrument);
   }
 }
 @utility messenger-mosaic {
@@ -212,6 +260,8 @@
   gap: 1px;
   padding: 3px;
   align-content: center;
+  background: var(--muted);
+  color: var(--foreground);
   &[data-faces='1'] .messenger-mosaic-face {
     grid-area: 1 / 1 / -1 / -1;
   }
@@ -258,8 +308,12 @@
 }
 
 :is([data-messenger], [data-messenger-chat]) [data-bot-group] {
-  --chat-user-surface: color-mix(in srgb, var(--callout-note) 11%, var(--chat-pane));
-  --chat-user-border: color-mix(in srgb, var(--callout-note) 13%, var(--chat-pane));
+  --chat-user-surface: color-mix(in srgb, var(--foreground) 4.5%, var(--chat-pane));
+  --chat-user-border: color-mix(in srgb, var(--foreground) 10%, var(--chat-pane));
+}
+.dark :is([data-messenger], [data-messenger-chat]) [data-bot-group] {
+  --chat-user-surface: color-mix(in srgb, var(--foreground) 7.5%, var(--chat-pane));
+  --chat-user-border: color-mix(in srgb, var(--foreground) 12%, var(--chat-pane));
 }
 [data-messenger] [data-native-chat-dock-pinned] {
   border-color: var(--chat-composer-border);
@@ -268,7 +322,7 @@
   box-shadow: var(--shadow-xs);
 }
 [data-messenger] [data-native-chat-dock-pinned]:focus-within {
-  border-color: color-mix(in srgb, var(--callout-note) 50%, var(--chat-composer-border));
+  border-color: var(--ring);
 }
 @media (hover: hover) {
   [data-messenger-turn] [data-response-actions] {
@@ -281,6 +335,9 @@
     background: var(--chat-pane);
     pointer-events: none;
     opacity: 0;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 120ms var(--ease-instrument);
+    }
   }
   [data-messenger-turn]:hover [data-response-actions],
   [data-messenger-turn]:focus-within [data-response-actions] {
@@ -320,7 +377,7 @@
   }
 }
 @utility messenger-owner-avatar {
-  @apply grid size-9 shrink-0 place-items-center rounded-full bg-chat-user-surface text-callout-note;
+  @apply grid size-9 shrink-0 place-items-center rounded-full border border-border bg-chat-user-surface text-foreground;
 }
 :is([data-messenger], [data-messenger-chat]) [data-native-chat-transcript-column] {
   max-width: none;
@@ -424,20 +481,20 @@
     @apply size-3.5;
   }
   & [aria-current='page'] {
-    color: var(--callout-note);
+    color: var(--foreground);
   }
   & [aria-current='page']::after {
     content: '';
     position: absolute;
     inset-inline: calc(var(--spacing)*1.5);
     bottom: -1px;
-    height: 2px;
-    background: currentColor;
+    height: 1.5px;
+    background: var(--foreground);
     border-radius: var(--radius);
   }
 }
 @utility room-tab-count {
-  @apply rounded-md bg-accent px-1 text-2xs tabular-nums;
+  @apply rounded-md bg-accent px-1 font-mono text-2xs tabular-nums;
 }
 @utility room-inspector {
   @apply relative flex min-h-0 shrink-0 flex-col border-l bg-background;
@@ -453,16 +510,16 @@
   }
 }
 @utility room-review-meta {
-  @apply flex min-w-0 items-center gap-3 border-b bg-muted/50 px-4 py-2 font-mono text-xs text-muted-foreground;
+  @apply flex min-w-0 items-center gap-3 border-b bg-muted/50 px-4 py-2 font-mono text-xs tabular-nums text-muted-foreground;
 }
 @utility room-result {
   @apply flex min-w-0 items-start gap-3 rounded-lg p-3 hover:bg-accent/60;
 }
 @utility room-result-icon {
-  @apply grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground;
+  @apply grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-muted text-muted-foreground;
 }
 @utility room-resource-link {
-  @apply mt-1 flex items-center gap-1 break-all text-left text-sm font-medium text-callout-note hover:underline;
+  @apply mt-1 flex items-center gap-1 break-all text-left text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground;
 }
 @container messenger (max-width: 660px) {
   .messenger-desktop-body {
@@ -498,16 +555,21 @@
   }
 }
 @utility room-delivery {
-  @apply ml-11 flex w-fit max-w-[calc(100%-2.75rem)] items-center gap-3 rounded-lg border bg-background px-3 py-2 text-left hover:bg-accent focus-visible:outline-ring;
+  @apply ml-11 flex w-fit max-w-[calc(100%-2.75rem)] items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left shadow-xs hover:bg-accent focus-visible:outline-ring;
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color 140ms var(--ease-instrument),
+      border-color 140ms var(--ease-instrument);
+  }
 }
 @utility room-delivery-icon {
-  @apply grid size-8 shrink-0 place-items-center rounded-md bg-accent text-callout-note;
+  @apply grid size-8 shrink-0 place-items-center rounded-md border border-border bg-muted text-foreground;
   & svg {
     @apply size-4;
   }
 }
 @utility room-handoff {
-  @apply ml-11 w-fit max-w-[calc(100%-2.75rem)] border-l-2 border-callout-note/40 pl-3 text-xs text-muted-foreground;
+  @apply ml-11 w-fit max-w-[calc(100%-2.75rem)] border-l-2 border-border pl-3 text-xs text-muted-foreground;
 }
 .room-result .room-delivery {
   margin-inline-start: 0;
@@ -516,7 +578,7 @@
 }
 @utility room-profile-heading {
   @apply p-5 sm:p-7;
-  background: linear-gradient(115deg, var(--messenger-picked), var(--background) 72%);
+  background: var(--card);
 }
 @utility room-assignment {
   @apply space-y-3 rounded-xl border bg-background p-4;
@@ -530,7 +592,7 @@
     @apply underline;
   }
   & svg {
-    @apply mt-0.5 size-3.5 shrink-0 text-callout-note;
+    @apply mt-0.5 size-3.5 shrink-0 text-muted-foreground;
   }
   & strong {
     @apply mb-1 block font-medium text-foreground;
@@ -577,6 +639,7 @@
 }
 .room-result[data-current='true'] {
   background: var(--messenger-picked);
+  box-shadow: inset 0 0 0 1px var(--messenger-picked-border);
 }
 @utility room-finished-task {
   @apply rounded-lg border bg-background px-3 py-2.5;
@@ -612,7 +675,7 @@
   }
 }
 [data-messenger-shell] {
-  --messenger-action: var(--callout-note);
+  --messenger-action: var(--foreground);
 }
 .messenger-room-tabs [aria-current='page'] {
   color: var(--messenger-action);
@@ -641,6 +704,7 @@
 .room-result-icon[data-kind='link'] {
   background: var(--messenger-picked);
   color: var(--messenger-action);
+  border-color: var(--messenger-picked-border);
 }
 
 @utility room-agenda-heading {
@@ -677,19 +741,20 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .room-inspector > aside {
-    animation: room-panel-arrive 150ms ease-out;
+    animation: room-panel-arrive 160ms var(--ease-instrument);
   }
   .room-agenda-item summary svg,
   .room-runtime-details summary svg,
   .room-finished-task summary svg {
-    transition: transform 150ms ease-out;
+    transition: transform 150ms var(--ease-instrument);
   }
   .messenger-room-tabs button,
   .room-result,
   [data-native-chat-dock-pinned] {
     transition:
-      background-color 120ms ease-out,
-      border-color 120ms ease-out;
+      background-color 130ms var(--ease-instrument),
+      border-color 130ms var(--ease-instrument),
+      color 130ms var(--ease-instrument);
   }
 }
 @keyframes room-panel-arrive {

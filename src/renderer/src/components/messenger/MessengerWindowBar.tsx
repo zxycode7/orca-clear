@@ -1,4 +1,13 @@
-import { Check, ChevronRight, Copy, Folder, FolderPlus, Monitor, Settings } from 'lucide-react'
+import {
+  Check,
+  ChevronRight,
+  Copy,
+  Folder,
+  FolderPlus,
+  Monitor,
+  Package,
+  Settings
+} from 'lucide-react'
 import { useState } from 'react'
 import { navigateFromRail } from '@/components/app-rail/app-rail-navigation'
 import logo from '../../../../../resources/logo.svg'
@@ -24,6 +33,9 @@ export function MessengerWindowBar({
   projects,
   hosts,
   adding,
+  teamPackName,
+  teamPackNeedsApproval = false,
+  onReviewTeamPack,
   onChoose,
   onSettings,
   onAdd
@@ -32,12 +44,18 @@ export function MessengerWindowBar({
   projects: readonly Project[]
   hosts: ReadonlyMap<string, string>
   adding: boolean
+  teamPackName?: string
+  teamPackNeedsApproval?: boolean
+  onReviewTeamPack?: () => void
   onChoose: (key: string) => void
   onSettings: () => void
   onAdd: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [copied, setCopied] = useState(false)
+  const teamPackLabel = teamPackName
+    ? t('teamPack.review.openNamed', 'Review team pack · {{name}}', { name: teamPackName })
+    : t('teamPack.review.openAction', 'Review .orca-team pack')
   const location = (p: Project) =>
     `${hosts.get(p.hostId) ?? t('bots.groups.thisComputer', 'This computer')} · ${p.path}`
   const copy = async () => {
@@ -100,6 +118,28 @@ export function MessengerWindowBar({
             </TooltipTrigger>
             <TooltipContent>{t('messenger.openFolder', 'Open a project folder')}</TooltipContent>
           </Tooltip>
+          {onReviewTeamPack && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-muted"
+                  size="icon-xs"
+                  className="relative"
+                  aria-label={teamPackLabel}
+                  onClick={() => navigateFromRail(onReviewTeamPack)}
+                >
+                  <Package aria-hidden="true" />
+                  {teamPackNeedsApproval && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-signal-attention"
+                    />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{teamPackLabel}</TooltipContent>
+            </Tooltip>
+          )}
           <div className="min-w-0">
             <Popover onOpenChange={() => setCopied(false)}>
               <PopoverTrigger asChild>
@@ -146,6 +186,20 @@ export function MessengerWindowBar({
                   <p role="status" className="mt-2 text-xs text-muted-foreground">
                     {t('messenger.copied', 'Copied')}
                   </p>
+                )}
+                {onReviewTeamPack && (
+                  <div className="mt-3 border-t border-border pt-2.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      className="w-full justify-start"
+                      onClick={() => navigateFromRail(onReviewTeamPack)}
+                    >
+                      <Package aria-hidden="true" />
+                      <span className="truncate">{teamPackLabel}</span>
+                    </Button>
+                  </div>
                 )}
               </PopoverContent>
             </Popover>

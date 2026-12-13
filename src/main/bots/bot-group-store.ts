@@ -1,3 +1,4 @@
+import { createSubWorktreeMergeAccess, type SubWorktreeMergeAccess } from './bot-group-store-tables'
 import type { BotGroupReplyOrder, LegacyBotGroup } from '../../shared/bots/bot-group-schema'
 import { projectChatRunOperation } from '../../shared/bots/project-chat-session-id'
 import Database from '../sqlite/sync-database'
@@ -152,12 +153,22 @@ export class BotGroupStore {
   readonly remoteAsksIndexed: boolean
   private readonly backend: BotGroupStoreBackend
   private lastReplyOrder: number | undefined
+  readonly putSubWorktreeMerge: SubWorktreeMergeAccess['put']
+  readonly getSubWorktreeMerge: SubWorktreeMergeAccess['get']
+  readonly listSubWorktreeMerges: SubWorktreeMergeAccess['list']
+  readonly listPendingSubWorktreeMerges: SubWorktreeMergeAccess['listPending']
 
   constructor(source: OrchestrationDb | Database | BotGroupStoreBackend) {
+    const db = isBotGroupStoreBackend(source) ? null : rawDatabase(source)
     this.backend = isBotGroupStoreBackend(source)
       ? source
-      : createRawDatabaseBackend(rawDatabase(source))
+      : createRawDatabaseBackend(db ?? rawDatabase(source))
     this.remoteAsksIndexed = this.backend.ensureBotGroupTables()
+    const merges = createSubWorktreeMergeAccess(db)
+    this.putSubWorktreeMerge = merges.put
+    this.getSubWorktreeMerge = merges.get
+    this.listSubWorktreeMerges = merges.list
+    this.listPendingSubWorktreeMerges = merges.listPending
   }
 
   /** Groups saved with a home; one still to migrate is listed once it has one. */

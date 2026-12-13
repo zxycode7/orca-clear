@@ -6,12 +6,22 @@ export const BOT_HANDLER_GROUPS: HandlerGroup[] = [
     keys: [
       'bot list',
       'bot history',
+      'bot agenda propose',
+      'bot agenda report',
+      'bot agenda amend',
+      'bot agenda review',
+      'bot agenda critique',
       'bot chats',
       'bot chats open',
       'bot new-chat',
       'bot memory forget'
     ],
     load: async () => (await import('./bot.js')).BOT_HANDLERS
+  },
+  {
+    name: 'bot-team',
+    keys: ['team validate', 'team export', 'team import', 'team eval'],
+    load: async () => (await import('./bot-team.js')).TEAM_CLI_HANDLERS
   },
   {
     name: 'bot-create',
