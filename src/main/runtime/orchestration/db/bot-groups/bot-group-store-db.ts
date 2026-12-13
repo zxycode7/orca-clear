@@ -31,6 +31,10 @@ import {
   type BotGroupMessagesDbMethods
 } from './bot-group-messages-db'
 import { botGroupReplyDbMethods, ensureBotGroupReplyTables } from './bot-group-posted-replies-db'
+import {
+  botGroupSubWorktreeMergeDbMethods,
+  ensureBotGroupSubWorktreeMergeTables
+} from './bot-group-subworktree-merges-db'
 
 export type { PendingGroupTurn, UnreadBotGroupRoomMailRow } from './bot-group-messages-db'
 export type BotGroupLatestOrder = { post: number } | BotGroupReplyOrder
@@ -114,6 +118,7 @@ export function ensureBotGroupTables(this: OrchestrationDbConnection): boolean {
     CREATE INDEX IF NOT EXISTS bot_group_remote_asks_message ON bot_group_remote_asks(message_id);
     CREATE TABLE IF NOT EXISTS bot_group_remote_asks_scanned (id INTEGER PRIMARY KEY CHECK (id = 1), sequence INTEGER NOT NULL);`)
   ensureBotGroupReplyTables(this)
+  ensureBotGroupSubWorktreeMergeTables(this)
   installProjectChatWriterFence(this)
   for (const [table, field] of KEPT_FIELDS) {
     this.db.exec(keepFieldTrigger(table, field))
@@ -251,6 +256,7 @@ export function deleteBotGroup(this: OrchestrationDbConnection, groupId: string)
       `DELETE FROM bot_group_operations WHERE message_id IN (${ofGroup})`,
       `DELETE FROM bot_group_remote_asks WHERE message_id IN (${ofGroup})`,
       'DELETE FROM bot_group_pending WHERE group_id = ?',
+      'DELETE FROM bot_group_subworktree_merges WHERE group_id = ?',
       'DELETE FROM project_task_runs WHERE group_id = ?',
       'DELETE FROM bot_group_messages WHERE group_id = ?',
       'DELETE FROM bot_group_sidebar WHERE group_id = ?',
@@ -262,7 +268,8 @@ export function deleteBotGroup(this: OrchestrationDbConnection, groupId: string)
 }
 
 export type BotGroupStoreDbMethods = BotGroupMessagesDbMethods &
-  typeof botGroupReplyDbMethods & {
+  typeof botGroupReplyDbMethods &
+  typeof botGroupSubWorktreeMergeDbMethods & {
     ensureBotGroupTables: typeof ensureBotGroupTables
     listBotGroups: typeof listBotGroups
     listBotGroupListing: typeof listBotGroupListing
@@ -292,6 +299,7 @@ export function attachBotGroupStoreDb(ctor: { prototype: object }): void {
     listBotGroupMessages,
     listBotGroupRoomMessages,
     ...botGroupReplyDbMethods,
+    ...botGroupSubWorktreeMergeDbMethods,
     getBotGroupMessage,
     getBotGroupRemoteAskMessage,
     getBotGroupOperationMessage,

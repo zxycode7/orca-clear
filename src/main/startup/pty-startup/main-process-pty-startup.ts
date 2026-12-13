@@ -136,10 +136,6 @@ export function startTerminalRuntimeStartupServices(): WindowsDesktopStartupServ
     startDaemonPtyProvider: async (signal) => {
       logStartupMilestone('startup-service-start', { service: 'daemon-pty-provider' })
       const rustHostPreflight = await preflightRustTerminalHost({ signal })
-      logStartupMilestone('rust-terminal-host-preflight', {
-        backend: rustHostPreflight.backend,
-        reason: rustHostPreflight.reason
-      })
       // Only GUI macOS daemons follow login-session death; serve must survive SSH disconnect.
       await initDaemonPtyProvider(signal, {
         macosLoginSessionWatch: process.platform === 'darwin' && !state.isServeMode,
@@ -183,7 +179,11 @@ export function startTerminalRuntimeStartupServices(): WindowsDesktopStartupServ
       }
       // Retained shells may invoke Codex as soon as the startup gate opens.
       state.core.codexRuntimeHome?.reconcileLegacySharedHomeForRetainedPanes()
-      logStartupMilestone('startup-service-done', { service: 'daemon-pty-provider' })
+      logStartupMilestone('startup-service-done', {
+        service: 'daemon-pty-provider',
+        rustHostBackend: rustHostPreflight.backend,
+        rustHostReason: rustHostPreflight.reason
+      })
     },
     // Restored PTYs need live ORCA_AGENT_HOOK_* endpoint state before reconnecting.
     startAgentHookServer: async () => {

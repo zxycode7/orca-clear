@@ -122,8 +122,9 @@ fn first_8_words(compression_output: [u32; 16]) -> [u32; 8] {
 #[inline]
 fn words_from_le_bytes_64(bytes: &[u8; BLOCK_LEN]) -> [u32; 16] {
     let mut words = [0u32; 16];
-    for (word, chunk) in words.iter_mut().zip(bytes.chunks_exact(4)) {
-        *word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    let (chunks, _) = bytes.as_chunks::<4>();
+    for (word, chunk) in words.iter_mut().zip(chunks) {
+        *word = u32::from_le_bytes(*chunk);
     }
     words
 }
@@ -131,8 +132,9 @@ fn words_from_le_bytes_64(bytes: &[u8; BLOCK_LEN]) -> [u32; 16] {
 #[inline]
 fn words_from_le_slice_64(bytes: &[u8]) -> [u32; 16] {
     let mut words = [0u32; 16];
-    for (word, chunk) in words.iter_mut().zip(bytes.chunks_exact(4)) {
-        *word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    let (chunks, _) = bytes.as_chunks::<4>();
+    for (word, chunk) in words.iter_mut().zip(chunks) {
+        *word = u32::from_le_bytes(*chunk);
     }
     words
 }
@@ -165,8 +167,9 @@ impl Output {
             self.flags | ROOT,
         );
         let mut out = [0u8; OUT_LEN];
-        for (dst, &word) in out.chunks_exact_mut(4).zip(words.iter().take(8)) {
-            dst.copy_from_slice(&word.to_le_bytes());
+        let (chunks, _) = out.as_chunks_mut::<4>();
+        for (dst, &word) in chunks.iter_mut().zip(words.iter().take(8)) {
+            *dst = word.to_le_bytes();
         }
         out
     }
