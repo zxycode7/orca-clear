@@ -1,19 +1,19 @@
 # Orca Clear
 
-先选择工作项目，再在它的通讯录里找人、发起单聊或组建群聊。会话绑定到所选文件夹和主机。群内通过 @ 委派任务，需要查看文件、终端或 Git 交付时可以进入同一窗口的工作台。
+纯本地开源的异构多 Agent 项目工作台：先选择 Git 仓库或普通文件夹，一键接入本机已安装的 Claude Code / Codex / Gemini / OpenCode 等 Agent，以无长期记忆的纯干活 Bot 组建专业团队，通过冻结验收门禁、跨模型对抗评审、并行子 Worktree / Rust APFS·Btrfs CoW 沙箱与证据包活画布交付可验证结果。
 
-## 下载桌面预发布版
+## 下载桌面版（v1.5.0）
 
-| 平台    | 安装包                                                                                                    |
-| ------- | --------------------------------------------------------------------------------------------------------- |
-| macOS   | [Mac 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.3-macos)       |
-| Windows | [Windows 版本及下载说明](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.4.215-rc.3-windows) |
+| 平台    | 安装包与校验说明                                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------------- |
+| macOS   | [Orca Clear 1.5.0（Apple 芯片 arm64 / Intel x64）](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.5.0) |
+| Windows | [Orca Clear 1.5.0（x64 / Windows on Arm arm64）](https://github.com/zxycode7/orca-clear/releases/tag/clear-v1.5.0)   |
 
-安装后在「选择工作项目」中打开 Git 仓库或普通文件夹，进入项目后在「消息」里新建会话。选择群成员和主 Agent，再按需要调整每位成员的人格、模型与思考强度。外部 Agent 使用你在本机配置的凭据。
+安装后在「选择工作项目」中打开 Git 仓库或普通文件夹，系统会自动探测本机已登录的 Agent CLI 并支持一键套用团队预设或导入本地 `.orca-team/` 团队包。外部 Agent 仅使用你在本机配置的凭据，不经过任何云端中转。
 
 ![项目内的群聊示例](docs/assets/project-messenger/conversation.png)
 
-[项目设计与使用说明](docs/README.md) · [本版验收与性能实测](openspec/changes/project-first-messenger/verification.md) · [上游 Orca 文档](docs/upstream/README.md)
+[产品蓝图与架构文档](docs/README.md) · [精致感与视觉规范](docs/craft-and-aesthetics.md) · [上游 Orca 文档](docs/upstream/README.md)
 
 <details>
 <summary>上游 Orca 项目介绍</summary>
