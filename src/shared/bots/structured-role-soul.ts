@@ -83,8 +83,9 @@ const FENCE_OPEN = /^[ \t]{0,3}(`{3,}|~{3,})/u
 const H1_LINE = /^#[ \t]+(.+?)[ \t]*#*[ \t]*$/u
 const H2_LINE = /^##[ \t]+(.+?)[ \t]*#*[ \t]*$/u
 const LIST_MARKER = /^(?:[-*+]|[0-9]+[.)])[ \t]+/u
-const READ_ONLY_RE = /\bread[- ]?only\b|no workspace writes|只读|禁止修改|不可写/iu
-const NEGATED_READ_ONLY_RE = /\bnot\s+read[- ]?only\b|非只读/iu
+const READ_ONLY_RE =
+  /\bread[- ]?only\b|no workspace writes|\u53EA\u8BFB|\u7981\u6B62\u4FEE\u6539|\u4E0D\u53EF\u5199/iu
+const NEGATED_READ_ONLY_RE = /\bnot\s+read[- ]?only\b|\u975E\u53EA\u8BFB/iu
 const CJK_RE = /[\u4e00-\u9fff]/u
 
 function classifyHeading(rawTitle: string): ManagedSectionKind | null {

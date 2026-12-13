@@ -171,16 +171,16 @@ function inferPreferredLens(
 ): AdversarialLens {
   const text = (soul ?? '').toLowerCase()
   const preferred: AdversarialLens[] = []
-  if (/(security|audit|auth|permission|reliability|safe|安全|权限)/.test(text)) {
+  if (/(security|audit|auth|permission|reliability|safe|\u5B89\u5168|\u6743\u9650)/.test(text)) {
     preferred.push('security-reliability')
   }
-  if (/(test|qa|verify|spec|acceptance|测试|验收)/.test(text)) {
+  if (/(test|qa|verify|spec|acceptance|\u6D4B\u8BD5|\u9A8C\u6536)/.test(text)) {
     preferred.push('spec-and-tests')
   }
-  if (/(ui|ux|design|visual|a11y|css|设计|视觉|交互)/.test(text)) {
+  if (/(ui|ux|design|visual|a11y|css|\u8BBE\u8BA1|\u89C6\u89C9|\u4EA4\u4E92)/.test(text)) {
     preferred.push('visual-ux')
   }
-  if (/(arch|review|correct|refactor|code|架构|审查)/.test(text)) {
+  if (/(arch|review|correct|refactor|code|\u67B6\u6784|\u5BA1\u67E5)/.test(text)) {
     preferred.push('architecture-correctness')
   }
   for (const lens of [...preferred, ...DEFAULT_LENS_ORDER]) {

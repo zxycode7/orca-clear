@@ -22,10 +22,11 @@ const EMAIL_LOCAL_CHAR = /[\p{L}\p{N}_.%+-]/u
 const PROTECTED_SPANS_PATTERN =
   /```[\s\S]*?(?:```|(?![\s\S]))|~~~[\s\S]*?(?:~~~|(?![\s\S]))|`[^`\n]*`|\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b/gu
 
-const SPOKEN_AT_PREFIX_PATTERN = /艾特\s*$/u
+const SPOKEN_AT_PREFIX_PATTERN = /\u827E\u7279\s*$/u
 const SPOKEN_TRIGGER_BEFORE_PATTERN =
-  /(?:让|叫|请|找|问一下|问下|问|交给|派给|分派给|通知|点名|艾特)\s*$|(?:^|[^\p{L}\p{N}_])(?:ask|tell|have|assign|ping|mention|hey|hi|at)\s+$/iu
-const CHAIN_CONJUNCTION_PATTERN = /^(?:\s*(?:和|跟|与|以及|还有|、|，|,|&)\s*|\s+and\s+)/iu
+  /(?:\u8BA9|\u53EB|\u8BF7|\u627E|\u95EE\u4E00\u4E0B|\u95EE\u4E0B|\u95EE|\u4EA4\u7ED9|\u6D3E\u7ED9|\u5206\u6D3E\u7ED9|\u901A\u77E5|\u70B9\u540D|\u827E\u7279)\s*$|(?:^|[^\p{L}\p{N}_])(?:ask|tell|have|assign|ping|mention|hey|hi|at)\s+$/iu
+const CHAIN_CONJUNCTION_PATTERN =
+  /^(?:\s*(?:\u548C|\u8DDF|\u4E0E|\u4EE5\u53CA|\u8FD8\u6709|\u3001|\uFF0C|,|&)\s*|\s+and\s+)/iu
 
 type RosterMatchEntry = {
   surface: string

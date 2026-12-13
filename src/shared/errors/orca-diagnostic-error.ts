@@ -73,7 +73,7 @@ const MAX_CAUSE_DEPTH = 4
 const STACK_FRAME_LINE_PATTERN =
   /^\s*(?:at\s+(?:async\s+)?(?:[\w$.<>[\]]+\s*\(|(?:node:|file:\/\/|https?:\/\/|\/|[A-Za-z]:\\)|[A-Z][\w$]*\.[A-Za-z0-9_$.]+)|[\w$.<>[\]]*@(?:node:|file:\/\/|https?:\/\/|\/)|Caused by:)/
 const INLINE_STACK_SUFFIX_PATTERN =
-  /\s+at\s+(?:async\s+)?(?:[\w$.<>[\]]+\s*\([^)]*:\d+[^)]*\)|[A-Z][\w$]*\.[A-Za-z0-9_$.]+(?:\s*\([^)]*\))?|[A-Z][\w$]*(?:\.\.\.|…)|(?:node:|file:\/\/)[^\s]*|(?:\/|[A-Za-z]:\\)[^\s:]+:\d+(?::\d+)?).*$/
+  /\s+at\s+(?:async\s+)?(?:[\w$.<>[\]]+\s*\([^)]*:\d+[^)]*\)|[A-Z][\w$]*\.[A-Za-z0-9_$.]+(?:\s*\([^)]*\))?|[A-Z][\w$]*(?:\.\.\.|\u2026)|(?:node:|file:\/\/)[^\s]*|(?:\/|[A-Za-z]:\\)[^\s:]+:\d+(?::\d+)?).*$/
 const LEADING_ERROR_PREFIX_PATTERN =
   /^(?:(?:Error|TypeError|RangeError|ReferenceError|SyntaxError|URIError|EvalError):\s*)+/
 

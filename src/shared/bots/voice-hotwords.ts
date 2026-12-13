@@ -50,7 +50,7 @@ function sanitizeHotwordTerm(raw: string, maxChars: number): string {
     .replace(CONTROL_CHARS, ' ')
     .replace(WHITESPACE_RUN, ' ')
     .trim()
-    .replace(/^[,，.。;:]+|[,，.。;:]+$/gu, '')
+    .replace(/^[,.\uFF0C\u3002;:]+|[,.\uFF0C\u3002;:]+$/gu, '')
     .trim()
   return sliceUtf16Safe(cleaned, maxChars).trim()
 }
